@@ -11,9 +11,9 @@ import ToggleSwitch from '@/components/ToggleSwitch';
 import StatusFilterTabs, { StatusFilter, computeStatusCounts, matchesStatusFilter } from '@/components/StatusFilterTabs';
 import { saveSnapshot, loadSnapshot } from '@/lib/offline/cache';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
-import { isInView, inactiveToggleLabel } from '@/lib/lists/active-view';
+import { isInView, inactiveToggleLabel, withActive } from '@/lib/lists/active-view';
 
-function HeavyEquipmentRow({ eq: initialEq }: { eq: HeavyEquipment }) {
+function HeavyEquipmentRow({ eq: initialEq, onActiveChange }: { eq: HeavyEquipment; onActiveChange: (id: string, active: boolean) => void }) {
   const router = useRouter();
   const onlineStatus = useOnlineStatus();
   const isOnline = onlineStatus !== 'offline';
@@ -44,7 +44,7 @@ function HeavyEquipmentRow({ eq: initialEq }: { eq: HeavyEquipment }) {
         body: JSON.stringify({ is_active: !eq.is_active }),
       });
       const data = await res.json();
-      if (res.ok) { setEq(data); router.refresh(); }
+      if (res.ok) { setEq(data); onActiveChange(data.id ?? eq.id, data.is_active !== false); router.refresh(); }
       else setEq((prev) => ({ ...prev, is_active: !prev.is_active })); // revert
     } catch {
       setEq((prev) => ({ ...prev, is_active: !prev.is_active }));
@@ -169,7 +169,7 @@ export default function HeavyEquipmentList() {
         <p className="text-sm text-gray-500">
           {activeCount} פעילים{inactiveCount > 0 && ` · ${inactiveCount} לא פעילים`}
         </p>
-        {inactiveCount > 0 && (
+        {(inactiveCount > 0 || showInactive) && (
           <button
             onClick={() => setShowInactive((v) => !v)}
             className="text-xs px-3 py-1.5 rounded-full border bg-white text-gray-500 border-gray-200 hover:border-gray-300 transition-colors"
@@ -201,7 +201,11 @@ export default function HeavyEquipmentList() {
       ) : (
         <div className="space-y-2">
           {filtered.map((eq) => (
-            <HeavyEquipmentRow key={eq.id} eq={eq} />
+            <HeavyEquipmentRow key={eq.id} eq={eq} onActiveChange={(id, active) => setEquipment((prev) => {
+              const next = withActive(prev, id, active);
+              saveSnapshot('heavy_equipment', next);
+              return next;
+            })} />
           ))}
         </div>
       )}

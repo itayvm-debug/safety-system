@@ -87,7 +87,7 @@ export default function VehicleList({ canManage = true }: { canManage?: boolean 
           </p>
         </div>
         <div className="flex items-center gap-2">
-          {inactiveCount > 0 && (
+          {(inactiveCount > 0 || showInactive) && (
             <button
               onClick={() => setShowInactive((v) => !v)}
               className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${

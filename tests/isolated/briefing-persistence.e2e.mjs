@@ -148,7 +148,15 @@ async function scenario(chromium, mock) {
   };
   const openFromList = async (name) => {
     await page.locator('a', { hasText: name }).first().click();
-    await page.locator('h1', { hasText: name }).waitFor({ timeout: 20000 });
+    try {
+      await page.locator('h1', { hasText: name }).waitFor({ timeout: 10000 });
+    } catch {
+      // 2026-12-01: the first click sometimes got lost (the list re-renders when GET /api/workers
+      // replaces the offline snapshot, or the Service Worker's controllerchange reload lands
+      // just then). Click again once; a real failure still times out below.
+      if (!/\/workers\/[^/]+$/.test(new URL(page.url()).pathname)) await page.locator('a', { hasText: name }).first().click();
+      await page.locator('h1', { hasText: name }).waitFor({ timeout: 20000 });
+    }
   };
   // The list first paints its offline snapshot, then replaces it with GET /api/workers.
   // Wait for that response so the check reads what the server returned.

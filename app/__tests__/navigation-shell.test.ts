@@ -92,3 +92,35 @@ describe('"הצג לא פעילים" shows inactive records only', () => {
     expect(src).not.toMatch(/!showInactive && /); // the old "add inactive to the list" rule
   });
 });
+
+describe('the active switch in a list row updates the list at once (2026-12-01)', () => {
+  it('withActive changes only that row', async () => {
+    const { withActive } = await import('@/lib/lists/active-view');
+    const list = [{ id: 'a', is_active: true }, { id: 'b', is_active: true }];
+    expect(withActive(list, 'b', false)).toEqual([{ id: 'a', is_active: true }, { id: 'b', is_active: false }]);
+    expect(list[1].is_active).toBe(true); // not mutated
+  });
+
+  it.each([
+    ['components/workers/WorkerList.tsx', "saveSnapshot('workers', next)"],
+    ['components/heavy-equipment/HeavyEquipmentList.tsx', "saveSnapshot('heavy_equipment', next)"],
+    ['components/lifting-equipment/LiftingEquipmentList.tsx', "saveSnapshot('lifting_equipment', next)"],
+  ])('%s: the row reports a saved change to the list (and the offline copy)', (f, snapshot) => {
+    const src = readFileSync(join(ROOT, f), 'utf8');
+    expect(src).toContain('onActiveChange(');
+    expect(src).toContain('withActive(prev, id, active)');
+    expect(src).toContain(snapshot);
+  });
+
+  it('the workers row checks that the server saved it (a refused save used to look saved)', () => {
+    const src = readFileSync(join(ROOT, 'components', 'workers', 'WorkerList.tsx'), 'utf8');
+    expect(src).toMatch(/if \(!res\.ok\) \{ setIsActive\(!next\); return; \}/);
+  });
+
+  it.each([
+    'components/workers/WorkerList.tsx', 'components/vehicles/VehicleList.tsx',
+    'components/heavy-equipment/HeavyEquipmentList.tsx', 'components/lifting-equipment/LiftingEquipmentList.tsx',
+  ])('%s: "חזרה לפעילים" stays when the last inactive record was reactivated', (f) => {
+    expect(readFileSync(join(ROOT, f), 'utf8')).toContain('(inactiveCount > 0 || showInactive) && (');
+  });
+});

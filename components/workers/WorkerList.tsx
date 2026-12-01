@@ -12,7 +12,7 @@ import StatusBadge from '@/components/StatusBadge';
 import ToggleSwitch from '@/components/ToggleSwitch';
 import { saveSnapshot, loadSnapshot } from '@/lib/offline/cache';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
-import { isInView, inactiveToggleLabel } from '@/lib/lists/active-view';
+import { isInView, inactiveToggleLabel, withActive } from '@/lib/lists/active-view';
 
 type FilterType = 'all' | DocumentStatus;
 
@@ -166,7 +166,7 @@ export default function WorkerList({ canManage = true }: { canManage?: boolean }
           </p>
         </div>
         <div className="flex items-center gap-2">
-          {inactiveCount > 0 && (
+          {(inactiveCount > 0 || showInactive) && (
             <button
               onClick={() => setShowInactive((v) => !v)}
               className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${
@@ -304,6 +304,11 @@ export default function WorkerList({ canManage = true }: { canManage?: boolean }
             <WorkerCard
               key={worker.id}
               worker={worker}
+              onActiveChange={(id, active) => setWorkers((prev) => {
+                const next = withActive(prev, id, active);
+                saveSnapshot('workers', next);
+                return next;
+              })}
               effectiveSub={getEffectiveSubcontractor(worker, workersById)}
             />
           ))}
@@ -427,9 +432,12 @@ function SubcontractorFilterHeader({
 function WorkerCard({
   worker,
   effectiveSub,
+  onActiveChange,
 }: {
   worker: WorkerWithDocuments;
   effectiveSub?: EffectiveSubcontractor | null;
+  /** Saved on the server — the list moves the row and updates its counts at once. */
+  onActiveChange: (id: string, active: boolean) => void;
 }) {
   const router = useRouter();
   const [isActive, setIsActive] = useState(worker.is_active !== false);
@@ -454,17 +462,21 @@ function WorkerCard({
   };
 
   async function handleToggle() {
+    const next = !isActive;
     setToggling(true);
-    setIsActive((v) => !v);
+    setIsActive(next);
     try {
-      await fetch(`/api/workers/${worker.id}`, {
+      const res = await fetch(`/api/workers/${worker.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ is_active: !isActive }),
+        body: JSON.stringify({ is_active: next }),
       });
+      // Until 2026-12-01 the answer was not checked: a refused save still showed the new state.
+      if (!res.ok) { setIsActive(!next); return; }
+      onActiveChange(worker.id, next);
       router.refresh();
     } catch {
-      setIsActive((v) => !v);
+      setIsActive(!next);
     } finally {
       setToggling(false);
     }
