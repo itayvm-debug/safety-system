@@ -24,6 +24,8 @@ const NAV_LINKS = [
   { href: '/subcontractors', label: 'קבלני משנה', prefix: '/subcontractors' },
 ];
 
+const MENU_ITEM = 'w-full flex items-center px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors text-right';
+
 export default function NavBar() {
   const pathname = usePathname();
   const [isAdmin, setIsAdmin] = useState(false);
@@ -234,97 +236,64 @@ export default function NavBar() {
             )}
           </nav>
 
-          {/* פעולות */}
+          {/* פעולות — owner request 2026-12-01: only the screens stay in the bar; the bell and
+              "צפייה בלבד" stay visible, everything else (export, feedback, account, company users,
+              admin pages, sign out) is in the ⋯ menu. */}
           <div className="flex items-center gap-0.5 shrink-0">
-            {isAdmin && (
-              <button
-                onClick={() => setShowExport(true)}
-                className="text-sm text-gray-500 hover:text-gray-700 px-2 py-1.5 rounded-lg hover:bg-gray-100 transition-colors whitespace-nowrap"
-              >
-                יצוא
-              </button>
-            )}
             {isAdmin && <AlertsBell />}
-            <Link
-              href="/submit-feedback"
-              className="text-sm text-gray-500 hover:text-gray-700 px-2 py-1.5 rounded-lg hover:bg-gray-100 transition-colors whitespace-nowrap"
-            >
-              משוב
-            </Link>
-            <Link
-              href="/account/security"
-              className="text-sm text-gray-500 hover:text-gray-700 px-2 py-1.5 rounded-lg hover:bg-gray-100 transition-colors whitespace-nowrap"
-            >
-              אבטחת חשבון
-            </Link>
-            {/* More dropdown — always visible on desktop for admin; contains secondary links */}
-            {isAdmin && (
-              <div className="relative" ref={moreRef}>
-                <button
-                  onClick={() => setMoreOpen(o => !o)}
-                  className="text-gray-500 hover:text-gray-700 px-2 py-1.5 rounded-lg hover:bg-gray-100 transition-colors"
-                  aria-label="עוד אפשרויות"
-                  aria-expanded={moreOpen}
-                >
-                  <svg className="w-4 h-4" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-                    <circle cx="2" cy="8" r="1.5" />
-                    <circle cx="8" cy="8" r="1.5" />
-                    <circle cx="14" cy="8" r="1.5" />
-                  </svg>
-                </button>
-                {moreOpen && (
-                  <div className="absolute top-full mt-1 right-0 w-44 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-20">
-                    <Link
-                      href="/feedback"
-                      onClick={() => setMoreOpen(false)}
-                      className="flex items-center px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
-                    >
-                      פניות
-                    </Link>
-                    <Link
-                      href="/archive"
-                      onClick={() => setMoreOpen(false)}
-                      className="flex items-center px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
-                    >
-                      ארכיון
-                    </Link>
-                    <Link
-                      href="/admin/users"
-                      onClick={() => setMoreOpen(false)}
-                      className="flex items-center px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
-                    >
-                      משתמשי הפלטפורמה
-                    </Link>
-                    <Link
-                      href="/admin/companies"
-                      onClick={() => setMoreOpen(false)}
-                      className="flex items-center px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
-                    >
-                      חברות
-                    </Link>
-                  </div>
-                )}
-              </div>
-            )}
-            {(isAdmin || isCompanyAdmin) && (
-              <Link
-                href="/company/members"
-                className="text-sm text-gray-500 hover:text-gray-700 px-2 py-1.5 rounded-lg hover:bg-gray-100 transition-colors whitespace-nowrap"
-              >
-                משתמשי החברה
-              </Link>
-            )}
             {!isCompanyAdmin && (
               <span className="text-xs text-gray-400 bg-gray-100 px-2 py-1 rounded-full whitespace-nowrap">
                 צפייה בלבד
               </span>
             )}
-            <button
-              onClick={handleSignOut}
-              className="text-sm text-gray-500 hover:text-gray-700 px-2 py-1.5 rounded-lg hover:bg-gray-100 transition-colors whitespace-nowrap"
-            >
-              יציאה
-            </button>
+            <div className="relative" ref={moreRef}>
+              <button
+                onClick={() => setMoreOpen(o => !o)}
+                className="text-gray-500 hover:text-gray-700 px-2 py-1.5 rounded-lg hover:bg-gray-100 transition-colors"
+                aria-label="עוד אפשרויות"
+                aria-haspopup="menu"
+                aria-expanded={moreOpen}
+              >
+                <svg className="w-5 h-5" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                  <circle cx="2" cy="8" r="1.5" />
+                  <circle cx="8" cy="8" r="1.5" />
+                  <circle cx="14" cy="8" r="1.5" />
+                </svg>
+              </button>
+              {moreOpen && (
+                <div role="menu" className="absolute top-full mt-1 left-0 w-52 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-20">
+                  {isAdmin && (
+                    <button role="menuitem" onClick={() => { setMoreOpen(false); setShowExport(true); }} className={MENU_ITEM}>
+                      יצוא נתונים
+                    </button>
+                  )}
+                  {(isAdmin || isCompanyAdmin) && (
+                    <Link role="menuitem" href="/company/members" onClick={() => setMoreOpen(false)} className={MENU_ITEM}>
+                      משתמשי החברה
+                    </Link>
+                  )}
+                  <Link role="menuitem" href="/account/security" onClick={() => setMoreOpen(false)} className={MENU_ITEM}>
+                    אבטחת חשבון
+                  </Link>
+                  <Link role="menuitem" href="/submit-feedback" onClick={() => setMoreOpen(false)} className={MENU_ITEM}>
+                    משוב
+                  </Link>
+                  {isAdmin && (
+                    <>
+                      <div className="my-1 border-t border-gray-100" role="separator" />
+                      <Link role="menuitem" href="/feedback" onClick={() => setMoreOpen(false)} className={MENU_ITEM}>פניות</Link>
+                      <Link role="menuitem" href="/archive" onClick={() => setMoreOpen(false)} className={MENU_ITEM}>ארכיון</Link>
+                      <Link role="menuitem" href="/admin/users" onClick={() => setMoreOpen(false)} className={MENU_ITEM}>משתמשי הפלטפורמה</Link>
+                      <Link role="menuitem" href="/admin/companies" onClick={() => setMoreOpen(false)} className={MENU_ITEM}>חברות</Link>
+                    </>
+                  )}
+                  <div className="my-1 border-t border-gray-100" role="separator" />
+                  <button role="menuitem" onClick={handleSignOut} className={MENU_ITEM.replace('text-gray-700 hover:bg-gray-50', 'text-red-600 hover:bg-red-50')}>
+                    יציאה
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 

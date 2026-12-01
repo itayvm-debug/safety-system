@@ -11,6 +11,7 @@ import ToggleSwitch from '@/components/ToggleSwitch';
 import StatusFilterTabs, { StatusFilter, computeStatusCounts, matchesStatusFilter } from '@/components/StatusFilterTabs';
 import { saveSnapshot, loadSnapshot } from '@/lib/offline/cache';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
+import { isInView, inactiveToggleLabel } from '@/lib/lists/active-view';
 
 function LiftingEquipmentRow({ eq: initialEq }: { eq: LiftingEquipment }) {
   const router = useRouter();
@@ -125,13 +126,13 @@ export default function LiftingEquipmentList() {
   const inactiveCount = equipment.length - activeCount;
 
   const counts = useMemo(
-    () => computeStatusCounts(showInactive ? equipment : activeEquipment, getLiftingEquipmentStatus),
-    [equipment, activeEquipment, showInactive]
+    () => computeStatusCounts(equipment.filter((e) => isInView(e.is_active, showInactive)), getLiftingEquipmentStatus),
+    [equipment, showInactive]
   );
 
   const filtered = useMemo(() => {
     return equipment.filter((e) => {
-      if (!showInactive && !e.is_active) return false;
+      if (!isInView(e.is_active, showInactive)) return false;
       if (!matchesStatusFilter(e, filter, getLiftingEquipmentStatus)) return false;
       return !search || e.description.includes(search);
     });
@@ -164,7 +165,7 @@ export default function LiftingEquipmentList() {
         {inactiveCount > 0 && (
           <button onClick={() => setShowInactive((v) => !v)}
             className="text-xs px-3 py-1.5 rounded-full border bg-white text-gray-500 border-gray-200 hover:border-gray-300">
-            {showInactive ? 'הסתר לא פעילים' : 'הצג לא פעילים'}
+            {inactiveToggleLabel(showInactive, inactiveCount)}
           </button>
         )}
       </div>

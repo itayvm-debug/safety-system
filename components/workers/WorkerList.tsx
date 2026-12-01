@@ -12,6 +12,7 @@ import StatusBadge from '@/components/StatusBadge';
 import ToggleSwitch from '@/components/ToggleSwitch';
 import { saveSnapshot, loadSnapshot } from '@/lib/offline/cache';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
+import { isInView, inactiveToggleLabel } from '@/lib/lists/active-view';
 
 type FilterType = 'all' | DocumentStatus;
 
@@ -86,7 +87,7 @@ export default function WorkerList({ canManage = true }: { canManage?: boolean }
 
   const filtered = useMemo(() => {
     return workers.filter((w) => {
-      if (!showInactive && w.is_active === false) return false;
+      if (!isInView(w.is_active, showInactive)) return false;
       const matchesSearch =
         !search ||
         w.full_name.includes(search) ||
@@ -111,7 +112,7 @@ export default function WorkerList({ canManage = true }: { canManage?: boolean }
   const inactiveCount = workers.length - activeWorkers.length;
 
   const counts = useMemo(() => {
-    const base = showInactive ? workers : activeWorkers;
+    const base = workers.filter((w) => isInView(w.is_active, showInactive));
     const c = { all: base.length, expired: 0, missing: 0, expiring_soon: 0, valid: 0, not_required: 0 };
     base.forEach((w) => {
       const s = getWorkerStatus(w);
@@ -120,7 +121,7 @@ export default function WorkerList({ canManage = true }: { canManage?: boolean }
       else c.valid++;
     });
     return c;
-  }, [workers, activeWorkers, showInactive]);
+  }, [workers, showInactive]);
 
   const filterButtons: { label: string; value: FilterType; count: number; activeClass: string }[] = [
     { label: 'הכל', value: 'all', count: counts.all, activeClass: 'bg-gray-800 text-white border-gray-800' },
@@ -174,7 +175,7 @@ export default function WorkerList({ canManage = true }: { canManage?: boolean }
                   : 'bg-white text-gray-500 border-gray-200 hover:border-gray-300'
               }`}
             >
-              {showInactive ? 'הסתר לא פעילים' : 'הצג לא פעילים'}
+              {inactiveToggleLabel(showInactive, inactiveCount)}
             </button>
           )}
           {isOnline && canManage && (

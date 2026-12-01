@@ -8,6 +8,7 @@ import StatusBadge from '@/components/StatusBadge';
 import StatusFilterTabs, { StatusFilter, computeStatusCounts, matchesStatusFilter } from '@/components/StatusFilterTabs';
 import { saveSnapshot, loadSnapshot } from '@/lib/offline/cache';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
+import { isInView, inactiveToggleLabel } from '@/lib/lists/active-view';
 
 export default function VehicleList({ canManage = true }: { canManage?: boolean }) {
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
@@ -45,13 +46,13 @@ export default function VehicleList({ canManage = true }: { canManage?: boolean 
   const inactiveCount = vehicles.length - active.length;
 
   const counts = useMemo(
-    () => computeStatusCounts(showInactive ? vehicles : active, getVehicleStatus),
-    [vehicles, active, showInactive]
+    () => computeStatusCounts(vehicles.filter((v) => isInView(v.is_active, showInactive)), getVehicleStatus),
+    [vehicles, showInactive]
   );
 
   const filtered = useMemo(() => {
     return vehicles.filter((v) => {
-      if (!showInactive && v.is_active === false) return false;
+      if (!isInView(v.is_active, showInactive)) return false;
       if (!matchesStatusFilter(v, filter, getVehicleStatus)) return false;
       if (!search) return true;
       const q = search.toLowerCase();
@@ -93,7 +94,7 @@ export default function VehicleList({ canManage = true }: { canManage?: boolean 
                 showInactive ? 'bg-gray-200 text-gray-700 border-gray-300' : 'bg-white text-gray-500 border-gray-200'
               }`}
             >
-              {showInactive ? 'הסתר לא פעילים' : 'הצג לא פעילים'}
+              {inactiveToggleLabel(showInactive, inactiveCount)}
             </button>
           )}
           {isOnline && canManage && (
