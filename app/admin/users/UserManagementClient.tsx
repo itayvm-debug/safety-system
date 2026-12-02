@@ -4,6 +4,7 @@ import { useState, useMemo } from 'react';
 import type { CompanyRole } from '@/types';
 import { format, parseISO } from 'date-fns';
 import { he } from 'date-fns/locale';
+import { connectionErrorMessage } from '@/lib/http/connection-error';
 
 // ─── Public types (exported for page.tsx and tests) ───────────────
 
@@ -546,7 +547,7 @@ export default function UserManagementClient({ initialUsers }: Props) {
       if (data.sent_count === 0 && !data.errors?.length) lines.push('לא נמצאו נמענים');
       setReportMsg({ ok: data.sent_count > 0 && !data.failed_count && !data.errors?.length, lines });
     } catch {
-      setReportMsg({ ok: false, lines: ['שגיאת תקשורת'] });
+      setReportMsg({ ok: false, lines: [connectionErrorMessage()] });
     } finally {
       setSendingReport(false);
     }
@@ -719,7 +720,7 @@ function EditUserModal({
       if (!res.ok) { setError(data.error ?? 'שגיאה בעדכון'); return; }
       onUpdated(data);
     } catch {
-      setError('שגיאת תקשורת');
+      setError(connectionErrorMessage());
     } finally {
       setLoading(false);
     }
@@ -802,7 +803,7 @@ function ResetPasswordModal({ user, onClose }: { user: UserWithMemberships; onCl
       if (!res.ok) { setError(data.error ?? 'שגיאה באיפוס'); return; }
       setRevealedPwd(data.password);
     } catch {
-      setError('שגיאת תקשורת');
+      setError(connectionErrorMessage());
     } finally {
       setLoading(false);
     }

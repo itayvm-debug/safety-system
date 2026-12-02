@@ -7,6 +7,7 @@
  */
 import type { BriefingLanguage, SafetyBriefing, WorkerWithDocuments } from '@/types';
 import { fitInBox } from '@/lib/documents/signature-fit';
+import { connectionErrorMessage } from '@/lib/http/connection-error';
 
 type BriefingWorker = Pick<WorkerWithDocuments, 'id' | 'full_name' | 'id_number'>
   & Partial<Pick<WorkerWithDocuments, 'national_id' | 'passport_number'>>;
@@ -22,7 +23,7 @@ export async function fetchBriefingTemplateUrl(language: BriefingLanguage): Prom
   try {
     res = await fetch(`/api/briefing-template?language=${language}`);
   } catch {
-    throw new Error('שגיאת תקשורת בטעינת תבנית');
+    throw new Error(connectionErrorMessage());
   }
   const d = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
   if (!res.ok || !d.url) throw new Error(d.error ?? 'שגיאה בטעינת תבנית התדריך');

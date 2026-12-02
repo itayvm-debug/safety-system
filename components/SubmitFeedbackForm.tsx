@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { connectionErrorMessage } from '@/lib/http/connection-error';
 
 export default function SubmitFeedbackForm() {
   const [fullName, setFullName] = useState('');
@@ -27,7 +28,7 @@ export default function SubmitFeedbackForm() {
       if (!res.ok) { setError(data.error ?? 'שגיאה בשליחה'); return; }
       setSuccess(true);
       setFullName(''); setSubject(''); setContent('');
-    } catch { setError('שגיאת תקשורת'); } finally { setSaving(false); }
+    } catch { setError(connectionErrorMessage()); } finally { setSaving(false); }
   }
 
   return (

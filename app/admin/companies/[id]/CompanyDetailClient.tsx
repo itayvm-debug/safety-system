@@ -10,6 +10,7 @@ import {
   useSessionCompanies,
   broadcastSessionCompaniesChanged,
 } from '@/lib/session/SessionCompaniesProvider';
+import { connectionErrorMessage } from '@/lib/http/connection-error';
 
 interface Props {
   company: Company;
@@ -187,7 +188,7 @@ function EditCompanyModal({
       if (!res.ok) { setError(data.error ?? 'שגיאה בעדכון'); return; }
       onUpdated(data);
     } catch {
-      setError('שגיאת תקשורת');
+      setError(connectionErrorMessage());
     } finally {
       setLoading(false);
     }

@@ -4,6 +4,8 @@ import { useState } from 'react';
 import Link from 'next/link';
 import type { ResolvedCompanySettings } from '@/lib/company/settings';
 import { broadcastSessionCompaniesChanged } from '@/lib/session/SessionCompaniesProvider';
+import { uploadLogo as uploadLogoFile, UploadError } from '@/lib/uploads/client-upload';
+import { connectionErrorMessage } from '@/lib/http/connection-error';
 
 interface Props {
   companyId: string;
@@ -44,16 +46,11 @@ export default function SettingsClient({ companyId, companyName, initialSettings
     setLogoError('');
     setLogoSuccess('');
     try {
-      const form = new FormData();
-      form.append('file', file);
-      const upRes = await fetch('/api/admin/upload-logo', { method: 'POST', body: form });
-      const upData = await upRes.json() as { path?: string; error?: string };
-      if (!upRes.ok) {
-        setLogoError(upData.error ?? 'שגיאה בהעלאת לוגו');
-        return;
-      }
+      // Shrunk in the browser to fit the 2MB logo limit (lib/uploads/client-upload.ts)
+      let storagePath: string;
+      try { storagePath = await uploadLogoFile(file); }
+      catch (e) { setLogoError(e instanceof UploadError ? e.message : 'שגיאה בהעלאת לוגו'); return; }
 
-      const storagePath = upData.path!;
       const patchRes = await fetch(`/api/admin/companies/${companyId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -70,7 +67,7 @@ export default function SettingsClient({ companyId, companyName, initialSettings
       setTimeout(() => setLogoSuccess(''), 3000);
       broadcastSessionCompaniesChanged();
     } catch {
-      setLogoError('שגיאת תקשורת');
+      setLogoError(connectionErrorMessage());
     } finally {
       setLogoUploading(false);
     }
@@ -104,7 +101,7 @@ export default function SettingsClient({ companyId, companyName, initialSettings
       setTimeout(() => setLogoSuccess(''), 3000);
       broadcastSessionCompaniesChanged();
     } catch {
-      setLogoError('שגיאת תקשורת');
+      setLogoError(connectionErrorMessage());
     } finally {
       setLogoUploading(false);
     }
@@ -137,7 +134,7 @@ export default function SettingsClient({ companyId, companyName, initialSettings
       setSavedMsg('נשמר!');
       setTimeout(() => setSavedMsg(''), 2000);
     } catch {
-      setError('שגיאת תקשורת');
+      setError(connectionErrorMessage());
     } finally {
       setSaving(false);
     }
@@ -161,7 +158,7 @@ export default function SettingsClient({ companyId, companyName, initialSettings
       setSavedMsg('נשמר!');
       setTimeout(() => setSavedMsg(''), 2000);
     } catch {
-      setError('שגיאת תקשורת');
+      setError(connectionErrorMessage());
     } finally {
       setSaving(false);
     }
@@ -232,7 +229,7 @@ export default function SettingsClient({ companyId, companyName, initialSettings
               >
                 <input
                   type="file"
-                  accept="image/png,image/jpeg,image/svg+xml"
+                  accept="image/png,image/jpeg,image/webp"
                   className="sr-only"
                   disabled={logoUploading}
                   onChange={e => {
@@ -255,7 +252,7 @@ export default function SettingsClient({ companyId, companyName, initialSettings
                 </button>
               )}
 
-              <p className="text-xs text-gray-400">PNG, JPG, SVG — עד 2MB</p>
+              <p className="text-xs text-gray-400">PNG, JPG, WEBP — לוגו גדול מוקטן אוטומטית</p>
             </div>
 
             {/* Inline status */}

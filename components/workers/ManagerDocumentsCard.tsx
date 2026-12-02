@@ -6,6 +6,7 @@ import { ManagerLicense } from '@/types';
 import { getDocumentStatus } from '@/lib/documents/status';
 import StatusBadge from '@/components/StatusBadge';
 import { formatDateSafe } from '@/lib/utils/date';
+import { connectionErrorMessage } from '@/lib/http/connection-error';
 
 interface Props {
   workerId: string;
@@ -85,7 +86,7 @@ function AddSingleLicenseButton({
       const data = await res.json();
       if (!res.ok) { setError(data.error ?? 'שגיאה'); return; }
       onAdded(data); setOpen(false);
-    } catch { setError('שגיאת תקשורת'); } finally { setSaving(false); }
+    } catch { setError(connectionErrorMessage()); } finally { setSaving(false); }
   }
 
   if (!open) {

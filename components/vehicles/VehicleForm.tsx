@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Vehicle } from '@/types';
+import { connectionErrorMessage } from '@/lib/http/connection-error';
 
 interface Props {
   vehicle?: Vehicle;
@@ -69,7 +70,7 @@ export default function VehicleForm({ vehicle, workers, onSaved, defaultManagerI
         router.refresh();
       }
     } catch {
-      setError('שגיאת תקשורת — נסה שנית');
+      setError(connectionErrorMessage());
     } finally {
       setLoading(false);
     }

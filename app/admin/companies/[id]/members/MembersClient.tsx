@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { format, parseISO } from 'date-fns';
 import { he } from 'date-fns/locale';
 import type { CompanyRole } from '@/types';
+import { connectionErrorMessage } from '@/lib/http/connection-error';
 
 interface MemberWithProfile {
   id: string;
@@ -233,7 +234,7 @@ function AddMemberModal({
       if (!res.ok) { setError(data.error ?? 'שגיאה בהוספה'); return; }
       onAdded(data);
     } catch {
-      setError('שגיאת תקשורת');
+      setError(connectionErrorMessage());
     } finally {
       setLoading(false);
     }

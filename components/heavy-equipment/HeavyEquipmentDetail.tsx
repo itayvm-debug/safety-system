@@ -15,6 +15,7 @@ import CameraCapture from '@/components/CameraCapture';
 import EntityNotesButton from '@/components/EntityNotesButton';
 import FileUploadZone from '@/components/FileUploadZone';
 import { uploadFile as uploadToStorage, UploadError } from '@/lib/uploads/client-upload';
+import { connectionErrorMessage } from '@/lib/http/connection-error';
 
 interface Props { equipment: HeavyEquipment; }
 
@@ -80,7 +81,7 @@ export default function HeavyEquipmentDetail({ equipment }: Props) {
       } else {
         setSaveError(data.error ?? 'שגיאה בשמירה — נסה שנית');
       }
-    } catch { setSaveError('שגיאת תקשורת — נסה שנית'); }
+    } catch { setSaveError(connectionErrorMessage()); }
     finally { setSavingExpiry(false); }
   }
 
@@ -100,7 +101,7 @@ export default function HeavyEquipmentDetail({ equipment }: Props) {
       } else {
         setToggleError(data.error ?? 'שגיאה — נסה שנית');
       }
-    } catch { setToggleError('שגיאת תקשורת — נסה שנית'); }
+    } catch { setToggleError(connectionErrorMessage()); }
     finally { setTogglingActive(false); }
   }
 
@@ -116,7 +117,7 @@ export default function HeavyEquipmentDetail({ equipment }: Props) {
       });
       if (res.ok) { router.push('/heavy-equipment'); router.refresh(); }
       else { const d = await res.json().catch(() => ({})); setArchiveError(d.error ?? 'שגיאה בהעברה לארכיון — נסה שנית'); }
-    } catch { setArchiveError('שגיאת תקשורת — נסה שנית'); }
+    } catch { setArchiveError(connectionErrorMessage()); }
     finally { setDeleting(false); }
   }
 
@@ -431,7 +432,7 @@ function EmptyInsuranceRow({
       const data = await res.json();
       if (!res.ok) { setError(data.error ?? 'שגיאה'); return; }
       onAdded(data); setOpen(false);
-    } catch { setError('שגיאת תקשורת'); } finally { setSaving(false); }
+    } catch { setError(connectionErrorMessage()); } finally { setSaving(false); }
   }
 
   return (

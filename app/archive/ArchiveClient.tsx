@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { connectionErrorMessage } from '@/lib/http/connection-error';
 
 type ArchivedItem = {
   id: string;
@@ -40,7 +41,7 @@ function ArchiveRow({ item, onRestored, onDeleted }: {
       });
       if (res.ok) onRestored(item.id);
       else { const d = await res.json(); setRowError(d.error ?? 'שגיאה'); }
-    } catch { setRowError('שגיאת תקשורת'); } finally { setRestoring(false); }
+    } catch { setRowError(connectionErrorMessage()); } finally { setRestoring(false); }
   }
 
   function openDeleteModal() {
@@ -61,7 +62,7 @@ function ArchiveRow({ item, onRestored, onDeleted }: {
         const d = await res.json().catch(() => ({}));
         setModalError(d.error ?? 'שגיאה');
       }
-    } catch { setModalError('שגיאת תקשורת'); } finally { setDeleting(false); }
+    } catch { setModalError(connectionErrorMessage()); } finally { setDeleting(false); }
   }
 
   const entityLabel = item.entityType === 'worker' ? 'העובד'

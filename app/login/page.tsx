@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import { clearAllSnapshots } from '@/lib/offline/cache';
+import { connectionErrorMessage } from '@/lib/http/connection-error';
 
 export default function LoginPage() {
   const [identifier, setIdentifier] = useState('');
@@ -33,7 +34,7 @@ export default function LoginPage() {
       if (data.mfaRequired) { setPassword(''); setMfaStep(true); return; }
       finishLogin(data);
     } catch {
-      setError('שגיאת תקשורת — נסה שנית');
+      setError(connectionErrorMessage());
     } finally {
       setLoading(false);
     }
@@ -58,7 +59,7 @@ export default function LoginPage() {
       }
       finishLogin(data);
     } catch {
-      setError('שגיאת תקשורת — נסה שנית');
+      setError(connectionErrorMessage());
     } finally {
       setLoading(false);
     }

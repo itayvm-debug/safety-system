@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { connectionErrorMessage } from '@/lib/http/connection-error';
 
 // ─── Public types ─────────────────────────────────────────────────────────────
 
@@ -119,7 +120,7 @@ export function createVersionedRefresher() {
       onSuccess(data);
     } catch (err) {
       if (thisVersion !== version) return; // stale — discard
-      onError(err instanceof Error ? err.message : 'שגיאת תקשורת');
+      onError(err instanceof Error ? err.message : connectionErrorMessage());
     }
   };
 }

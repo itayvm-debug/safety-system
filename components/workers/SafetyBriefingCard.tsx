@@ -15,6 +15,7 @@ import { getBriefingStatus, getLatestCompletedSafetyBriefing } from '@/lib/docum
 import StatusBadge from '@/components/StatusBadge';
 import { format, parseISO } from 'date-fns';
 import { he } from 'date-fns/locale';
+import { connectionErrorMessage } from '@/lib/http/connection-error';
 
 interface Props {
   worker: WorkerWithDocuments;
@@ -308,7 +309,7 @@ function ExternalModeForm({ workerId, onClose, onSaved }: { workerId: string; on
       const savedBriefing = await res.json();
       if (!res.ok) { setError(savedBriefing.error); return; }
       onSaved(savedBriefing);
-    } catch { setError('שגיאת תקשורת'); } finally { setSaving(false); }
+    } catch { setError(connectionErrorMessage()); } finally { setSaving(false); }
   }
 
   return (

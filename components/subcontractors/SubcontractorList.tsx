@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Subcontractor } from '@/types';
 import EntityNotesButton from '@/components/EntityNotesButton';
+import { connectionErrorMessage } from '@/lib/http/connection-error';
 
 interface Props {
   initialSubcontractors: Subcontractor[];
@@ -54,7 +55,7 @@ export default function SubcontractorList({ initialSubcontractors, canManage = t
       setShowAddForm(false);
       router.refresh();
     } catch {
-      setAddError('שגיאת תקשורת');
+      setAddError(connectionErrorMessage());
     } finally {
       setAddLoading(false);
     }
@@ -91,7 +92,7 @@ export default function SubcontractorList({ initialSubcontractors, canManage = t
       setEditingId(null);
       router.refresh();
     } catch {
-      setEditError('שגיאת תקשורת');
+      setEditError(connectionErrorMessage());
     } finally {
       setEditLoading(false);
     }
@@ -122,7 +123,7 @@ export default function SubcontractorList({ initialSubcontractors, canManage = t
       setConfirmArchiveId(null);
       router.refresh();
     } catch {
-      setArchiveError((prev) => ({ ...prev, [id]: 'שגיאת תקשורת' }));
+      setArchiveError((prev) => ({ ...prev, [id]: connectionErrorMessage() }));
     } finally {
       setArchivingId(null);
     }
@@ -312,7 +313,7 @@ function ResponsibleWorkerSelector({
       setOpen(false);
     } catch {
       setSelectedId(prevId);
-      setWorkerError('שגיאת תקשורת');
+      setWorkerError(connectionErrorMessage());
     } finally {
       setSaving(false);
     }

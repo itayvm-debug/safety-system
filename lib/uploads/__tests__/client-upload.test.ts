@@ -6,7 +6,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { uploadFile, uploadErrorMessage, UploadError, UPLOAD_MAX_BYTES } from '@/lib/uploads/client-upload';
+import { uploadFile, uploadLogo, uploadErrorMessage, UploadError, UPLOAD_MAX_BYTES, LOGO_POLICY } from '@/lib/uploads/client-upload';
+import { connectionErrorMessage } from '@/lib/http/connection-error';
 
 const ROOT = join(__dirname, '..', '..', '..');
 
@@ -25,7 +26,7 @@ describe('uploadFile', () => {
     mockFetch(async () => new Response('Request Entity Too Large\n\nFUNCTION_PAYLOAD_TOO_LARGE', { status: 413, headers: { 'Content-Type': 'text/plain' } }));
     const err = await uploadFile(smallJpeg(), 'documents').catch((e) => e);
     expect(err).toBeInstanceOf(UploadError);
-    expect(err.message).toContain('גדולה מדי');
+    expect(err.message).toContain('להקטין את התמונה');
     expect(err.message).not.toContain('תקשורת');
   });
 
@@ -33,7 +34,7 @@ describe('uploadFile', () => {
     const f = mockFetch(async () => new Response('{}'));
     const pdf = new File([new Uint8Array(UPLOAD_MAX_BYTES + 1)], 'scan.pdf', { type: 'application/pdf' });
     const err = await uploadFile(pdf, 'documents').catch((e) => e);
-    expect(err.message).toContain('ה-PDF');
+    expect(err.message).toContain('PDF');
     expect(f).not.toHaveBeenCalled();
   });
 
@@ -55,7 +56,32 @@ describe('uploadFile', () => {
     mockFetch(async () => new Response(JSON.stringify({ error: 'אי-התאמה בין סוג הקובץ לסיומת' }), { status: 400 }));
     expect((await uploadFile(smallJpeg(), 'documents').catch((e) => e)).message).toBe('אי-התאמה בין סוג הקובץ לסיומת');
     mockFetch(async () => { throw new TypeError('Failed to fetch'); });
-    expect((await uploadFile(smallJpeg(), 'documents').catch((e) => e)).message).toContain('אין חיבור לשרת');
+    expect((await uploadFile(smallJpeg(), 'documents').catch((e) => e)).message).toContain('הקובץ לא נשלח');
+  });
+});
+
+describe('uploadLogo (company logos, 2MB endpoint)', () => {
+  it('posts to the logo endpoint and keeps a small PNG as it is', async () => {
+    const f = mockFetch(async () => new Response(JSON.stringify({ path: 'company-logos/x.png' })));
+    const png = new File([new Uint8Array(5000)], 'logo.png', { type: 'image/png' });
+    expect(await uploadLogo(png)).toBe('company-logos/x.png');
+    expect(f.mock.calls[0][0]).toBe('/api/admin/upload-logo');
+    expect(((f.mock.calls[0][1]?.body as FormData).get('file') as File).type).toBe('image/png');
+  });
+
+  it('keeps transparency: the logo policy does not convert PNG / WebP to JPEG', () => {
+    expect(LOGO_POLICY.keepFormat).toBe(true);
+    expect(LOGO_POLICY.maxBytes).toBe(2 * 1024 * 1024);
+  });
+});
+
+describe('connectionErrorMessage (replaces "שגיאת תקשורת" everywhere)', () => {
+  it('says "no internet" when the device is offline, otherwise what to do', () => {
+    vi.stubGlobal('navigator', { onLine: false });
+    expect(connectionErrorMessage()).toContain('אין חיבור לאינטרנט');
+    vi.stubGlobal('navigator', { onLine: true });
+    expect(connectionErrorMessage()).toContain('נסה שוב');
+    expect(connectionErrorMessage()).not.toContain('תקשורת');
   });
 });
 
@@ -65,6 +91,7 @@ describe('uploadErrorMessage', () => {
     expect(uploadErrorMessage(401, null, false)).toContain('התחבר');
     expect(uploadErrorMessage(429, null, false)).toContain('יותר מדי העלאות');
     expect(uploadErrorMessage(502, null, false)).toContain('502');
+    expect(uploadErrorMessage(413, null, false, 2 * 1024 * 1024)).toContain('2MB');
   });
 });
 
@@ -84,6 +111,22 @@ describe('wiring', () => {
       .map((f) => f.slice(ROOT.length + 1).split('\\').join('/'));
     // The height-ban PDF is generated in the browser (one page, ~100KB) — not a user's file.
     expect(direct).toEqual(['components/workers/HeightBanCard.tsx']);
+  });
+
+  it('company logos go through uploadLogo (shrunk to fit 2MB), not a direct POST', () => {
+    for (const f of ['app/admin/companies/CompaniesClient.tsx', 'app/admin/companies/[id]/settings/SettingsClient.tsx']) {
+      const code = readFileSync(join(ROOT, f), 'utf8');
+      expect(code, f).not.toContain("fetch('/api/admin/upload-logo', { method: 'POST'");
+      expect(code, f).toMatch(/await uploadLogo(File)?\(/);
+      expect(code, f).not.toContain('image/svg+xml'); // the server never accepted SVG
+    }
+  });
+
+  it('no screen shows the vague "שגיאת תקשורת" any more', () => {
+    const all = [...src, ...files(join(ROOT, 'lib'))];
+    const isCode = (line: string) => !/^\s*(\*|\/\/|\/\*)/.test(line); // explanations in comments are fine
+    const offenders = all.filter((f) => readFileSync(f, 'utf8').split('\n').some((l) => isCode(l) && /['"`]שגיאת תקשורת/.test(l)));
+    expect(offenders).toEqual([]);
   });
 
   it('no screen promises "up to 10MB" any more', () => {

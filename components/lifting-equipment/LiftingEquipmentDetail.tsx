@@ -14,6 +14,7 @@ import CameraCapture from '@/components/CameraCapture';
 import EntityNotesButton from '@/components/EntityNotesButton';
 import FileUploadZone from '@/components/FileUploadZone';
 import { uploadFile as uploadToStorage, UploadError } from '@/lib/uploads/client-upload';
+import { connectionErrorMessage } from '@/lib/http/connection-error';
 
 function LiftingImageUploader({ equipmentId, imageUrl, onUploaded }: { equipmentId: string; imageUrl: string | null; onUploaded: (url: string) => void }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -50,7 +51,7 @@ function LiftingImageUploader({ equipmentId, imageUrl, onUploaded }: { equipment
         setUploadError(data.error ?? 'שגיאה בשמירת התמונה');
       }
     } catch {
-      setUploadError('שגיאת תקשורת');
+      setUploadError(connectionErrorMessage());
     } finally { setUploading(false); }
   }
 
@@ -152,7 +153,7 @@ export default function LiftingEquipmentDetail({ equipment }: { equipment: Lifti
       const data = await res.json();
       if (res.ok) { setEq(data); setHasPending(false); setSaveSuccess(true); setTimeout(() => setSaveSuccess(false), 3000); }
       else setSaveError(data.error ?? 'שגיאה בשמירה — נסה שנית');
-    } catch { setSaveError('שגיאת תקשורת — נסה שנית'); }
+    } catch { setSaveError(connectionErrorMessage()); }
     finally { setSavingExpiry(false); }
   }
 
@@ -167,7 +168,7 @@ export default function LiftingEquipmentDetail({ equipment }: { equipment: Lifti
       const data = await res.json();
       if (res.ok) setEq(data);
       else setToggleError(data.error ?? 'שגיאה — נסה שנית');
-    } catch { setToggleError('שגיאת תקשורת — נסה שנית'); }
+    } catch { setToggleError(connectionErrorMessage()); }
     finally { setTogglingActive(false); }
   }
 
@@ -183,7 +184,7 @@ export default function LiftingEquipmentDetail({ equipment }: { equipment: Lifti
       });
       if (res.ok) { router.push('/lifting-equipment'); router.refresh(); }
       else { const d = await res.json().catch(() => ({})); setArchiveError(d.error ?? 'שגיאה בהעברה לארכיון — נסה שנית'); }
-    } catch { setArchiveError('שגיאת תקשורת — נסה שנית'); }
+    } catch { setArchiveError(connectionErrorMessage()); }
     finally { setDeleting(false); }
   }
 
@@ -210,7 +211,7 @@ export default function LiftingEquipmentDetail({ equipment }: { equipment: Lifti
       const data = await res.json().catch(() => ({}));
       if (res.ok) setEq(data);
       else setFileError(data.error ?? 'שגיאה במחיקת הקובץ');
-    } catch { setFileError('שגיאת תקשורת'); }
+    } catch { setFileError(connectionErrorMessage()); }
   }
 
   async function handleView() {

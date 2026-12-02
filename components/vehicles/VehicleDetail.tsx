@@ -11,6 +11,7 @@ import CameraCapture from '@/components/CameraCapture';
 import EntityNotesButton from '@/components/EntityNotesButton';
 import FileUploadZone from '@/components/FileUploadZone';
 import { uploadFile as uploadToStorage, UploadError } from '@/lib/uploads/client-upload';
+import { connectionErrorMessage } from '@/lib/http/connection-error';
 
 interface Props {
   vehicle: Vehicle;
@@ -69,7 +70,7 @@ export default function VehicleDetail({ vehicle: initial, imageUrl: initialImage
         setArchiveError(d.error ?? 'שגיאה בהעברה לארכיון — נסה שנית');
       }
     } catch {
-      setArchiveError('שגיאת תקשורת — נסה שנית');
+      setArchiveError(connectionErrorMessage());
     } finally {
       setDeleting(false);
     }
@@ -439,7 +440,7 @@ function AddVehicleLicenseButton({ vehicleId, onAdded }: { vehicleId: string; on
       const data = await res.json();
       if (!res.ok) { setError(data.error ?? 'שגיאה'); return; }
       onAdded(data); setOpen(false);
-    } catch { setError('שגיאת תקשורת'); } finally { setSaving(false); }
+    } catch { setError(connectionErrorMessage()); } finally { setSaving(false); }
   }
 
   if (!open) {
@@ -494,7 +495,7 @@ function EmptyVehicleInsuranceRow({
       const data = await res.json();
       if (!res.ok) { setError(data.error ?? 'שגיאה'); return; }
       onAdded(data); setOpen(false);
-    } catch { setError('שגיאת תקשורת'); } finally { setSaving(false); }
+    } catch { setError(connectionErrorMessage()); } finally { setSaving(false); }
   }
 
   return (

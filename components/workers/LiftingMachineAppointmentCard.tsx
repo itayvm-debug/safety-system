@@ -6,6 +6,7 @@ import { getWorkerIdentifierValue } from '@/lib/workers/identifier';
 import { format, parseISO } from 'date-fns';
 import { he } from 'date-fns/locale';
 import LiftingMachineAppointmentDoc, { AppointmentDocData } from './LiftingMachineAppointmentDoc';
+import { connectionErrorMessage } from '@/lib/http/connection-error';
 
 // ─── לוגו קבוע ────────────────────────────────────────────────────────────────
 const COMPANY_LOGO_SRC = '/company-logo.png';
@@ -472,7 +473,7 @@ export default function LiftingMachineAppointmentCard({
       });
       setApptIdForPdf(data.id);
     } catch {
-      setError('שגיאת תקשורת — נסה שנית');
+      setError(connectionErrorMessage());
     } finally {
       setSubmitting(false);
       setSaveStatus('');

@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { uploadFile as uploadToStorage, UploadError, UPLOAD_MAX_LABEL } from '@/lib/uploads/client-upload';
+import { connectionErrorMessage } from '@/lib/http/connection-error';
 
 type DocType = 'israeli_id' | 'passport';
 type Step = 'doc-type' | 'upload' | 'extracting' | 'review';
@@ -174,7 +175,7 @@ export default function NewWorkerWizard() {
 
       router.push(`/workers/${workerData.id}`);
     } catch {
-      setSaveError('שגיאת תקשורת');
+      setSaveError(connectionErrorMessage());
     } finally {
       setSaving(false);
     }

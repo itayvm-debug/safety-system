@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Worker } from '@/types';
+import { connectionErrorMessage } from '@/lib/http/connection-error';
 
 interface WorkerFormProps {
   worker?: Worker;
@@ -82,7 +83,7 @@ export default function WorkerForm({ worker }: WorkerFormProps) {
       router.push(`/workers/${data.id}`);
       router.refresh();
     } catch {
-      setError('שגיאת תקשורת — נסה שנית');
+      setError(connectionErrorMessage());
     } finally {
       setLoading(false);
     }

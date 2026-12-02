@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { connectionErrorMessage } from '@/lib/http/connection-error';
 
 type SiteManager = { id: string; full_name: string; photo_url: string | null };
 type Member = {
@@ -54,7 +55,7 @@ export default function ManagerSetupClient({ siteManagers, members, initialMappi
       setMappings(prev => [...prev, { id: data.id, manager_worker_id: managerId, user_id: userId }]);
       setPendingSelections(prev => { const n = { ...prev }; delete n[managerId]; return n; });
     } catch {
-      setError('שגיאת תקשורת');
+      setError(connectionErrorMessage());
     } finally {
       setSaving(null);
     }
@@ -72,7 +73,7 @@ export default function ManagerSetupClient({ siteManagers, members, initialMappi
       }
       setMappings(prev => prev.filter(m => m.id !== mappingId));
     } catch {
-      setError('שגיאת תקשורת');
+      setError(connectionErrorMessage());
     } finally {
       setSaving(null);
     }

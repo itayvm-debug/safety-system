@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { HeavyEquipment, Subcontractor, POWER_TYPE_LABELS, PowerType } from '@/types';
+import { connectionErrorMessage } from '@/lib/http/connection-error';
 
 interface Props {
   equipment?: HeavyEquipment;
@@ -59,7 +60,7 @@ export default function EquipmentForm({ equipment }: Props) {
       router.push(`/heavy-equipment/${data.id}`);
       router.refresh();
     } catch {
-      setError('שגיאת תקשורת');
+      setError(connectionErrorMessage());
     } finally {
       setLoading(false);
     }

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import type { EntityNote, EntityType } from '@/types';
+import { connectionErrorMessage } from '@/lib/http/connection-error';
 
 interface Props {
   entityType: EntityType;
@@ -116,7 +117,7 @@ export default function EntityNotesButton({ entityType, entityId, disabled }: Pr
       const data = await res.json();
       if (res.ok) setNotes(data);
       else setError(data.error ?? 'שגיאה בטעינה');
-    } catch { setError('שגיאת תקשורת'); }
+    } catch { setError(connectionErrorMessage()); }
     finally { setLoading(false); }
   }
 
@@ -136,7 +137,7 @@ export default function EntityNotesButton({ entityType, entityId, disabled }: Pr
       const data = await res.json();
       if (res.ok) { setNotes((prev) => [data, ...prev]); setAdding(false); }
       else setError(data.error ?? 'שגיאה');
-    } catch { setError('שגיאת תקשורת'); }
+    } catch { setError(connectionErrorMessage()); }
     finally { setSaving(false); }
   }
 
@@ -151,7 +152,7 @@ export default function EntityNotesButton({ entityType, entityId, disabled }: Pr
       const data = await res.json();
       if (res.ok) { setNotes((prev) => prev.map((n) => n.id === id ? data : n)); setEditingId(null); }
       else setError(data.error ?? 'שגיאה');
-    } catch { setError('שגיאת תקשורת'); }
+    } catch { setError(connectionErrorMessage()); }
     finally { setSaving(false); }
   }
 

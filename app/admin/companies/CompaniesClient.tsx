@@ -5,6 +5,8 @@ import Link from 'next/link';
 import type { Company } from '@/types';
 import { format, parseISO } from 'date-fns';
 import { he } from 'date-fns/locale';
+import { uploadLogo, UploadError } from '@/lib/uploads/client-upload';
+import { connectionErrorMessage } from '@/lib/http/connection-error';
 
 interface Props {
   initialCompanies: Company[];
@@ -120,11 +122,13 @@ function toSlug(text: string): string {
 }
 
 function validateLogoFile(file: File): string | null {
-  if (!['image/png', 'image/jpeg', 'image/svg+xml'].includes(file.type)) {
-    return 'סוג קובץ לא נתמך. יש להעלות PNG, JPG, JPEG או SVG.';
+  // Same types as /api/admin/upload-logo (SVG was offered here but always refused by the server).
+  if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+    return 'סוג קובץ לא נתמך. יש להעלות PNG, JPG או WEBP.';
   }
-  if (file.size > 2 * 1024 * 1024) {
-    return 'הקובץ גדול מדי. מקסימום 2MB.';
+  // A large logo is shrunk before upload (lib/uploads/client-upload.ts) — only absurd sizes stop here.
+  if (file.size > 40 * 1024 * 1024) {
+    return 'הקובץ גדול מדי.';
   }
   return null;
 }
@@ -235,12 +239,9 @@ function CreateCompanyWizard({
     try {
       let logoPath = uploadedLogoPath;
       if (logoFile && !logoPath) {
-        const fd = new FormData();
-        fd.append('file', logoFile);
-        const uploadRes  = await fetch('/api/admin/upload-logo', { method: 'POST', body: fd });
-        const uploadData = await uploadRes.json() as { error?: string; path?: string };
-        if (!uploadRes.ok) { setError(uploadData.error ?? 'שגיאה בהעלאת הלוגו'); return; }
-        logoPath = uploadData.path ?? null;
+        // Shrunk in the browser to fit the 2MB logo limit (lib/uploads/client-upload.ts)
+        try { logoPath = await uploadLogo(logoFile); }
+        catch (e) { setError(e instanceof UploadError ? e.message : 'שגיאה בהעלאת הלוגו'); return; }
         setUploadedLogoPath(logoPath);
       }
 
@@ -260,7 +261,7 @@ function CreateCompanyWizard({
       setStep('success');
       onCreated(data);
     } catch {
-      setError('שגיאת תקשורת');
+      setError(connectionErrorMessage());
     } finally {
       setLoading(false);
     }
@@ -340,12 +341,12 @@ function CreateCompanyWizard({
                     >
                       <div className="text-3xl mb-1.5 text-gray-200" aria-hidden="true">🖼</div>
                       <p className="text-sm font-medium text-gray-600">גרור לכאן את הלוגו</p>
-                      <p className="text-xs text-gray-400 mt-0.5">PNG, JPG, SVG · מומלץ 512×512px · עד 2MB</p>
+                      <p className="text-xs text-gray-400 mt-0.5">PNG, JPG, WEBP · מומלץ 512×512px · לוגו גדול מוקטן אוטומטית</p>
                       <p className="text-xs text-orange-500 font-medium mt-1.5">או לחץ לבחירה</p>
                     </div>
                   )}
                   <input ref={fileInputRef} type="file"
-                    accept=".png,.jpg,.jpeg,.svg,image/png,image/jpeg,image/svg+xml"
+                    accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
                     aria-label="העלאת לוגו" className="sr-only"
                     onChange={e => { const f = e.target.files?.[0]; if (f) applyLogo(f); }} />
                 </div>

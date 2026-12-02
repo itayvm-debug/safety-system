@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import { LEGAL } from '@/lib/legal/config';
+import { connectionErrorMessage } from '@/lib/http/connection-error';
 
 export default function LegalConsentPage() {
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -41,7 +42,7 @@ export default function LegalConsentPage() {
       router.replace('/dashboard');
       router.refresh();
     } catch {
-      setError('שגיאת תקשורת — נסה שנית');
+      setError(connectionErrorMessage());
     } finally {
       setLoading(false);
       submitting.current = false;

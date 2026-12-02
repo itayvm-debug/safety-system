@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { weekLabel } from '@/lib/reviews/week';
 import { generateReviewReportHtml, type ReviewReportRow, type ReviewScope } from '@/lib/reviews/generateReviewReport';
+import { connectionErrorMessage } from '@/lib/http/connection-error';
 
 interface Props {
   companyId: string;
@@ -54,7 +55,7 @@ export default function ReviewReportsClient({ companyName, currentWeek, previous
         win.print();
       }
     } catch {
-      setError('שגיאת תקשורת');
+      setError(connectionErrorMessage());
     } finally {
       setLoading(false);
     }

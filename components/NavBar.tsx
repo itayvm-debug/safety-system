@@ -12,6 +12,7 @@ import {
   useSessionCompanies,
   broadcastSessionCompaniesChanged,
 } from '@/lib/session/SessionCompaniesProvider';
+import { connectionErrorMessage } from '@/lib/http/connection-error';
 
 const NAV_LINKS = [
   { href: '/issues', label: 'דורש טיפול', prefix: '/issues' },
@@ -91,7 +92,7 @@ export default function NavBar() {
       broadcastSessionCompaniesChanged();
       window.location.replace('/dashboard');
     } catch {
-      setSwitcherError('שגיאת תקשורת');
+      setSwitcherError(connectionErrorMessage());
     } finally {
       setSwitching(false);
     }

@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { LiftingEquipment, Subcontractor } from '@/types';
+import { connectionErrorMessage } from '@/lib/http/connection-error';
 
 interface Props { equipment?: LiftingEquipment; }
 
@@ -47,7 +48,7 @@ export default function LiftingForm({ equipment }: Props) {
       router.push(`/lifting-equipment/${data.id}`);
       router.refresh();
     } catch {
-      setError('שגיאת תקשורת');
+      setError(connectionErrorMessage());
     } finally {
       setLoading(false);
     }

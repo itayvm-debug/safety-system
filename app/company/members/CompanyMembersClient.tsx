@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import type { CompanyRole } from '@/types';
 import { broadcastSessionCompaniesChanged } from '@/lib/session/SessionCompaniesProvider';
+import { connectionErrorMessage } from '@/lib/http/connection-error';
 
 interface MemberWithProfile {
   id: string;
@@ -424,7 +425,7 @@ function AddExistingModal({
       }
       onAdded(data);
     } catch {
-      setError('שגיאת תקשורת');
+      setError(connectionErrorMessage());
     } finally {
       setLoading(false);
     }
@@ -526,7 +527,7 @@ function CreateUserModal({
       }
       setCreatedData({ member: data, profile: data.profile });
     } catch {
-      setError('שגיאת תקשורת');
+      setError(connectionErrorMessage());
     } finally {
       setLoading(false);
     }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { connectionErrorMessage } from '@/lib/http/connection-error';
 
 interface Status {
   enabled: boolean;
@@ -38,7 +39,7 @@ export default function AccountSecurityClient() {
       const data = await res.json();
       if (!res.ok) { setError(data.error || 'שגיאה'); return; }
       setEnrolment({ qrSvg: data.qrSvg, secret: data.secret });
-    } catch { setError('שגיאת תקשורת'); } finally { setBusy(false); }
+    } catch { setError(connectionErrorMessage()); } finally { setBusy(false); }
   }
 
   async function confirm(e: React.FormEvent) {
@@ -54,7 +55,7 @@ export default function AccountSecurityClient() {
       if (!res.ok) { setError(data.error || 'קוד שגוי'); setCode(''); return; }
       setDone(true); setEnrolment(null); setCode('');
       await load();
-    } catch { setError('שגיאת תקשורת'); } finally { setBusy(false); }
+    } catch { setError(connectionErrorMessage()); } finally { setBusy(false); }
   }
 
   if (!status) {
