@@ -59,9 +59,10 @@ export async function POST(request: NextRequest) {
   console.log('[upload] file size:', file.size, 'bytes', `(${(file.size / 1024 / 1024).toFixed(2)} MB)`);
   console.log('[upload] file type:', file.type);
 
-  if (file.size > 10 * 1024 * 1024) {
+  // Vercel refuses bodies over 4.5MB before this runs; the client shrinks photos and checks too.
+  if (file.size > 4.5 * 1024 * 1024) {
     console.log('[upload] file too large:', file.size);
-    return NextResponse.json({ error: 'הקובץ גדול מדי (מקסימום 10MB)' }, { status: 400 });
+    return NextResponse.json({ error: 'הקובץ גדול מדי (מקסימום 4MB)' }, { status: 400 });
   }
 
   const MIME_TO_EXT: Record<string, string[]> = {

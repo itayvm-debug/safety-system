@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { uploadFile as uploadToStorage, UploadError, UPLOAD_MAX_LABEL } from '@/lib/uploads/client-upload';
 
 type DocType = 'israeli_id' | 'passport';
 type Step = 'doc-type' | 'upload' | 'extracting' | 'review';
@@ -87,16 +88,9 @@ export default function NewWorkerWizard() {
     setUploadError('');
 
     try {
-      const fd = new FormData();
-      fd.append('file', file);
-      fd.append('folder', 'documents');
-      const res = await fetch('/api/upload', { method: 'POST', body: fd });
-      const data = await res.json();
-      if (!res.ok) {
-        setUploadError(data.error ?? 'שגיאה בהעלאה');
-        return;
-      }
-      setUploadedPath(data.path);
+      // Phone photos (4–8MB) are shrunk first; the server cannot receive more than 4.5MB.
+      const path = await uploadToStorage(file, 'documents');
+      setUploadedPath(path);
 
       if (file.type === 'application/pdf') {
         setAiSkipped(true);
@@ -104,9 +98,9 @@ export default function NewWorkerWizard() {
         return;
       }
 
-      await runExtraction(data.path);
-    } catch {
-      setUploadError('שגיאת תקשורת');
+      await runExtraction(path);
+    } catch (e) {
+      setUploadError(e instanceof UploadError ? e.message : 'שגיאה בהעלאה — נסה שנית.');
     } finally {
       setUploading(false);
     }
@@ -274,7 +268,7 @@ export default function NewWorkerWizard() {
             <div className="flex flex-col items-center gap-2">
               <span className="text-4xl">📎</span>
               <p className="text-sm font-medium text-gray-700">לחץ לבחירת קובץ</p>
-              <p className="text-xs text-gray-400">JPG, PNG, WEBP, PDF — עד 10MB</p>
+              <p className="text-xs text-gray-400">תמונה (מוקטנת אוטומטית) או PDF עד {UPLOAD_MAX_LABEL}</p>
             </div>
           )}
         </div>

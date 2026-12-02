@@ -10,6 +10,7 @@ import VehicleForm from './VehicleForm';
 import CameraCapture from '@/components/CameraCapture';
 import EntityNotesButton from '@/components/EntityNotesButton';
 import FileUploadZone from '@/components/FileUploadZone';
+import { uploadFile as uploadToStorage, UploadError } from '@/lib/uploads/client-upload';
 
 interface Props {
   vehicle: Vehicle;
@@ -216,17 +217,17 @@ function VehicleImageUploader({
 }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState('');
   const [cameraOpen, setCameraOpen] = useState(false);
 
   async function uploadFile(file: File | Blob, filename?: string) {
     setUploading(true);
+    setUploadError('');
     try {
-      const fd = new FormData();
-      fd.append('file', file, filename);
-      fd.append('folder', 'vehicles');
-      const uploadRes = await fetch('/api/upload', { method: 'POST', body: fd });
-      const ud = await uploadRes.json();
-      if (!uploadRes.ok) return;
+      let ud: { path: string };
+      // Until 2026-12-02 a failed upload was ignored silently (and a 413 threw unhandled).
+      try { ud = { path: await uploadToStorage(file, 'vehicles', filename) }; }
+      catch (e) { setUploadError(e instanceof UploadError ? e.message : 'שגיאה בהעלאה — נסה שנית.'); return; }
 
       await fetch(`/api/vehicles/${vehicleId}`, {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' },
@@ -296,6 +297,7 @@ function VehicleImageUploader({
 
         <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handleFile} />
       </div>
+      {uploadError && <p className="mt-1 max-w-[16rem] text-xs text-red-600" role="alert">{uploadError}</p>}
 
       {cameraOpen && (
         <CameraCapture

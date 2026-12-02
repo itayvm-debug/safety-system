@@ -13,6 +13,7 @@ import { he } from 'date-fns/locale';
 import CameraCapture from '@/components/CameraCapture';
 import EntityNotesButton from '@/components/EntityNotesButton';
 import FileUploadZone from '@/components/FileUploadZone';
+import { uploadFile as uploadToStorage, UploadError } from '@/lib/uploads/client-upload';
 
 function LiftingImageUploader({ equipmentId, imageUrl, onUploaded }: { equipmentId: string; imageUrl: string | null; onUploaded: (url: string) => void }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -33,10 +34,9 @@ function LiftingImageUploader({ equipmentId, imageUrl, onUploaded }: { equipment
     setUploading(true);
     setUploadError('');
     try {
-      const fd = new FormData(); fd.append('file', file, filename); fd.append('folder', 'lifting-equipment');
-      const uploadRes = await fetch('/api/upload', { method: 'POST', body: fd });
-      const ud = await uploadRes.json();
-      if (!uploadRes.ok) { setUploadError(ud.error ?? 'שגיאה בהעלאת הקובץ'); return; }
+      let ud: { path: string };
+      try { ud = { path: await uploadToStorage(file, 'lifting-equipment', filename) }; }
+      catch (e) { setUploadError(e instanceof UploadError ? e.message : 'שגיאה בהעלאה — נסה שנית.'); return; }
       const res = await fetch(`/api/lifting-equipment/${equipmentId}`, {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ image_url: ud.path }),

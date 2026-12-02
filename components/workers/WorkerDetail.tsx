@@ -34,6 +34,7 @@ import { format, parseISO } from 'date-fns';
 import { he } from 'date-fns/locale';
 import { saveSnapshot } from '@/lib/offline/cache';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
+import { uploadFile as uploadToStorage, UploadError } from '@/lib/uploads/client-upload';
 
 interface WorkerDetailProps {
   worker: WorkerWithDocuments;
@@ -903,20 +904,15 @@ function PhotoUploader({ worker }: { worker: WorkerWithDocuments }) {
     if (!capturedBlob) return;
     setUploading(true);
     try {
-      const formData = new FormData();
-      formData.append('file', capturedBlob, `selfie_${Date.now()}.jpg`);
-      formData.append('folder', 'photos');
-      const uploadRes = await fetch('/api/upload', { method: 'POST', body: formData });
-      const uploadData = await uploadRes.json();
-      if (!uploadRes.ok) { setCameraError(uploadData.error ?? 'שגיאה בהעלאת תמונה'); return; }
+      const path = await uploadToStorage(capturedBlob, 'photos', `selfie_${Date.now()}.jpg`);
       await fetch(`/api/workers/${worker.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ photo_url: uploadData.path }),
+        body: JSON.stringify({ photo_url: path }),
       });
       closeCamera();
       router.refresh();
-    } catch { setCameraError('שגיאה בהעלאת תמונה'); } finally { setUploading(false); }
+    } catch (e) { setCameraError(e instanceof UploadError ? e.message : 'שגיאה בהעלאה — נסה שנית.'); } finally { setUploading(false); }
   }
 
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -925,19 +921,14 @@ function PhotoUploader({ worker }: { worker: WorkerWithDocuments }) {
     setUploading(true);
     setFileUploadError('');
     try {
-      const formData = new FormData();
-      formData.append('file', file);
-      formData.append('folder', 'photos');
-      const uploadRes = await fetch('/api/upload', { method: 'POST', body: formData });
-      const uploadData = await uploadRes.json();
-      if (!uploadRes.ok) { setFileUploadError(uploadData.error ?? 'שגיאה בהעלאת תמונה'); return; }
+      const path = await uploadToStorage(file, 'photos');
       await fetch(`/api/workers/${worker.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ photo_url: uploadData.path }),
+        body: JSON.stringify({ photo_url: path }),
       });
       router.refresh();
-    } catch { setFileUploadError('שגיאה בהעלאת תמונה'); } finally { setUploading(false); }
+    } catch (e) { setFileUploadError(e instanceof UploadError ? e.message : 'שגיאה בהעלאה — נסה שנית.'); } finally { setUploading(false); }
   }
 
   return (

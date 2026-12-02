@@ -14,6 +14,7 @@ import { he } from 'date-fns/locale';
 import CameraCapture from '@/components/CameraCapture';
 import EntityNotesButton from '@/components/EntityNotesButton';
 import FileUploadZone from '@/components/FileUploadZone';
+import { uploadFile as uploadToStorage, UploadError } from '@/lib/uploads/client-upload';
 
 interface Props { equipment: HeavyEquipment; }
 
@@ -493,12 +494,11 @@ function EquipmentImageUploader({
 
   async function uploadBlob(file: File | Blob, filename?: string) {
     setUploading(true);
+    setUploadError('');
     try {
-      const fd = new FormData();
-      fd.append('file', file, filename); fd.append('folder', 'heavy-equipment');
-      const uploadRes = await fetch('/api/upload', { method: 'POST', body: fd });
-      const ud = await uploadRes.json();
-      if (!uploadRes.ok) { setUploadError(ud.error ?? 'שגיאה בהעלאת הקובץ'); return; }
+      let ud: { path: string };
+      try { ud = { path: await uploadToStorage(file, 'heavy-equipment', filename) }; }
+      catch (e) { setUploadError(e instanceof UploadError ? e.message : 'שגיאה בהעלאה — נסה שנית.'); return; }
 
       const res = await fetch(`/api/heavy-equipment/${equipmentId}`, {
         method: 'PATCH',

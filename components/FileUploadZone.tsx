@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useRef, useCallback } from 'react';
+import { uploadFile as uploadToStorage, UploadError, UPLOAD_MAX_LABEL } from '@/lib/uploads/client-upload';
 
 interface Props {
   folder: string;
@@ -15,35 +16,8 @@ interface Props {
 }
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
-const MAX_BYTES = 10 * 1024 * 1024;
-const COMPRESS_THRESHOLD = 3 * 1024 * 1024;
-
-async function compressImage(file: File): Promise<File> {
-  return new Promise((resolve) => {
-    const img = new Image();
-    const url = URL.createObjectURL(file);
-    img.onload = () => {
-      URL.revokeObjectURL(url);
-      const MAX_DIM = 1920;
-      let { width, height } = img;
-      if (width > MAX_DIM || height > MAX_DIM) {
-        if (width > height) { height = Math.round(height * MAX_DIM / width); width = MAX_DIM; }
-        else { width = Math.round(width * MAX_DIM / height); height = MAX_DIM; }
-      }
-      const canvas = document.createElement('canvas');
-      canvas.width = width;
-      canvas.height = height;
-      canvas.getContext('2d')!.drawImage(img, 0, 0, width, height);
-      canvas.toBlob(
-        (blob) => resolve(blob ? new File([blob], file.name.replace(/\.[^.]+$/, '.jpg'), { type: 'image/jpeg' }) : file),
-        'image/jpeg',
-        0.85,
-      );
-    };
-    img.onerror = () => { URL.revokeObjectURL(url); resolve(file); };
-    img.src = url;
-  });
-}
+/** A photo straight from a phone camera is fine — it is shrunk before upload (lib/uploads). */
+const MAX_RAW_BYTES = 40 * 1024 * 1024;
 
 export default function FileUploadZone({
   folder,
@@ -69,30 +43,19 @@ export default function FileUploadZone({
       setError('סוג קובץ לא נתמך — יש להעלות JPG, PNG, WEBP או PDF');
       return;
     }
-    if (raw.size > MAX_BYTES) {
-      setError('הקובץ גדול מדי — מקסימום 10MB');
+    if (raw.size > MAX_RAW_BYTES) {
+      setError('הקובץ גדול מדי');
       return;
     }
 
-    let file = raw;
     setUploading(true);
-    if (raw.type !== 'application/pdf' && raw.size > COMPRESS_THRESHOLD) {
-      setProgress('דוחס תמונה...');
-      file = await compressImage(raw);
-    }
-
-    setProgress('מעלה...');
+    setProgress(raw.type.startsWith('image/') ? 'מכין ומעלה תמונה...' : 'מעלה...');
     try {
-      const fd = new FormData();
-      fd.append('file', file);
-      fd.append('folder', folder);
-      const res = await fetch('/api/upload', { method: 'POST', body: fd });
-      const data = await res.json();
-      if (!res.ok) { setError(data.error ?? 'שגיאה בהעלאה'); return; }
+      const path = await uploadToStorage(raw, folder);
       setUploadedName(raw.name);
-      onUploaded(data.path, raw.name);
-    } catch {
-      setError('שגיאת תקשורת בהעלאה');
+      onUploaded(path, raw.name);
+    } catch (e) {
+      setError(e instanceof UploadError ? e.message : 'שגיאה בהעלאה — נסה שנית.');
     } finally {
       setUploading(false);
       setProgress('');
@@ -199,7 +162,7 @@ export default function FileUploadZone({
             <span className="text-sm text-gray-500 text-center">
               גרור לכאן או <span className="text-orange-500 font-medium">בחר קובץ</span>
             </span>
-            <span className="text-xs text-gray-400">JPG, PNG, PDF — עד 10MB</span>
+            <span className="text-xs text-gray-400">תמונה (מוקטנת אוטומטית) או PDF עד {UPLOAD_MAX_LABEL}</span>
           </>
         )}
         <input
