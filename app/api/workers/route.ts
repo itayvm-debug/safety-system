@@ -2,6 +2,7 @@
 import { createServiceClient } from '@/lib/supabase/server';
 import { getCurrentCompanyContext, requireCompanyAdminRole } from '@/lib/auth/company-context';
 import { normalizeIdentityValue } from '@/lib/workers/normalize';
+import { findCompanyDuplicate, duplicateWorkerMessage, DUPLICATE_WORKER_FALLBACK } from '@/lib/workers/duplicate';
 import { optionalPhone, optionalText } from '@/lib/validation/fields';
 import { readJsonObject } from '@/lib/http/json-body';
 
@@ -72,23 +73,12 @@ export async function POST(request: NextRequest) {
 
   // Duplicate check scoped to this company only.
   // Same identity in a different company is allowed — do not reveal cross-company existence.
-  if (!isForeign && nationalIdNorm) {
-    const { data: existing } = await supabase
-      .from('workers')
-      .select('id')
-      .eq('national_id', nationalIdNorm)
-      .eq('company_id', companyId)
-      .maybeSingle();
-    if (existing) return NextResponse.json({ error: 'עובד עם מזהה זה כבר קיים בחברה' }, { status: 409 });
-  }
-  if (isForeign && passportNorm) {
-    const { data: existing } = await supabase
-      .from('workers')
-      .select('id')
-      .eq('passport_number', passportNorm)
-      .eq('company_id', companyId)
-      .maybeSingle();
-    if (existing) return NextResponse.json({ error: 'עובד עם מזהה זה כבר קיים בחברה' }, { status: 409 });
+  const identityValue = isForeign ? passportNorm : nationalIdNorm;
+  if (identityValue) {
+    const existing = await findCompanyDuplicate(supabase, companyId, { isForeign, value: identityValue });
+    if (existing) {
+      return NextResponse.json({ error: duplicateWorkerMessage(existing, isForeign), existing_worker_id: existing.id }, { status: 409 });
+    }
   }
 
   const { data, error: dbError } = await supabase
@@ -111,7 +101,7 @@ export async function POST(request: NextRequest) {
   if (dbError) {
     // 23505 here means the DB composite index caught a race-condition duplicate
     // within this company.  Do not expose "in the system" — only "in this company".
-    if (dbError.code === '23505') return NextResponse.json({ error: 'עובד עם מזהה זה כבר קיים בחברה' }, { status: 409 });
+    if (dbError.code === '23505') return NextResponse.json({ error: DUPLICATE_WORKER_FALLBACK }, { status: 409 });
     return NextResponse.json({ error: dbError.message }, { status: 500 });
   }
   return NextResponse.json(data, { status: 201 });

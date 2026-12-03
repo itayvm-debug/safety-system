@@ -5,6 +5,7 @@ import { validateSubcontractorOwnership } from '@/lib/subcontractors/ownership';
 import { validateFileFields, cleanupAfterChange, replacedPaths } from '@/lib/storage/file-paths';
 import { optionalPhone, optionalText } from '@/lib/validation/fields';
 import { normalizeIdentityValue } from '@/lib/workers/normalize';
+import { findCompanyDuplicate, duplicateWorkerMessage, DUPLICATE_WORKER_FALLBACK } from '@/lib/workers/duplicate';
 import { readJsonObject } from '@/lib/http/json-body';
 
 type Params = { params: Promise<{ id: string }> };
@@ -143,26 +144,13 @@ export async function PUT(request: NextRequest, { params }: Params) {
     if (!phone.ok) return NextResponse.json({ error: phone.error }, { status: 400 });
   }
 
-  // Duplicate check scoped to this company, excluding the worker being updated
-  if (!isForeign && nationalIdNorm) {
-    const { data: existing } = await supabase
-      .from('workers')
-      .select('id')
-      .eq('national_id', nationalIdNorm)
-      .eq('company_id', companyId)
-      .neq('id', workerId)
-      .maybeSingle();
-    if (existing) return NextResponse.json({ error: 'עובד עם מזהה זה כבר קיים בחברה' }, { status: 409 });
-  }
-  if (isForeign && passportNorm) {
-    const { data: existing } = await supabase
-      .from('workers')
-      .select('id')
-      .eq('passport_number', passportNorm)
-      .eq('company_id', companyId)
-      .neq('id', workerId)
-      .maybeSingle();
-    if (existing) return NextResponse.json({ error: 'עובד עם מזהה זה כבר קיים בחברה' }, { status: 409 });
+  // Duplicate check scoped to this company, excluding the worker being updated — names the other worker
+  const identityValue = isForeign ? passportNorm : nationalIdNorm;
+  if (identityValue) {
+    const existing = await findCompanyDuplicate(supabase, companyId, { isForeign, value: identityValue, excludeId: workerId });
+    if (existing) {
+      return NextResponse.json({ error: duplicateWorkerMessage(existing, isForeign), existing_worker_id: existing.id }, { status: 409 });
+    }
   }
 
   const { data, error: dbError } = await supabase
@@ -184,7 +172,7 @@ export async function PUT(request: NextRequest, { params }: Params) {
     .single();
 
   if (dbError) {
-    if (dbError.code === '23505') return NextResponse.json({ error: 'עובד עם מזהה זה כבר קיים בחברה' }, { status: 409 });
+    if (dbError.code === '23505') return NextResponse.json({ error: DUPLICATE_WORKER_FALLBACK }, { status: 409 });
     return NextResponse.json({ error: dbError.message }, { status: 500 });
   }
   if (!data) return NextResponse.json({ error: 'לא נמצא' }, { status: 404 });
