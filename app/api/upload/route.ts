@@ -5,6 +5,7 @@ import { rateLimitUploadDb } from '@/lib/rate-limit/db';
 import { authorizeStorageObjectAccess, normalizeStoragePath } from '@/lib/storage/authorize';
 import { issueUploadPath, isUploadIssuedFor, isStoragePathReferenced } from '@/lib/storage/file-paths';
 import { storeThumbnail, wantsThumbnail } from '@/lib/images/thumbnail';
+import { serverErrorResponse } from '@/lib/http/api-errors';
 
 export const runtime = 'nodejs';
 
@@ -96,7 +97,7 @@ export async function POST(request: NextRequest) {
 
   if (uploadError) {
     console.error('[upload] supabase storage error:', uploadError.message, uploadError);
-    return NextResponse.json({ error: uploadError.message }, { status: 500 });
+    return serverErrorResponse(uploadError, '/api/upload');
   }
 
   console.log('[upload] success, path:', fileName);
@@ -145,6 +146,6 @@ export async function DELETE(request: NextRequest) {
   }
 
   const { error: storageError } = await supabase.storage.from('worker-files').remove([path]);
-  if (storageError) return NextResponse.json({ error: storageError.message }, { status: 500 });
+  if (storageError) return serverErrorResponse(storageError, '/api/upload');
   return NextResponse.json({ ok: true });
 }

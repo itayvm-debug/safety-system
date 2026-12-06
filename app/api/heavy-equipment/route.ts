@@ -3,6 +3,7 @@ import { createServiceClient } from '@/lib/supabase/server';
 import { requireCompanyAdminRole } from '@/lib/auth/company-context';
 import { validateSubcontractorOwnership } from '@/lib/subcontractors/ownership';
 import { readJsonObject } from '@/lib/http/json-body';
+import { serverErrorResponse } from '@/lib/http/api-errors';
 
 export async function GET() {
   const { context, error } = await requireCompanyAdminRole();
@@ -16,7 +17,7 @@ export async function GET() {
     .eq('is_archived', false)
     .order('description');
 
-  if (dbError) return NextResponse.json({ error: dbError.message }, { status: 500 });
+  if (dbError) return serverErrorResponse(dbError, '/api/heavy-equipment');
   return NextResponse.json(data);
 }
 
@@ -64,6 +65,6 @@ export async function POST(request: NextRequest) {
     .select()
     .single();
 
-  if (dbError) return NextResponse.json({ error: dbError.message }, { status: 500 });
+  if (dbError) return serverErrorResponse(dbError, '/api/heavy-equipment');
   return NextResponse.json(data, { status: 201 });
 }

@@ -5,6 +5,7 @@ import type { CompanyRole } from '@/types';
 import { format, parseISO } from 'date-fns';
 import { he } from 'date-fns/locale';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
+import { toUserMessage } from '@/lib/http/user-messages';
 
 // ─── Public types (exported for page.tsx and tests) ───────────────
 
@@ -275,7 +276,7 @@ function UserRow({
       const res = await fetch(`/api/admin/users/${u.id}/mfa`, { method: 'DELETE' });
       const data = await res.json().catch(() => ({}));
       if (res.ok) onToggle({ ...u, mfa_enabled: false });
-      else alert(data.error || 'שגיאה באיפוס');
+      else alert(toUserMessage(data.error, 'האיפוס נכשל — נסה שוב.'));
     } finally {
       setMfaResetting(false);
     }
@@ -717,7 +718,7 @@ function EditUserModal({
         body: JSON.stringify(form),
       });
       const data = await res.json();
-      if (!res.ok) { setError(data.error ?? 'שגיאה בעדכון'); return; }
+      if (!res.ok) { setError(toUserMessage(data.error, 'שגיאה בעדכון')); return; }
       onUpdated(data);
     } catch {
       setError(connectionErrorMessage());
@@ -800,7 +801,7 @@ function ResetPasswordModal({ user, onClose }: { user: UserWithMemberships; onCl
         body: JSON.stringify(body),
       });
       const data = await res.json();
-      if (!res.ok) { setError(data.error ?? 'שגיאה באיפוס'); return; }
+      if (!res.ok) { setError(toUserMessage(data.error, 'שגיאה באיפוס')); return; }
       setRevealedPwd(data.password);
     } catch {
       setError(connectionErrorMessage());

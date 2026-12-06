@@ -3,6 +3,7 @@ import { requireCompanyAdminRole } from '@/lib/auth/company-context';
 import { createServiceClient } from '@/lib/supabase/server';
 import { CompanySettingsSchema, resolveCompanySettings } from '@/lib/company/settings';
 import { readJsonObject } from '@/lib/http/json-body';
+import { serverErrorResponse } from '@/lib/http/api-errors';
 
 export async function GET() {
   const { context, error } = await requireCompanyAdminRole();
@@ -68,7 +69,7 @@ export async function PATCH(request: NextRequest) {
       .select('settings')
       .single();
 
-    if (updateError) return NextResponse.json({ error: updateError.message }, { status: 500 });
+    if (updateError) return serverErrorResponse(updateError, '/api/companies/settings');
 
     return NextResponse.json(resolveCompanySettings(updated.settings));
   } catch {

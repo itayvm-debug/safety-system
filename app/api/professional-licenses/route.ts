@@ -3,6 +3,7 @@ import { createServiceClient } from '@/lib/supabase/server';
 import { requireCompanyAdminRole, getCurrentCompanyContext } from '@/lib/auth/company-context';
 import { validateFileFields, cleanupAfterChange } from '@/lib/storage/file-paths';
 import { readJsonObject } from '@/lib/http/json-body';
+import { serverErrorResponse } from '@/lib/http/api-errors';
 
 export async function GET(request: NextRequest) {
   const { context, error } = await getCurrentCompanyContext();
@@ -30,7 +31,7 @@ export async function GET(request: NextRequest) {
     .eq('worker_id', workerId)
     .order('created_at', { ascending: false });
 
-  if (dbError) return NextResponse.json({ error: dbError.message }, { status: 500 });
+  if (dbError) return serverErrorResponse(dbError, '/api/professional-licenses');
   return NextResponse.json(data);
 }
 
@@ -77,7 +78,7 @@ export async function POST(request: NextRequest) {
     .select()
     .single();
 
-  if (dbError) return NextResponse.json({ error: dbError.message }, { status: 500 });
+  if (dbError) return serverErrorResponse(dbError, '/api/professional-licenses');
   return NextResponse.json(data, { status: 201 });
 }
 
@@ -112,7 +113,7 @@ export async function DELETE(request: NextRequest) {
   if (!worker) return NextResponse.json({ error: 'רישיון לא נמצא' }, { status: 404 });
 
   const { error: dbError } = await supabase.from('professional_licenses').delete().eq('id', id);
-  if (dbError) return NextResponse.json({ error: dbError.message }, { status: 500 });
+  if (dbError) return serverErrorResponse(dbError, '/api/professional-licenses');
 
   // P1·6 — retention gate: the file is kept until a retention policy is decided (AUTO_REMOVE_ON)
   await cleanupAfterChange('record_deleted', supabase, [license.file_url]);

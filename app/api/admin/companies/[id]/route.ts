@@ -3,6 +3,7 @@ import { requireAdmin } from '@/lib/auth/api';
 import { createServiceClient } from '@/lib/supabase/server';
 import { optionalPhone } from '@/lib/validation/fields';
 import { readJsonObject } from '@/lib/http/json-body';
+import { serverErrorResponse } from '@/lib/http/api-errors';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -112,7 +113,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       if (patchError.code === 'PGRST116') {
         return NextResponse.json({ error: 'חברה לא נמצאה' }, { status: 404 });
       }
-      return NextResponse.json({ error: patchError.message }, { status: 500 });
+      return serverErrorResponse(patchError, '/api/admin/companies/[id]');
     }
 
     return NextResponse.json(company);

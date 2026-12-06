@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/auth/api';
 import { createServiceClient } from '@/lib/supabase/server';
+import { serverErrorResponse } from '@/lib/http/api-errors';
 
 const PAGE_SIZE = 50;
 
@@ -43,7 +44,7 @@ export async function GET(request: NextRequest) {
   const { data, count, error: dbError } = await query;
 
   if (dbError) {
-    return NextResponse.json({ error: dbError.message }, { status: 500 });
+    return serverErrorResponse(dbError, '/api/admin/audit');
   }
 
   return NextResponse.json({

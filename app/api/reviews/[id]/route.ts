@@ -6,6 +6,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/server';
 import { requireReviewAccess, requireReviewAuthor } from '@/lib/reviews/auth';
+import { serverErrorResponse } from '@/lib/http/api-errors';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -104,7 +105,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     .select()
     .single();
 
-  if (dbError) return NextResponse.json({ error: dbError.message }, { status: 500 });
+  if (dbError) return serverErrorResponse(dbError, '/api/reviews/[id]');
   return NextResponse.json(data);
 }
 
@@ -135,6 +136,6 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
     .eq('id', id)
     .eq('company_id', companyId);
 
-  if (dbError) return NextResponse.json({ error: dbError.message }, { status: 500 });
+  if (dbError) return serverErrorResponse(dbError, '/api/reviews/[id]');
   return NextResponse.json({ success: true });
 }

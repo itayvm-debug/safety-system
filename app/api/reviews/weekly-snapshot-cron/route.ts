@@ -7,6 +7,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/server';
 import { isAuthorizedCronRequest } from '@/lib/auth/cron';
 import { getWeekStart } from '@/lib/reviews/week';
+import { serverErrorResponse } from '@/lib/http/api-errors';
 
 export const runtime = 'nodejs';
 
@@ -26,7 +27,7 @@ export async function GET(request: NextRequest) {
 
   if (companiesError) {
     console.error('[reviews-cron] failed to fetch companies:', companiesError.message);
-    return NextResponse.json({ error: companiesError.message }, { status: 500 });
+    return serverErrorResponse(companiesError, '/api/reviews/weekly-snapshot-cron');
   }
 
   let totalCreated = 0;

@@ -4,6 +4,7 @@ import { requireCompanyAdminRole } from '@/lib/auth/company-context';
 import { isWorkVisaLocked } from '@/lib/documents/status';
 import { validateFileFields, cleanupAfterChange, replacedPaths } from '@/lib/storage/file-paths';
 import { readJsonObject } from '@/lib/http/json-body';
+import { serverErrorResponse } from '@/lib/http/api-errors';
 
 export async function POST(request: NextRequest) {
   const { context, error } = await requireCompanyAdminRole();
@@ -77,7 +78,7 @@ export async function POST(request: NextRequest) {
       .select()
       .single();
 
-    if (dbError) return NextResponse.json({ error: dbError.message }, { status: 500 });
+    if (dbError) return serverErrorResponse(dbError, '/api/documents');
     return NextResponse.json(data);
   }
 
@@ -100,7 +101,7 @@ export async function POST(request: NextRequest) {
 
   if (dbError) {
     console.error('[documents] upsert error:', dbError.message, dbError);
-    return NextResponse.json({ error: dbError.message }, { status: 500 });
+    return serverErrorResponse(dbError, '/api/documents');
   }
   console.log('[documents] upsert ok, id:', data?.id, 'doc_type:', data?.doc_type, 'file_url:', data?.file_url);
 
@@ -138,7 +139,7 @@ export async function DELETE(request: NextRequest) {
     .eq('id', doc_id)
     .eq('company_id', companyId);
 
-  if (dbError) return NextResponse.json({ error: dbError.message }, { status: 500 });
+  if (dbError) return serverErrorResponse(dbError, '/api/documents');
 
   // Storage cleanup is non-fatal; record is already deleted. Shared objects are kept.
   await cleanupAfterChange('document_deleted', supabase, [doc.file_url]);

@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { uploadFile as uploadToStorage, UploadError, UPLOAD_MAX_LABEL } from '@/lib/uploads/client-upload';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
+import { toUserMessage } from '@/lib/http/user-messages';
 
 type DocType = 'israeli_id' | 'passport';
 type Step = 'doc-type' | 'upload' | 'extracting' | 'review';
@@ -148,7 +149,7 @@ export default function NewWorkerWizard() {
       });
       const workerData = await res.json();
       if (!res.ok) {
-        setSaveError(workerData.error ?? 'שגיאה ביצירת העובד');
+        setSaveError(toUserMessage(workerData.error, 'שגיאה ביצירת העובד'));
         return;
       }
 

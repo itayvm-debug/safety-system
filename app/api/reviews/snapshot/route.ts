@@ -14,6 +14,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/server';
 import { requireCompanyAdminRole } from '@/lib/auth/company-context';
 import { getWeekStart } from '@/lib/reviews/week';
+import { serverErrorResponse } from '@/lib/http/api-errors';
 
 export async function POST(request: NextRequest) {
   const { context, error } = await requireCompanyAdminRole();
@@ -40,7 +41,7 @@ export async function POST(request: NextRequest) {
     .eq('is_active', true)
     .eq('is_archived', false);
 
-  if (workersError) return NextResponse.json({ error: workersError.message }, { status: 500 });
+  if (workersError) return serverErrorResponse(workersError, '/api/reviews/snapshot');
   if (!workers || workers.length === 0) {
     return NextResponse.json({ created: 0, week_start: weekStart });
   }
@@ -58,7 +59,7 @@ export async function POST(request: NextRequest) {
     .upsert(rows, { onConflict: 'company_id,worker_id,week_start', ignoreDuplicates: true })
     .select('id');
 
-  if (insertError) return NextResponse.json({ error: insertError.message }, { status: 500 });
+  if (insertError) return serverErrorResponse(insertError, '/api/reviews/snapshot');
 
   return NextResponse.json({ created: count ?? rows.length, week_start: weekStart });
 }

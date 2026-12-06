@@ -12,6 +12,7 @@ import EntityNotesButton from '@/components/EntityNotesButton';
 import FileUploadZone from '@/components/FileUploadZone';
 import { uploadFile as uploadToStorage, UploadError } from '@/lib/uploads/client-upload';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
+import { toUserMessage } from '@/lib/http/user-messages';
 
 interface Props {
   vehicle: Vehicle;
@@ -67,7 +68,7 @@ export default function VehicleDetail({ vehicle: initial, imageUrl: initialImage
         router.refresh();
       } else {
         const d = await res.json().catch(() => ({}));
-        setArchiveError(d.error ?? 'שגיאה בהעברה לארכיון — נסה שנית');
+        setArchiveError(toUserMessage(d.error, 'שגיאה בהעברה לארכיון — נסה שנית'));
       }
     } catch {
       setArchiveError(connectionErrorMessage());
@@ -336,7 +337,7 @@ function VehicleDocRow({
         body: JSON.stringify({ file_url: path }),
       });
       const data = await res.json();
-      if (res.ok) onUpdated(data); else setError(data.error ?? 'שגיאה');
+      if (res.ok) onUpdated(data); else setError(toUserMessage(data.error, 'שגיאה'));
     } catch { setError('שגיאה'); }
   }
 
@@ -359,7 +360,7 @@ function VehicleDocRow({
       });
       const data = await res.json();
       if (res.ok) { onUpdated(data); setEditingExpiry(false); }
-      else setError(data.error ?? 'שגיאה');
+      else setError(toUserMessage(data.error, 'שגיאה'));
     } catch { setError('שגיאה'); } finally { setSavingExpiry(false); }
   }
 
@@ -438,7 +439,7 @@ function AddVehicleLicenseButton({ vehicleId, onAdded }: { vehicleId: string; on
         body: JSON.stringify({ vehicle_id: vehicleId, expiry_date: expiryDate || null }),
       });
       const data = await res.json();
-      if (!res.ok) { setError(data.error ?? 'שגיאה'); return; }
+      if (!res.ok) { setError(toUserMessage(data.error, 'שגיאה')); return; }
       onAdded(data); setOpen(false);
     } catch { setError(connectionErrorMessage()); } finally { setSaving(false); }
   }
@@ -493,7 +494,7 @@ function EmptyVehicleInsuranceRow({
         body: JSON.stringify({ vehicle_id: vehicleId, insurance_type: insuranceType, expiry_date: expiryDate || null }),
       });
       const data = await res.json();
-      if (!res.ok) { setError(data.error ?? 'שגיאה'); return; }
+      if (!res.ok) { setError(toUserMessage(data.error, 'שגיאה')); return; }
       onAdded(data); setOpen(false);
     } catch { setError(connectionErrorMessage()); } finally { setSaving(false); }
   }

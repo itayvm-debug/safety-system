@@ -13,6 +13,7 @@ import {
   broadcastSessionCompaniesChanged,
 } from '@/lib/session/SessionCompaniesProvider';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
+import { toUserMessage } from '@/lib/http/user-messages';
 
 const NAV_LINKS = [
   { href: '/issues', label: 'דורש טיפול', prefix: '/issues' },
@@ -85,7 +86,7 @@ export default function NavBar() {
       });
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
-        setSwitcherError(d.error ?? 'שגיאה בהחלפת חברה');
+        setSwitcherError(toUserMessage(d.error, 'שגיאה בהחלפת חברה'));
         return;
       }
       clearAllSnapshots(); // offline lists of the previous company must not show in the new one

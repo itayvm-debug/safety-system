@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
+import { toUserMessage } from '@/lib/http/user-messages';
 
 interface Status {
   enabled: boolean;
@@ -37,7 +38,7 @@ export default function AccountSecurityClient() {
     try {
       const res = await fetch('/api/account/mfa', { method: 'POST' });
       const data = await res.json();
-      if (!res.ok) { setError(data.error || 'שגיאה'); return; }
+      if (!res.ok) { setError(toUserMessage(data.error, 'שגיאה')); return; }
       setEnrolment({ qrSvg: data.qrSvg, secret: data.secret });
     } catch { setError(connectionErrorMessage()); } finally { setBusy(false); }
   }
@@ -52,7 +53,7 @@ export default function AccountSecurityClient() {
         body: JSON.stringify({ code: code.trim() }),
       });
       const data = await res.json();
-      if (!res.ok) { setError(data.error || 'קוד שגוי'); setCode(''); return; }
+      if (!res.ok) { setError(toUserMessage(data.error, 'קוד שגוי')); setCode(''); return; }
       setDone(true); setEnrolment(null); setCode('');
       await load();
     } catch { setError(connectionErrorMessage()); } finally { setBusy(false); }

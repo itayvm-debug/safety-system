@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Worker } from '@/types';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
+import { toUserMessage } from '@/lib/http/user-messages';
 
 interface WorkerFormProps {
   worker?: Worker;
@@ -76,7 +77,7 @@ export default function WorkerForm({ worker }: WorkerFormProps) {
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.error || 'שגיאה בשמירה');
+        setError(toUserMessage(data.error, 'שגיאה בשמירה'));
         return;
       }
 

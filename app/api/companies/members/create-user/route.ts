@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentCompanyContext } from '@/lib/auth/company-context';
 import { createServiceClient } from '@/lib/supabase/server';
 import { readJsonObject } from '@/lib/http/json-body';
+import { serverErrorResponse } from '@/lib/http/api-errors';
+import { authAdminErrorMessage } from '@/lib/http/user-messages';
 
 export async function POST(request: NextRequest) {
   const { context, error } = await getCurrentCompanyContext();
@@ -47,11 +49,10 @@ export async function POST(request: NextRequest) {
     });
 
     if (authError) {
-      const msg = authError.message.toLowerCase();
-      if (msg.includes('already registered') || msg.includes('already been registered')) {
-        return NextResponse.json({ error: 'כתובת המייל כבר בשימוש' }, { status: 409 });
-      }
-      return NextResponse.json({ error: authError.message }, { status: 400 });
+      // Known Supabase Auth errors → Hebrew; anything else is logged and answered in Hebrew
+      const known = authAdminErrorMessage(authError);
+      if (known) return NextResponse.json({ error: known }, { status: known === 'כתובת המייל כבר בשימוש' ? 409 : 400 });
+      return serverErrorResponse(authError, '/api/companies/members/create-user', { status: 400, message: 'יצירת המשתמש נכשלה. בדוק את הפרטים ונסה שוב.' });
     }
 
     // profiles.role is always 'user' — only platform admins can set 'admin'
@@ -74,7 +75,7 @@ export async function POST(request: NextRequest) {
       if (profileError.message.includes('unique') || profileError.message.includes('duplicate')) {
         return NextResponse.json({ error: 'שם המשתמש כבר קיים במערכת' }, { status: 409 });
       }
-      return NextResponse.json({ error: profileError.message }, { status: 500 });
+      return serverErrorResponse(profileError, '/api/companies/members/create-user');
     }
 
     // company_id comes from trusted auth context — never from request body

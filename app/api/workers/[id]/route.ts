@@ -7,6 +7,7 @@ import { optionalPhone, optionalText } from '@/lib/validation/fields';
 import { normalizeIdentityValue } from '@/lib/workers/normalize';
 import { findCompanyDuplicate, duplicateWorkerMessage, DUPLICATE_WORKER_FALLBACK } from '@/lib/workers/duplicate';
 import { readJsonObject } from '@/lib/http/json-body';
+import { serverErrorResponse } from '@/lib/http/api-errors';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -95,7 +96,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     .select()
     .maybeSingle();
 
-  if (dbError) return NextResponse.json({ error: dbError.message }, { status: 500 });
+  if (dbError) return serverErrorResponse(dbError, '/api/workers/[id]');
   if (!data) return NextResponse.json({ error: 'לא נמצא' }, { status: 404 });
 
   // P1·6 — retention gate: the file is kept until a retention policy is decided (AUTO_REMOVE_ON)
@@ -173,7 +174,7 @@ export async function PUT(request: NextRequest, { params }: Params) {
 
   if (dbError) {
     if (dbError.code === '23505') return NextResponse.json({ error: DUPLICATE_WORKER_FALLBACK }, { status: 409 });
-    return NextResponse.json({ error: dbError.message }, { status: 500 });
+    return serverErrorResponse(dbError, '/api/workers/[id]');
   }
   if (!data) return NextResponse.json({ error: 'לא נמצא' }, { status: 404 });
 
@@ -282,7 +283,7 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
     .eq('id', workerId)
     .eq('company_id', companyId);
 
-  if (deleteErr) return NextResponse.json({ error: deleteErr.message }, { status: 500 });
+  if (deleteErr) return serverErrorResponse(deleteErr, '/api/workers/[id]');
 
   // 8. Clean up storage — non-fatal; DB deletion already committed.
   //    Objects still referenced by another row are kept.

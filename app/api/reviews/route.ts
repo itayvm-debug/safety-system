@@ -6,6 +6,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/server';
 import { requireReviewAccess, requireReviewAuthor } from '@/lib/reviews/auth';
 import { getWeekStart } from '@/lib/reviews/week';
+import { serverErrorResponse } from '@/lib/http/api-errors';
 
 const RATING_FIELDS = [
   'productivity_rating', 'quality_rating', 'reliability_rating',
@@ -43,7 +44,7 @@ export async function GET(request: NextRequest) {
   }
 
   const { data, error: dbError } = await query.order('created_at');
-  if (dbError) return NextResponse.json({ error: dbError.message }, { status: 500 });
+  if (dbError) return serverErrorResponse(dbError, '/api/reviews');
   return NextResponse.json(data ?? []);
 }
 
@@ -156,6 +157,6 @@ export async function POST(request: NextRequest) {
     .select()
     .single();
 
-  if (upsertError) return NextResponse.json({ error: upsertError.message }, { status: 500 });
+  if (upsertError) return serverErrorResponse(upsertError, '/api/reviews');
   return NextResponse.json(data, { status: 201 });
 }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { randomBytes } from 'crypto';
 import { createServiceClient } from '@/lib/supabase/server';
 import { requireAdmin } from '@/lib/auth/api';
+import { serverErrorResponse } from '@/lib/http/api-errors';
 
 export const runtime = 'nodejs';
 
@@ -48,7 +49,7 @@ export async function POST(request: NextRequest) {
     .upload(fileName, file, { upsert: false, contentType: file.type });
 
   if (uploadError) {
-    return NextResponse.json({ error: uploadError.message }, { status: 500 });
+    return serverErrorResponse(uploadError, '/api/admin/upload-logo');
   }
 
   return NextResponse.json({ path: fileName });
@@ -68,6 +69,6 @@ export async function DELETE(request: NextRequest) {
 
   const supabase = createServiceClient();
   const { error: storageError } = await supabase.storage.from('worker-files').remove([path]);
-  if (storageError) return NextResponse.json({ error: storageError.message }, { status: 500 });
+  if (storageError) return serverErrorResponse(storageError, '/api/admin/upload-logo');
   return NextResponse.json({ ok: true });
 }

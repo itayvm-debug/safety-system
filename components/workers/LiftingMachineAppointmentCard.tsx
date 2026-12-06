@@ -7,6 +7,7 @@ import { format, parseISO } from 'date-fns';
 import { he } from 'date-fns/locale';
 import LiftingMachineAppointmentDoc, { AppointmentDocData } from './LiftingMachineAppointmentDoc';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
+import { toUserMessage } from '@/lib/http/user-messages';
 
 // ─── לוגו קבוע ────────────────────────────────────────────────────────────────
 const COMPANY_LOGO_SRC = '/company-logo.png';
@@ -447,7 +448,7 @@ export default function LiftingMachineAppointmentCard({
       });
 
       const data = await res.json();
-      if (!res.ok) { setError(data.error ?? 'שגיאה בשמירה'); return; }
+      if (!res.ok) { setError(toUserMessage(data.error, 'שגיאה בשמירה')); return; }
 
       setLocalAppts((prev) => [data, ...prev]);
       onAppointmentAdded(data);
@@ -548,7 +549,7 @@ export default function LiftingMachineAppointmentCard({
           throw new Error(`שגיאת שרת (${res.status}): ${(errBody as { error?: string }).error ?? 'לא ידוע'}`);
         }
       } catch (err) {
-        setPdfGenError(err instanceof Error ? err.message : 'שגיאה לא ידועה בהפקת PDF');
+        setPdfGenError(toUserMessage(err, 'הפקת ה-PDF נכשלה — נסה שוב.'));
       } finally {
         setOverlayData(null);
         setApptIdForPdf(null);

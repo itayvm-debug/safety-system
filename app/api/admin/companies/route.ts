@@ -4,6 +4,7 @@ import { createServiceClient } from '@/lib/supabase/server';
 import { auditLog } from '@/lib/audit/log';
 import { optionalPhone } from '@/lib/validation/fields';
 import { readJsonObject } from '@/lib/http/json-body';
+import { serverErrorResponse } from '@/lib/http/api-errors';
 
 export async function GET() {
   const { error } = await requireAdmin();
@@ -15,7 +16,7 @@ export async function GET() {
     .select('id, name, name_en, slug, registration, address, phone, contact_email, safety_email, logo_url, is_active, created_at, updated_at')
     .order('created_at', { ascending: true });
 
-  if (dbError) return NextResponse.json({ error: dbError.message }, { status: 500 });
+  if (dbError) return serverErrorResponse(dbError, '/api/admin/companies');
   return NextResponse.json(data ?? []);
 }
 
@@ -84,7 +85,7 @@ export async function POST(request: NextRequest) {
       if (insertError.message.includes('unique') || insertError.message.includes('duplicate')) {
         return NextResponse.json({ error: 'slug כבר קיים במערכת' }, { status: 409 });
       }
-      return NextResponse.json({ error: insertError.message }, { status: 500 });
+      return serverErrorResponse(insertError, '/api/admin/companies');
     }
 
     // Auto-assign the current platform admin as first Owner.

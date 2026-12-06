@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/server';
 import { requireCompanyAdminRole } from '@/lib/auth/company-context';
+import { serverErrorResponse } from '@/lib/http/api-errors';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -27,6 +28,6 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
     .eq('id', id)
     .eq('company_id', companyId);
 
-  if (dbError) return NextResponse.json({ error: dbError.message }, { status: 500 });
+  if (dbError) return serverErrorResponse(dbError, '/api/reviews/manager-mappings/[id]');
   return NextResponse.json({ success: true });
 }

@@ -7,6 +7,7 @@ import StatusBadge from '@/components/StatusBadge';
 import FileUploadZone from '@/components/FileUploadZone';
 import { formatDateSafe } from '@/lib/utils/date';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
+import { toUserMessage } from '@/lib/http/user-messages';
 
 const DRIVING_LICENSES = [
   'רישיון נהיגה A', 'רישיון נהיגה A1', 'רישיון נהיגה A2',
@@ -106,7 +107,7 @@ function LicenseRow({
       });
       const data = await res.json();
       if (res.ok) onUpdated(data);
-      else setError(data.error ?? 'שגיאה');
+      else setError(toUserMessage(data.error, 'שגיאה'));
     } catch { setError('שגיאה'); } finally { setUploading(false); }
   }
 
@@ -258,7 +259,7 @@ function AddLicenseForm({
         }),
       });
       const data = await res.json();
-      if (!res.ok) { setError(data.error ?? 'שגיאה'); return; }
+      if (!res.ok) { setError(toUserMessage(data.error, 'שגיאה')); return; }
       onAdded(data);
     } catch { setError(connectionErrorMessage()); } finally { setSaving(false); }
   }

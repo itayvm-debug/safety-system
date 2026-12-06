@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/server';
 import { requireCompanyAdminRole } from '@/lib/auth/company-context';
 import { readJsonObject } from '@/lib/http/json-body';
+import { serverErrorResponse } from '@/lib/http/api-errors';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -50,7 +51,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     .select()
     .single();
 
-  if (dbError || !data) return NextResponse.json({ error: dbError?.message ?? 'שגיאה' }, { status: 500 });
+  if (dbError || !data) return serverErrorResponse(dbError, '/api/entity-notes/[id]');
   return NextResponse.json(data);
 }
 
@@ -77,6 +78,6 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
     .eq('id', id)
     .eq('company_id', companyId);
 
-  if (dbError) return NextResponse.json({ error: dbError.message }, { status: 500 });
+  if (dbError) return serverErrorResponse(dbError, '/api/entity-notes/[id]');
   return NextResponse.json({ ok: true });
 }

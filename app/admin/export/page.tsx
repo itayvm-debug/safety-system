@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { toUserMessage } from '@/lib/http/user-messages';
 
 export default function ExportPage() {
   const [loading, setLoading] = useState(false);
@@ -31,7 +32,7 @@ export default function ExportPage() {
       URL.revokeObjectURL(url);
       setDone(true);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'שגיאה לא ידועה');
+      setError(toUserMessage(e, 'היצוא נכשל — נסה שוב.'));
     } finally {
       setLoading(false);
     }

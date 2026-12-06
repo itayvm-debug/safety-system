@@ -6,6 +6,7 @@ import type { ResolvedCompanySettings } from '@/lib/company/settings';
 import { broadcastSessionCompaniesChanged } from '@/lib/session/SessionCompaniesProvider';
 import { uploadLogo as uploadLogoFile, UploadError } from '@/lib/uploads/client-upload';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
+import { toUserMessage } from '@/lib/http/user-messages';
 
 interface Props {
   companyId: string;
@@ -58,7 +59,7 @@ export default function SettingsClient({ companyId, companyName, initialSettings
       });
       if (!patchRes.ok) {
         const patchData = await patchRes.json() as { error?: string };
-        setLogoError(patchData.error ?? 'שגיאה בשמירת לוגו');
+        setLogoError(toUserMessage(patchData.error, 'שגיאה בשמירת לוגו'));
         return;
       }
 
@@ -92,7 +93,7 @@ export default function SettingsClient({ companyId, companyName, initialSettings
       });
       if (!patchRes.ok) {
         const patchData = await patchRes.json() as { error?: string };
-        setLogoError(patchData.error ?? 'שגיאה בהסרת לוגו');
+        setLogoError(toUserMessage(patchData.error, 'שגיאה בהסרת לוגו'));
         return;
       }
 
@@ -128,7 +129,7 @@ export default function SettingsClient({ companyId, companyName, initialSettings
       });
       if (!res.ok) {
         const data = await res.json() as { error?: string };
-        setError(data.error ?? 'שגיאה בשמירה');
+        setError(toUserMessage(data.error, 'שגיאה בשמירה'));
         return;
       }
       setSavedMsg('נשמר!');
@@ -151,7 +152,7 @@ export default function SettingsClient({ companyId, companyName, initialSettings
       });
       if (!res.ok) {
         const data = await res.json() as { error?: string };
-        setError(data.error ?? 'שגיאה בשמירה');
+        setError(toUserMessage(data.error, 'שגיאה בשמירה'));
         return;
       }
       setSettings(prev => ({ ...prev, features: featuresDraft }));

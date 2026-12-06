@@ -3,6 +3,7 @@ import { createServiceClient } from '@/lib/supabase/server';
 import { requireCompanyAdminRole, getCurrentCompanyContext } from '@/lib/auth/company-context';
 import { optionalPhone } from '@/lib/validation/fields';
 import { readJsonObject } from '@/lib/http/json-body';
+import { serverErrorResponse } from '@/lib/http/api-errors';
 
 export async function GET(request: NextRequest) {
   const { context, error } = await getCurrentCompanyContext();
@@ -21,7 +22,7 @@ export async function GET(request: NextRequest) {
   if (workerId) query = query.eq('worker_id', workerId);
 
   const { data, error: dbError } = await query;
-  if (dbError) return NextResponse.json({ error: dbError.message }, { status: 500 });
+  if (dbError) return serverErrorResponse(dbError, '/api/lifting-machine-appointments');
   return NextResponse.json(data);
 }
 
@@ -133,7 +134,7 @@ export async function POST(request: NextRequest) {
     if (orphans.length > 0) {
       await supabase.storage.from('worker-files').remove(orphans).catch(() => undefined);
     }
-    return NextResponse.json({ error: dbError.message }, { status: 500 });
+    return serverErrorResponse(dbError, '/api/lifting-machine-appointments');
   }
 
   void username; // used for audit context if needed

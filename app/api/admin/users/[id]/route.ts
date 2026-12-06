@@ -3,6 +3,7 @@ import { requireAdmin } from '@/lib/auth/api';
 import { createServiceClient } from '@/lib/supabase/server';
 import { auditLog } from '@/lib/audit/log';
 import { readJsonObject } from '@/lib/http/json-body';
+import { serverErrorResponse } from '@/lib/http/api-errors';
 
 export async function PATCH(
   request: NextRequest,
@@ -81,7 +82,7 @@ export async function PATCH(
     .select()
     .single();
 
-  if (dbError) return NextResponse.json({ error: dbError.message }, { status: 500 });
+  if (dbError) return serverErrorResponse(dbError, '/api/admin/users/[id]');
   if (!data) return NextResponse.json({ error: 'משתמש לא נמצא' }, { status: 404 });
 
   // ── Audit log for platform role changes ────────────────────────────────

@@ -5,6 +5,7 @@ import { normalizeIdentityValue } from '@/lib/workers/normalize';
 import { findCompanyDuplicate, duplicateWorkerMessage, DUPLICATE_WORKER_FALLBACK } from '@/lib/workers/duplicate';
 import { optionalPhone, optionalText } from '@/lib/validation/fields';
 import { readJsonObject } from '@/lib/http/json-body';
+import { serverErrorResponse } from '@/lib/http/api-errors';
 
 export async function GET(request: NextRequest) {
   const { context, error } = await getCurrentCompanyContext();
@@ -36,7 +37,7 @@ export async function GET(request: NextRequest) {
   }
 
   const { data, error: dbError } = await query;
-  if (dbError) return NextResponse.json({ error: dbError.message }, { status: 500 });
+  if (dbError) return serverErrorResponse(dbError, '/api/workers');
   return NextResponse.json(data);
 }
 
@@ -102,7 +103,7 @@ export async function POST(request: NextRequest) {
     // 23505 here means the DB composite index caught a race-condition duplicate
     // within this company.  Do not expose "in the system" — only "in this company".
     if (dbError.code === '23505') return NextResponse.json({ error: DUPLICATE_WORKER_FALLBACK }, { status: 409 });
-    return NextResponse.json({ error: dbError.message }, { status: 500 });
+    return serverErrorResponse(dbError, '/api/workers');
   }
   return NextResponse.json(data, { status: 201 });
 }

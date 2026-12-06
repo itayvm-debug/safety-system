@@ -3,6 +3,7 @@ import { createServiceClient } from '@/lib/supabase/server';
 import { requireCompanyAdminRole } from '@/lib/auth/company-context';
 import { validateFileFields, cleanupAfterChange, replacedPaths } from '@/lib/storage/file-paths';
 import { readJsonObject } from '@/lib/http/json-body';
+import { serverErrorResponse } from '@/lib/http/api-errors';
 
 export async function GET(request: NextRequest) {
   const { context, error } = await requireCompanyAdminRole();
@@ -30,7 +31,7 @@ export async function GET(request: NextRequest) {
     .eq('company_id', context.companyId)
     .order('insurance_type');
 
-  if (dbError) return NextResponse.json({ error: dbError.message }, { status: 500 });
+  if (dbError) return serverErrorResponse(dbError, '/api/heavy-equipment-insurances');
   return NextResponse.json(data);
 }
 
@@ -88,7 +89,7 @@ export async function POST(request: NextRequest) {
     .select()
     .single();
 
-  if (dbError) return NextResponse.json({ error: dbError.message }, { status: 500 });
+  if (dbError) return serverErrorResponse(dbError, '/api/heavy-equipment-insurances');
 
   // P1·6 — retention gate: the file is kept until a retention policy is decided (AUTO_REMOVE_ON)
   await cleanupAfterChange('file_replaced', supabase, replacedPaths(before, { file_url: newFileUrl }));

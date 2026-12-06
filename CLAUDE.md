@@ -10,6 +10,11 @@ SafeDoc — אפליקציית ווב מאובטחת לניהול מסמכי ב�
 - כל התקשורת עם המשתמש בעברית: הסברים, דוחות, טקסטים בממשק והודעות שגיאה.
 - שמות משתנים, פונקציות, קבצים, טבלאות ועמודות באנגלית.
 - תמיכה מלאה ב-RTL.
+- **כל טקסט שהמשתמש רואה — כולל הודעות שגיאה — בעברית** (כלל קבוע, 2026-12-06). שגיאה גולמית (DB, Supabase Auth, "Failed to fetch") נרשמת ללוג בלבד:
+  - בשרת: `serverErrorResponse(err, '<מקור>')` מ-`lib/http/api-errors.ts` — לעולם לא `{ error: err.message }`.
+  - בדפדפן: `toUserMessage(errOrServerText, 'משפט בעברית')` מ-`lib/http/user-messages.ts` — לעולם לא `err.message` / `String(err)` ישירות.
+  - הודעות קבועות: `ERROR_MESSAGES`, `LOGIN_MESSAGES`; שגיאות Supabase Auth: `authAdminErrorMessage`.
+  - הבדיקה `lib/http/__tests__/user-messages.test.ts` סורקת את הקוד ונכשלת על חריגה. חריגים: ממשקי מכונה (cron עם Bearer, קודי AI שהמסך ממפה).
 
 ## מדיניות עבודה עצמאית (הוגדרה ע"י בעל הפרויקט, 2026-11-18)
 המשתמש עובד מולך מממשק אחד (לשונית Code באפליקציית Claude). הוא מתאר בעיה בעברית; אתה מבצע את כל המחזור:

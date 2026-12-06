@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/auth/api';
 import { createServiceClient } from '@/lib/supabase/server';
 import { checkRateLimitDb } from '@/lib/rate-limit/db';
+import { serverErrorResponse } from '@/lib/http/api-errors';
 
 const MIN_QUERY_LENGTH = 2;
 const MAX_RESULTS = 10;
@@ -43,7 +44,7 @@ export async function GET(request: NextRequest) {
     .limit(MAX_RESULTS)
     .order('full_name', { ascending: true });
 
-  if (dbError) return NextResponse.json({ error: dbError.message }, { status: 500 });
+  if (dbError) return serverErrorResponse(dbError, '/api/admin/users/search');
 
   const rows = profiles ?? [];
 

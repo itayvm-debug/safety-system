@@ -18,9 +18,10 @@ export default async function FeedbackAdminPage() {
     .order('created_at', { ascending: false });
 
   if (error) {
+    console.error('[feedback page] load failed:', error.code, error.message); // technical detail → log only
     return (
       <div className="bg-red-50 border border-red-200 text-red-700 rounded-xl p-4">
-        שגיאה בטעינת הנתונים: {error.message}
+        שגיאה בטעינת הנתונים — נסה לרענן את הדף בעוד רגע.
       </div>
     );
   }

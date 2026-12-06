@@ -8,6 +8,7 @@
 import type { BriefingLanguage, SafetyBriefing, WorkerWithDocuments } from '@/types';
 import { fitInBox } from '@/lib/documents/signature-fit';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
+import { toUserMessage } from '@/lib/http/user-messages';
 
 type BriefingWorker = Pick<WorkerWithDocuments, 'id' | 'full_name' | 'id_number'>
   & Partial<Pick<WorkerWithDocuments, 'national_id' | 'passport_number'>>;
@@ -26,7 +27,7 @@ export async function fetchBriefingTemplateUrl(language: BriefingLanguage): Prom
     throw new Error(connectionErrorMessage());
   }
   const d = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
-  if (!res.ok || !d.url) throw new Error(d.error ?? 'שגיאה בטעינת תבנית התדריך');
+  if (!res.ok || !d.url) throw new Error(toUserMessage(d.error, 'שגיאה בטעינת תבנית התדריך — נסה שוב.'));
   return d.url;
 }
 
@@ -122,7 +123,8 @@ export async function generateBriefingPDF({
 
   const templateRes = await fetch(templateUrl);
   if (!templateRes.ok) {
-    throw new Error(`קובץ תבנית לא נמצא: ${templateUrl} (${templateRes.status})`);
+    console.error('[briefing] template fetch failed:', templateRes.status);
+    throw new Error(`קובץ תבנית התדריך לא נמצא (קוד ${templateRes.status}) — פנה למנהל המערכת.`);
   }
   const templateBytes = await templateRes.arrayBuffer();
 
@@ -189,7 +191,8 @@ export async function saveSystemBriefing(
   try {
     pdfBlob = await generateBriefingPDF({ worker, language, conductedBy, signatureDataUrl, briefedAt, templateUrl });
   } catch (e) {
-    throw new Error(`שגיאה ביצירת PDF: ${e instanceof Error ? e.message : String(e)}`);
+    console.error('[briefing] PDF generation failed:', e);
+    throw new Error(toUserMessage(e, 'יצירת קובץ ה-PDF של התדריך נכשלה — נסה שוב.'));
   }
 
   onStatus('מעלה PDF...');
@@ -201,7 +204,7 @@ export async function saveSystemBriefing(
   if (uploadRes.status === 429) {
     throw new RateLimitedError(Number(uploadRes.headers.get('Retry-After')) || 60, uploadData.error ?? 'יותר מדי העלאות');
   }
-  if (!uploadRes.ok || !uploadData.path) throw new Error(`שגיאה בהעלאה: ${uploadData.error ?? uploadRes.status}`);
+  if (!uploadRes.ok || !uploadData.path) throw new Error(toUserMessage(uploadData.error, `העלאת התדריך נכשלה (קוד ${uploadRes.status}) — נסה שוב.`));
 
   onStatus('שומר...');
   const res = await fetch('/api/safety-briefings', {
@@ -217,6 +220,6 @@ export async function saveSystemBriefing(
     }),
   });
   const saved = (await res.json().catch(() => ({}))) as SafetyBriefing & { error?: string };
-  if (!res.ok) throw new Error(saved.error ?? 'שגיאה בשמירה');
+  if (!res.ok) throw new Error(toUserMessage(saved.error, 'שמירת התדריך נכשלה — נסה שוב.'));
   return saved;
 }

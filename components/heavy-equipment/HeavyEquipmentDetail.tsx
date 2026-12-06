@@ -16,6 +16,7 @@ import EntityNotesButton from '@/components/EntityNotesButton';
 import FileUploadZone from '@/components/FileUploadZone';
 import { uploadFile as uploadToStorage, UploadError } from '@/lib/uploads/client-upload';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
+import { toUserMessage } from '@/lib/http/user-messages';
 
 interface Props { equipment: HeavyEquipment; }
 
@@ -79,7 +80,7 @@ export default function HeavyEquipmentDetail({ equipment }: Props) {
         setSaveSuccess(true);
         setTimeout(() => setSaveSuccess(false), 3000);
       } else {
-        setSaveError(data.error ?? 'שגיאה בשמירה — נסה שנית');
+        setSaveError(toUserMessage(data.error, 'שגיאה בשמירה — נסה שנית'));
       }
     } catch { setSaveError(connectionErrorMessage()); }
     finally { setSavingExpiry(false); }
@@ -99,7 +100,7 @@ export default function HeavyEquipmentDetail({ equipment }: Props) {
         setEq(data);
         setInsurances(data.heavy_equipment_insurances ?? []);
       } else {
-        setToggleError(data.error ?? 'שגיאה — נסה שנית');
+        setToggleError(toUserMessage(data.error, 'שגיאה — נסה שנית'));
       }
     } catch { setToggleError(connectionErrorMessage()); }
     finally { setTogglingActive(false); }
@@ -116,7 +117,7 @@ export default function HeavyEquipmentDetail({ equipment }: Props) {
         body: JSON.stringify({ is_archived: true }),
       });
       if (res.ok) { router.push('/heavy-equipment'); router.refresh(); }
-      else { const d = await res.json().catch(() => ({})); setArchiveError(d.error ?? 'שגיאה בהעברה לארכיון — נסה שנית'); }
+      else { const d = await res.json().catch(() => ({})); setArchiveError(toUserMessage(d.error, 'שגיאה בהעברה לארכיון — נסה שנית')); }
     } catch { setArchiveError(connectionErrorMessage()); }
     finally { setDeleting(false); }
   }
@@ -304,7 +305,7 @@ function InsuranceRow({
         body: JSON.stringify({ file_url: path }),
       });
       const data = await res.json();
-      if (res.ok) onUpdated(data); else setError(data.error ?? 'שגיאה');
+      if (res.ok) onUpdated(data); else setError(toUserMessage(data.error, 'שגיאה'));
     } catch { setError('שגיאה'); }
   }
 
@@ -327,7 +328,7 @@ function InsuranceRow({
       });
       const data = await res.json();
       if (res.ok) { onUpdated(data); setEditingExpiry(false); }
-      else setError(data.error ?? 'שגיאה');
+      else setError(toUserMessage(data.error, 'שגיאה'));
     } catch { setError('שגיאה'); } finally { setSavingExpiry(false); }
   }
 
@@ -337,7 +338,7 @@ function InsuranceRow({
     try {
       const res = await fetch(`/api/heavy-equipment-insurances/${insurance.id}`, { method: 'DELETE' });
       if (res.ok) onDeleted(insurance.id);
-      else { const d = await res.json(); setError(d.error ?? 'שגיאה במחיקה'); }
+      else { const d = await res.json(); setError(toUserMessage(d.error, 'שגיאה במחיקה')); }
     } catch { setError('שגיאה'); } finally { setDeleting(false); }
   }
 
@@ -430,7 +431,7 @@ function EmptyInsuranceRow({
         body: JSON.stringify({ heavy_equipment_id: heavyEquipmentId, insurance_type: insuranceType, expiry_date: expiryDate || null }),
       });
       const data = await res.json();
-      if (!res.ok) { setError(data.error ?? 'שגיאה'); return; }
+      if (!res.ok) { setError(toUserMessage(data.error, 'שגיאה')); return; }
       onAdded(data); setOpen(false);
     } catch { setError(connectionErrorMessage()); } finally { setSaving(false); }
   }
@@ -513,7 +514,7 @@ function EquipmentImageUploader({
         fetch(`/api/signed-url?path=${encodeURIComponent(ud.path)}`)
           .then((r) => r.json())
           .then((d) => { if (d.url) setImgSrc(d.url); });
-      } else { setUploadError(data.error ?? 'שגיאה בשמירת התמונה'); }
+      } else { setUploadError(toUserMessage(data.error, 'שגיאה בשמירת התמונה')); }
     } finally { setUploading(false); }
   }
 
@@ -650,7 +651,7 @@ function EquipmentFileCard({
         body: JSON.stringify({ [fileField]: path }),
       });
       if (res.ok) onFileUploaded(path);
-      else { const d = await res.json().catch(() => ({})); setError(d.error ?? 'שגיאה'); }
+      else { const d = await res.json().catch(() => ({})); setError(toUserMessage(d.error, 'שגיאה')); }
     } catch { setError('שגיאה'); }
   }
 

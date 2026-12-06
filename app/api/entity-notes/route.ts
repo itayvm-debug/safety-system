@@ -4,6 +4,7 @@ import { requireCompanyAdminRole, getCurrentCompanyContext } from '@/lib/auth/co
 import { resolveEntityCompany } from '@/lib/company/resolve-entity-company';
 import type { EntityType } from '@/types';
 import { readJsonObject } from '@/lib/http/json-body';
+import { serverErrorResponse } from '@/lib/http/api-errors';
 
 const VALID_TYPES: EntityType[] = ['worker', 'vehicle', 'heavy_equipment', 'lifting_equipment', 'subcontractor'];
 
@@ -37,7 +38,7 @@ export async function GET(request: NextRequest) {
     .eq('company_id', companyId)
     .order('created_at', { ascending: false });
 
-  if (dbError) return NextResponse.json({ error: dbError.message }, { status: 500 });
+  if (dbError) return serverErrorResponse(dbError, '/api/entity-notes');
   return NextResponse.json(data);
 }
 
@@ -80,6 +81,6 @@ export async function POST(request: NextRequest) {
     .select()
     .single();
 
-  if (dbError) return NextResponse.json({ error: dbError.message }, { status: 500 });
+  if (dbError) return serverErrorResponse(dbError, '/api/entity-notes');
   return NextResponse.json(data, { status: 201 });
 }

@@ -10,6 +10,8 @@ import { checkRateLimitDb } from '@/lib/rate-limit/db';
 import { buildLoginResponse } from '@/lib/auth/login-response';
 import { checkAndConsumeCode } from '@/lib/auth/mfa-store';
 import { MFA_PENDING_COOKIE_NAME } from '@/lib/auth/mfa-policy';
+import { serverErrorResponse } from '@/lib/http/api-errors';
+import { LOGIN_MESSAGES } from '@/lib/http/user-messages';
 
 export const runtime = 'nodejs';
 
@@ -47,7 +49,7 @@ export async function POST(request: NextRequest) {
     }
 
     return buildLoginResponse(service, profile, request, { mfaVerified: true });
-  } catch {
-    return NextResponse.json({ error: 'שגיאת שרת' }, { status: 500 });
+  } catch (e) {
+    return serverErrorResponse(e, 'auth-mfa-verify', { status: 500, message: LOGIN_MESSAGES.other });
   }
 }

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Subcontractor } from '@/types';
 import EntityNotesButton from '@/components/EntityNotesButton';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
+import { toUserMessage } from '@/lib/http/user-messages';
 
 interface Props {
   initialSubcontractors: Subcontractor[];
@@ -49,7 +50,7 @@ export default function SubcontractorList({ initialSubcontractors, canManage = t
         body: JSON.stringify(addForm),
       });
       const json = await res.json();
-      if (!res.ok) { setAddError(json.error ?? 'שגיאה'); return; }
+      if (!res.ok) { setAddError(toUserMessage(json.error, 'שגיאה')); return; }
       setList((prev) => [...prev, json].sort((a, b) => a.name.localeCompare(b.name, 'he')));
       setAddForm(emptyForm);
       setShowAddForm(false);
@@ -83,7 +84,7 @@ export default function SubcontractorList({ initialSubcontractors, canManage = t
         body: JSON.stringify(editForm),
       });
       const json = await res.json();
-      if (!res.ok) { setEditError(json.error ?? 'שגיאה'); return; }
+      if (!res.ok) { setEditError(toUserMessage(json.error, 'שגיאה')); return; }
       setList((prev) =>
         prev
           .map((s) => (s.id === editingId ? { ...json, responsible_worker: s.responsible_worker } : s))
@@ -116,7 +117,7 @@ export default function SubcontractorList({ initialSubcontractors, canManage = t
       if (!res.ok) {
         const json = await res.json().catch(() => ({}));
         // B-UI-02: inline error, not window.alert
-        setArchiveError((prev) => ({ ...prev, [id]: json.error ?? 'שגיאה בהעברה לארכיון' }));
+        setArchiveError((prev) => ({ ...prev, [id]: toUserMessage(json.error, 'שגיאה בהעברה לארכיון') }));
         return;
       }
       setList((prev) => prev.filter((s) => s.id !== id));
@@ -305,7 +306,7 @@ function ResponsibleWorkerSelector({
       if (!res.ok) {
         const json = await res.json().catch(() => ({}));
         setSelectedId(prevId);
-        setWorkerError(json.error ?? 'שגיאה בשמירה');
+        setWorkerError(toUserMessage(json.error, 'שגיאה בשמירה'));
         return;
       }
       const chosen = workers.find((w) => w.id === newId) ?? null;

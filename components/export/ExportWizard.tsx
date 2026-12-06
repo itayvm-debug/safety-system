@@ -20,6 +20,7 @@ import {
   generatePdf,
 } from '@/lib/export/generatePdf';
 import { useSessionCompanies } from '@/lib/session/SessionCompaniesProvider';
+import { toUserMessage } from '@/lib/http/user-messages';
 
 // ─── Types ────────────────────────────────────────────────────
 type ReportType = 'workers' | 'managers' | 'vehicles' | 'equipment' | 'issues';
@@ -116,7 +117,7 @@ export default function ExportWizard({ onClose }: Props) {
       setDone(true);
       setTimeout(onClose, 1200);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'שגיאה ביצוא');
+      setError(toUserMessage(err, 'היצוא נכשל — נסה שוב.'));
     } finally {
       setLoading(false);
     }

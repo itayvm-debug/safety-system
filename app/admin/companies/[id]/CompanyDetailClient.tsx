@@ -11,6 +11,7 @@ import {
   broadcastSessionCompaniesChanged,
 } from '@/lib/session/SessionCompaniesProvider';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
+import { toUserMessage } from '@/lib/http/user-messages';
 
 interface Props {
   company: Company;
@@ -185,7 +186,7 @@ function EditCompanyModal({
         body: JSON.stringify(form),
       });
       const data = await res.json();
-      if (!res.ok) { setError(data.error ?? 'שגיאה בעדכון'); return; }
+      if (!res.ok) { setError(toUserMessage(data.error, 'שגיאה בעדכון')); return; }
       onUpdated(data);
     } catch {
       setError(connectionErrorMessage());
@@ -214,7 +215,7 @@ function EditCompanyModal({
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Slug</label>
-            <input aria-label="Slug" type="text" value={form.slug} onChange={e => set('slug', e.target.value)} dir="ltr" className={inputCls} />
+            <input aria-label="מזהה באנגלית (slug)" type="text" value={form.slug} onChange={e => set('slug', e.target.value)} dir="ltr" className={inputCls} />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>

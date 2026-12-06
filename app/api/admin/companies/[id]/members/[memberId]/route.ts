@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/auth/api';
 import { createServiceClient } from '@/lib/supabase/server';
 import { readJsonObject } from '@/lib/http/json-body';
+import { serverErrorResponse } from '@/lib/http/api-errors';
 
 type Params = { params: Promise<{ id: string; memberId: string }> };
 
@@ -46,7 +47,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       if (patchError.code === 'PGRST116') {
         return NextResponse.json({ error: 'חבר לא נמצא' }, { status: 404 });
       }
-      return NextResponse.json({ error: patchError.message }, { status: 500 });
+      return serverErrorResponse(patchError, '/api/admin/companies/[id]/members/[memberId]');
     }
 
     return NextResponse.json(data);
@@ -91,6 +92,6 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
     .eq('id', memberId)
     .eq('company_id', companyId);
 
-  if (deleteError) return NextResponse.json({ error: deleteError.message }, { status: 500 });
+  if (deleteError) return serverErrorResponse(deleteError, '/api/admin/companies/[id]/members/[memberId]');
   return NextResponse.json({ success: true });
 }

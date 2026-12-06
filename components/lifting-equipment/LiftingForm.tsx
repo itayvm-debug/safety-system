@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { LiftingEquipment, Subcontractor } from '@/types';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
+import { toUserMessage } from '@/lib/http/user-messages';
 
 interface Props { equipment?: LiftingEquipment; }
 
@@ -44,7 +45,7 @@ export default function LiftingForm({ equipment }: Props) {
         }),
       });
       const data = await res.json();
-      if (!res.ok) { setError(data.error ?? 'שגיאה'); return; }
+      if (!res.ok) { setError(toUserMessage(data.error, 'שגיאה')); return; }
       router.push(`/lifting-equipment/${data.id}`);
       router.refresh();
     } catch {

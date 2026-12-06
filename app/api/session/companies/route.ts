@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth/session';
 import { getActiveCompanyId } from '@/lib/auth/active-company';
 import { createServiceClient } from '@/lib/supabase/server';
+import { serverErrorResponse } from '@/lib/http/api-errors';
 
 /**
  * GET /api/session/companies
@@ -24,7 +25,7 @@ export async function GET() {
     .eq('is_active', true);
 
   if (dbErr) {
-    return NextResponse.json({ error: dbErr.message }, { status: 500 });
+    return serverErrorResponse(dbErr, '/api/session/companies');
   }
 
   type CompanyRow = { id: string; name: string; logo_url: string | null; is_active: boolean };

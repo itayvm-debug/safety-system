@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import type { EntityNote, EntityType } from '@/types';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
+import { toUserMessage } from '@/lib/http/user-messages';
 
 interface Props {
   entityType: EntityType;
@@ -116,7 +117,7 @@ export default function EntityNotesButton({ entityType, entityId, disabled }: Pr
       const res = await fetch(`/api/entity-notes?entity_type=${entityType}&entity_id=${entityId}`);
       const data = await res.json();
       if (res.ok) setNotes(data);
-      else setError(data.error ?? 'שגיאה בטעינה');
+      else setError(toUserMessage(data.error, 'שגיאה בטעינה'));
     } catch { setError(connectionErrorMessage()); }
     finally { setLoading(false); }
   }
@@ -136,7 +137,7 @@ export default function EntityNotesButton({ entityType, entityId, disabled }: Pr
       });
       const data = await res.json();
       if (res.ok) { setNotes((prev) => [data, ...prev]); setAdding(false); }
-      else setError(data.error ?? 'שגיאה');
+      else setError(toUserMessage(data.error, 'שגיאה'));
     } catch { setError(connectionErrorMessage()); }
     finally { setSaving(false); }
   }
@@ -151,7 +152,7 @@ export default function EntityNotesButton({ entityType, entityId, disabled }: Pr
       });
       const data = await res.json();
       if (res.ok) { setNotes((prev) => prev.map((n) => n.id === id ? data : n)); setEditingId(null); }
-      else setError(data.error ?? 'שגיאה');
+      else setError(toUserMessage(data.error, 'שגיאה'));
     } catch { setError(connectionErrorMessage()); }
     finally { setSaving(false); }
   }

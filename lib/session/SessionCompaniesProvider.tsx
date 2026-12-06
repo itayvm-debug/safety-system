@@ -9,6 +9,7 @@ import {
   useState,
 } from 'react';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
+import { toUserMessage } from '@/lib/http/user-messages';
 
 // ─── Public types ─────────────────────────────────────────────────────────────
 
@@ -120,7 +121,7 @@ export function createVersionedRefresher() {
       onSuccess(data);
     } catch (err) {
       if (thisVersion !== version) return; // stale — discard
-      onError(err instanceof Error ? err.message : connectionErrorMessage());
+      onError(toUserMessage(err, connectionErrorMessage())); // "HTTP 500" etc. → log only
     }
   };
 }

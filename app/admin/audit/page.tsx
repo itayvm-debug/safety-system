@@ -80,14 +80,14 @@ export default function AuditPage() {
           className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
         >
           <option value="">כל הפעולות</option>
-          <option value="login">login</option>
-          <option value="logout">logout</option>
-          <option value="worker.create">worker.create</option>
-          <option value="worker.update">worker.update</option>
-          <option value="worker.archive">worker.archive</option>
-          <option value="document.upload">document.upload</option>
-          <option value="export.generate">export.generate</option>
-          <option value="legal_consent.accept">legal_consent.accept</option>
+          <option value="login">כניסה</option>
+          <option value="logout">יציאה</option>
+          <option value="worker.create">יצירת עובד</option>
+          <option value="worker.update">עדכון עובד</option>
+          <option value="worker.archive">העברת עובד לארכיון</option>
+          <option value="document.upload">העלאת מסמך</option>
+          <option value="export.generate">יצוא נתונים</option>
+          <option value="legal_consent.accept">אישור תנאי שימוש</option>
         </select>
         <input
           type="date" aria-label="מתאריך"

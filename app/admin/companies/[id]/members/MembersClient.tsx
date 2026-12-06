@@ -6,6 +6,7 @@ import { format, parseISO } from 'date-fns';
 import { he } from 'date-fns/locale';
 import type { CompanyRole } from '@/types';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
+import { toUserMessage } from '@/lib/http/user-messages';
 
 interface MemberWithProfile {
   id: string;
@@ -159,7 +160,7 @@ function MemberRow({
       if (res.ok) onRemoved(m.id);
       else {
         const data = await res.json().catch(() => ({}));
-        setRemoveError(data.error ?? 'שגיאה בהסרה');
+        setRemoveError(toUserMessage(data.error, 'שגיאה בהסרה'));
       }
     } finally {
       setLoading(false);
@@ -231,7 +232,7 @@ function AddMemberModal({
         body: JSON.stringify(form),
       });
       const data = await res.json();
-      if (!res.ok) { setError(data.error ?? 'שגיאה בהוספה'); return; }
+      if (!res.ok) { setError(toUserMessage(data.error, 'שגיאה בהוספה')); return; }
       onAdded(data);
     } catch {
       setError(connectionErrorMessage());

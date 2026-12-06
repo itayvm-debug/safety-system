@@ -8,8 +8,18 @@ import { buildLoginResponse } from '@/lib/auth/login-response';
 import { hasVerifiedFactor } from '@/lib/auth/mfa-store';
 import { MFA_PENDING_COOKIE_NAME, MFA_PENDING_MAX_AGE_SECONDS } from '@/lib/auth/mfa-policy';
 import { readJsonObject } from '@/lib/http/json-body';
+import { serverErrorResponse } from '@/lib/http/api-errors';
+import { LOGIN_MESSAGES, classifyLoginFailure } from '@/lib/http/user-messages';
 
-const GENERIC_ERROR = 'שם משתמש או סיסמה שגויים';
+const GENERIC_ERROR = LOGIN_MESSAGES.wrongCredentials;
+
+/**
+ * The login service or the database did not answer (network, 5xx, Supabase 52x). Until 2026-12-06
+ * this answered "שם משתמש או סיסמה שגויים" — wrong, and it sent users to reset passwords that were fine.
+ */
+function loginUnavailable(err: unknown, where: string): NextResponse {
+  return serverErrorResponse(err, `auth-login:${where}`, { status: 503, message: LOGIN_MESSAGES.authUnavailable });
+}
 const INACTIVE_ERROR = 'המשתמש הושבת. פנה למנהל המערכת.';
 
 function tooManyAttempts(resetAt: number): NextResponse {
@@ -45,11 +55,12 @@ export async function POST(request: NextRequest) {
     // username → email: אם אין @ בקלט, חפש לפי username בטבלת profiles
     let email = identifier;
     if (!identifier.includes('@')) {
-      const { data: profileByUsername } = await service
+      const { data: profileByUsername, error: lookupError } = await service
         .from('profiles')
         .select('email')
         .eq('username', identifier) // username מאוחסן lowercase
         .single();
+      if (lookupError && lookupError.code !== 'PGRST116') return loginUnavailable(lookupError, 'username');
 
       if (!profileByUsername?.email) {
         await new Promise(r => setTimeout(r, 500));
@@ -63,22 +74,32 @@ export async function POST(request: NextRequest) {
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
     );
-    const { data: authData, error: authError } = await authClient.auth.signInWithPassword({
-      email,
-      password,
-    });
+    let signIn: Awaited<ReturnType<typeof authClient.auth.signInWithPassword>>;
+    try {
+      signIn = await authClient.auth.signInWithPassword({ email, password });
+    } catch (e) {
+      // A network failure can be thrown, not only returned
+      return loginUnavailable(e, 'sign-in-thrown');
+    }
+    const { data: authData, error: authError } = signIn;
 
     if (authError || !authData.user) {
+      const kind = classifyLoginFailure({ error: authError });
+      if (kind === 'auth_unavailable') return loginUnavailable(authError, 'sign-in');
+      if (kind === 'other') {
+        return serverErrorResponse(authError, 'auth-login:sign-in', { status: 500, message: LOGIN_MESSAGES.other });
+      }
       await new Promise(r => setTimeout(r, 500));
       return NextResponse.json({ error: GENERIC_ERROR }, { status: 401 });
     }
 
     // קריאת profile מהטבלה — role + is_active
-    const { data: profile } = await service
+    const { data: profile, error: profileError } = await service
       .from('profiles')
       .select('id, full_name, username, email, role, is_active')
       .eq('id', authData.user.id)
       .single();
+    if (profileError && profileError.code !== 'PGRST116') return loginUnavailable(profileError, 'profile');
 
     if (!profile) {
       await new Promise(r => setTimeout(r, 500));
@@ -107,7 +128,7 @@ export async function POST(request: NextRequest) {
     }
 
     return buildLoginResponse(service, profile, request, { mfaVerified: false });
-  } catch {
-    return NextResponse.json({ error: 'שגיאת שרת' }, { status: 500 });
+  } catch (e) {
+    return serverErrorResponse(e, 'auth-login', { status: 500, message: LOGIN_MESSAGES.other });
   }
 }

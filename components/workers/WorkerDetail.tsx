@@ -35,6 +35,7 @@ import { he } from 'date-fns/locale';
 import { saveSnapshot } from '@/lib/offline/cache';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { uploadFile as uploadToStorage, UploadError } from '@/lib/uploads/client-upload';
+import { toUserMessage } from '@/lib/http/user-messages';
 
 interface WorkerDetailProps {
   worker: WorkerWithDocuments;
@@ -974,7 +975,7 @@ function PhotoUploader({ worker }: { worker: WorkerWithDocuments }) {
           <div className="flex-1 relative overflow-hidden">
             {capturedPreview ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={capturedPreview} alt="preview" className="absolute inset-0 w-full h-full object-contain" />
+              <img src={capturedPreview} alt="תצוגה מקדימה" className="absolute inset-0 w-full h-full object-contain" />
             ) : (
               <>
                 <video ref={videoRef} playsInline muted className="absolute inset-0 w-full h-full object-cover" style={{ transform: facingMode === 'user' ? 'scaleX(-1)' : 'none' }} />
@@ -1083,7 +1084,7 @@ function DocumentCard({
         }),
       });
       const data = await res.json();
-      if (!res.ok) { setDateError(data.error ?? 'שגיאה בשמירה'); return; }
+      if (!res.ok) { setDateError(toUserMessage(data.error, 'שגיאה בשמירה')); return; }
       onFileUploaded(data);
       setDateSaved(true);
       setTimeout(() => setDateSaved(false), 2500);
@@ -1109,7 +1110,7 @@ function DocumentCard({
         }),
       });
       const data = await res.json();
-      if (!res.ok) { setError(data.error ?? 'שגיאה בשמירה'); return; }
+      if (!res.ok) { setError(toUserMessage(data.error, 'שגיאה בשמירה')); return; }
       onFileUploaded(data);
     } catch { setError('שגיאה'); }
   }
@@ -1144,7 +1145,7 @@ function DocumentCard({
         }),
       });
       const toggleData = await res.json();
-      if (!res.ok) { setError(toggleData.error ?? 'שגיאה'); return; }
+      if (!res.ok) { setError(toUserMessage(toggleData.error, 'שגיאה')); return; }
       onFileUploaded(toggleData);
     } catch { setError('שגיאה'); } finally { setTogglingRequired(false); }
   }

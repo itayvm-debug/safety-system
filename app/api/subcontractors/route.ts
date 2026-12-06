@@ -2,6 +2,7 @@
 import { createServiceClient } from '@/lib/supabase/server';
 import { getCurrentCompanyContext, requireCompanyAdminRole } from '@/lib/auth/company-context';
 import { optionalPhone, optionalText } from '@/lib/validation/fields';
+import { serverErrorResponse } from '@/lib/http/api-errors';
 
 export async function GET() {
   const { context, error } = await getCurrentCompanyContext();
@@ -16,7 +17,7 @@ export async function GET() {
     .eq('is_archived', false)
     .order('name');
 
-  if (dbError) return NextResponse.json({ error: dbError.message }, { status: 500 });
+  if (dbError) return serverErrorResponse(dbError, '/api/subcontractors');
   return NextResponse.json(data);
 }
 
@@ -51,6 +52,6 @@ export async function POST(request: NextRequest) {
     .select()
     .single();
 
-  if (dbError) return NextResponse.json({ error: dbError.message }, { status: 500 });
+  if (dbError) return serverErrorResponse(dbError, '/api/subcontractors');
   return NextResponse.json(data, { status: 201 });
 }

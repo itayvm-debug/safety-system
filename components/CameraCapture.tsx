@@ -173,7 +173,7 @@ export default function CameraCapture({ title, shape = 'object', onCapture, onCl
       <div className="flex-1 relative overflow-hidden">
         {capturedPreview ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={capturedPreview} alt="preview" className="absolute inset-0 w-full h-full object-contain" />
+          <img src={capturedPreview} alt="תצוגה מקדימה" className="absolute inset-0 w-full h-full object-contain" />
         ) : (
           <>
             <video

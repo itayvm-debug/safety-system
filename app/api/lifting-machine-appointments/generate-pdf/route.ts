@@ -3,6 +3,7 @@ import { createServiceClient } from '@/lib/supabase/server';
 import { requireCompanyAdminRole } from '@/lib/auth/company-context';
 import { PDFDocument } from 'pdf-lib';
 import { readJsonObject } from '@/lib/http/json-body';
+import { serverErrorResponse } from '@/lib/http/api-errors';
 
 export async function POST(request: NextRequest) {
   const { context, error } = await requireCompanyAdminRole();
@@ -66,7 +67,7 @@ export async function POST(request: NextRequest) {
     });
 
   if (uploadError) {
-    return NextResponse.json({ error: uploadError.message }, { status: 500 });
+    return serverErrorResponse(uploadError, '/api/lifting-machine-appointments/generate-pdf');
   }
 
   const { error: updateError } = await supabase
@@ -78,7 +79,7 @@ export async function POST(request: NextRequest) {
   if (updateError) {
     // PDF was written to storage but DB update failed — remove the orphan
     await supabase.storage.from('worker-files').remove([storagePath]).catch(() => undefined);
-    return NextResponse.json({ error: updateError.message }, { status: 500 });
+    return serverErrorResponse(updateError, '/api/lifting-machine-appointments/generate-pdf');
   }
 
   return NextResponse.json({ pdf_url: storagePath });

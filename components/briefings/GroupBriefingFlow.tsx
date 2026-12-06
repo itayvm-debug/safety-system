@@ -18,6 +18,7 @@ import {
   briefingCandidates, briefingStatusOf, languagesInOrder, lastBriefingLanguage, nextToSign, summarize,
   type Participant, type SaveState, type SignState,
 } from '@/lib/briefings/group';
+import { toUserMessage } from '@/lib/http/user-messages';
 
 type Step = 'select' | 'setup' | 'present' | 'sign' | 'save';
 const LANGS = Object.entries(BRIEFING_LANGUAGE_LABELS) as [BriefingLanguage, string][];
@@ -124,7 +125,7 @@ export default function GroupBriefingFlow() {
       setPresentIndex(0);
       setStep('present');
     } catch (e) {
-      setSetupError(e instanceof Error ? e.message : 'שגיאה בטעינת תבנית');
+      setSetupError(toUserMessage(e, 'שגיאה בטעינת תבנית התדריך — נסה שוב.'));
     } finally {
       setTemplatesLoading(false);
     }
@@ -182,7 +183,7 @@ export default function GroupBriefingFlow() {
             setWaitNotice('');
             continue;
           }
-          setSaves((s) => ({ ...s, [id]: { kind: 'failed', error: e instanceof Error ? e.message : String(e) } }));
+          setSaves((s) => ({ ...s, [id]: { kind: 'failed', error: toUserMessage(e, 'השמירה נכשלה — נסה שוב.') } }));
           break;
         }
       }

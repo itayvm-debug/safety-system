@@ -3,6 +3,7 @@
 import { useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { weekLabel } from '@/lib/reviews/week';
+import { toUserMessage } from '@/lib/http/user-messages';
 
 type Worker = { id: string; full_name: string; photo_url: string | null };
 
@@ -139,7 +140,7 @@ export default function ReviewSubmitClient({ workers, weekStart, managerWorkerId
       await saveDraft(currentWorker.id, false);
       setCurrentIdx(i => i + 1);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'שגיאה');
+      setError(toUserMessage(e, 'הפעולה נכשלה — נסה שוב.'));
     } finally {
       setSaving(false);
     }
@@ -165,7 +166,7 @@ export default function ReviewSubmitClient({ workers, weekStart, managerWorkerId
       setDone(true);
       router.push('/reviews');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'שגיאה בהגשה');
+      setError(toUserMessage(e, 'ההגשה נכשלה — נסה שוב.'));
     } finally {
       setSubmitting(false);
     }

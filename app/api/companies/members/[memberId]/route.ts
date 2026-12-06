@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentCompanyContext } from '@/lib/auth/company-context';
 import { createServiceClient } from '@/lib/supabase/server';
 import { readJsonObject } from '@/lib/http/json-body';
+import { serverErrorResponse } from '@/lib/http/api-errors';
 
 type Params = { params: Promise<{ memberId: string }> };
 
@@ -81,7 +82,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       .select()
       .single();
 
-    if (patchError) return NextResponse.json({ error: patchError.message }, { status: 500 });
+    if (patchError) return serverErrorResponse(patchError, '/api/companies/members/[memberId]');
     return NextResponse.json(updated);
   } catch {
     return NextResponse.json({ error: 'שגיאת שרת' }, { status: 500 });
@@ -151,6 +152,6 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
     .eq('id', memberId)
     .eq('company_id', context.companyId);
 
-  if (deleteError) return NextResponse.json({ error: deleteError.message }, { status: 500 });
+  if (deleteError) return serverErrorResponse(deleteError, '/api/companies/members/[memberId]');
   return NextResponse.json({ success: true });
 }

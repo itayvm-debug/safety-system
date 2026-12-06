@@ -7,6 +7,7 @@ import { format, parseISO } from 'date-fns';
 import { he } from 'date-fns/locale';
 import { uploadLogo, UploadError } from '@/lib/uploads/client-upload';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
+import { toUserMessage } from '@/lib/http/user-messages';
 
 interface Props {
   initialCompanies: Company[];
@@ -254,7 +255,7 @@ function CreateCompanyWizard({
         }),
       });
       const data = await res.json() as Company & { error?: string };
-      if (!res.ok) { setError(data.error ?? 'שגיאה ביצירה'); return; }
+      if (!res.ok) { setError(toUserMessage(data.error, 'שגיאה ביצירה')); return; }
 
       setUploadedLogoPath(null); // logo belongs to company now — skip cleanup on close
       setCreatedCompany(data);
@@ -362,7 +363,7 @@ function CreateCompanyWizard({
                   <label htmlFor="f-name-en" className="block text-sm font-medium text-gray-700 mb-1">שם החברה באנגלית (אופציונלי)</label>
                   <input id="f-name-en" type="text" dir="ltr"
                     value={form.name_en} onChange={e => setNameEn(e.target.value)}
-                    placeholder="Construction Co Ltd" className={inputCls} />
+                    placeholder="לדוגמה: חברת בנייה בע״מ" className={inputCls} />
                 </div>
 
                 <div className="mb-3">

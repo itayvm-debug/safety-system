@@ -4,6 +4,7 @@ import { requireCompanyAdminRole } from '@/lib/auth/company-context';
 import { addYears } from 'date-fns';
 import { validateFileFields, cleanupAfterChange } from '@/lib/storage/file-paths';
 import { readJsonObject } from '@/lib/http/json-body';
+import { serverErrorResponse } from '@/lib/http/api-errors';
 
 export async function POST(request: NextRequest) {
   const { context, error } = await requireCompanyAdminRole();
@@ -51,7 +52,7 @@ export async function POST(request: NextRequest) {
     .select()
     .single();
 
-  if (dbError) return NextResponse.json({ error: dbError.message }, { status: 500 });
+  if (dbError) return serverErrorResponse(dbError, '/api/height-restrictions');
   return NextResponse.json(data, { status: 201 });
 }
 
@@ -91,7 +92,7 @@ export async function DELETE(request: NextRequest) {
     .delete()
     .eq('id', restriction_id);
 
-  if (dbError) return NextResponse.json({ error: dbError.message }, { status: 500 });
+  if (dbError) return serverErrorResponse(dbError, '/api/height-restrictions');
 
   // Storage cleanup is non-fatal; record is already deleted. Shared objects are kept.
   await cleanupAfterChange('height_restriction_deleted', supabase, [rec.file_url, rec.signature_url]);

@@ -3,6 +3,7 @@ import { createServiceClient } from '@/lib/supabase/server';
 import { getCurrentCompanyContext, requireCompanyAdminRole } from '@/lib/auth/company-context';
 import { validateFileFields } from '@/lib/storage/file-paths';
 import { readJsonObject } from '@/lib/http/json-body';
+import { serverErrorResponse } from '@/lib/http/api-errors';
 
 export async function GET() {
   const { context, error } = await getCurrentCompanyContext();
@@ -17,7 +18,7 @@ export async function GET() {
     .eq('is_archived', false)
     .order('vehicle_number');
 
-  if (dbError) return NextResponse.json({ error: dbError.message }, { status: 500 });
+  if (dbError) return serverErrorResponse(dbError, '/api/vehicles');
   return NextResponse.json(data);
 }
 
@@ -78,7 +79,7 @@ export async function POST(request: NextRequest) {
 
   if (dbError) {
     if (dbError.code === '23505') return NextResponse.json({ error: 'רכב עם מספר רישוי זה כבר קיים בחברה' }, { status: 409 });
-    return NextResponse.json({ error: dbError.message }, { status: 500 });
+    return serverErrorResponse(dbError, '/api/vehicles');
   }
   return NextResponse.json(data, { status: 201 });
 }

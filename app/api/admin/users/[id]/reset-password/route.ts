@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/auth/api';
 import { createServiceClient } from '@/lib/supabase/server';
+import { serverErrorResponse } from '@/lib/http/api-errors';
+import { authAdminErrorMessage } from '@/lib/http/user-messages';
 
 function generatePassword(): string {
   // אותיות + מספרים ללא תווים מבלבלים (0/O, 1/l/I)
@@ -51,7 +53,9 @@ export async function POST(
   });
 
   if (authError) {
-    return NextResponse.json({ error: authError.message }, { status: 500 });
+    const known = authAdminErrorMessage(authError);
+    if (known) return NextResponse.json({ error: known }, { status: 400 });
+    return serverErrorResponse(authError, '/api/admin/users/[id]/reset-password');
   }
 
   // הסיסמה מוחזרת פעם אחת בלבד — לא נשמרת בשום מקום

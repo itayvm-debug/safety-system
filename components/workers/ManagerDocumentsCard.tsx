@@ -7,6 +7,7 @@ import { getDocumentStatus } from '@/lib/documents/status';
 import StatusBadge from '@/components/StatusBadge';
 import { formatDateSafe } from '@/lib/utils/date';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
+import { toUserMessage } from '@/lib/http/user-messages';
 
 interface Props {
   workerId: string;
@@ -84,7 +85,7 @@ function AddSingleLicenseButton({
         body: JSON.stringify({ worker_id: workerId, license_type: licenseType, expiry_date: expiryDate || null }),
       });
       const data = await res.json();
-      if (!res.ok) { setError(data.error ?? 'שגיאה'); return; }
+      if (!res.ok) { setError(toUserMessage(data.error, 'שגיאה')); return; }
       onAdded(data); setOpen(false);
     } catch { setError(connectionErrorMessage()); } finally { setSaving(false); }
   }
@@ -142,7 +143,7 @@ function ManagerFileRow({
         body: JSON.stringify({ file_url: path }),
       });
       const data = await res.json();
-      if (res.ok) onUpdated(data); else setError(data.error ?? 'שגיאה');
+      if (res.ok) onUpdated(data); else setError(toUserMessage(data.error, 'שגיאה'));
     } catch { setError('שגיאה'); }
   }
 

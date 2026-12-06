@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { weekLabel } from '@/lib/reviews/week';
 import { generateReviewReportHtml, type ReviewReportRow, type ReviewScope } from '@/lib/reviews/generateReviewReport';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
+import { toUserMessage } from '@/lib/http/user-messages';
 
 interface Props {
   companyId: string;
@@ -45,7 +46,7 @@ export default function ReviewReportsClient({ companyName, currentWeek, previous
 
       const res = await fetch(`/api/reviews/report?${params}`);
       const data = await res.json() as { rows?: ReviewReportRow[]; error?: string };
-      if (!res.ok || !data.rows) { setError(data.error ?? 'שגיאה בטעינת הנתונים'); return; }
+      if (!res.ok || !data.rows) { setError(toUserMessage(data.error, 'שגיאה בטעינת הנתונים')); return; }
 
       const html = generateReviewReportHtml(data.rows, { companyName, logoUrl: null }, weekStart, scope, scopeLabel());
       const win = window.open('', '_blank');

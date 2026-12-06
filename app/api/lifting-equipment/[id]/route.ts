@@ -4,6 +4,7 @@ import { getCurrentCompanyContext, requireCompanyAdminRole } from '@/lib/auth/co
 import { validateSubcontractorOwnership } from '@/lib/subcontractors/ownership';
 import { validateFileFields, cleanupAfterChange, replacedPaths } from '@/lib/storage/file-paths';
 import { readJsonObject } from '@/lib/http/json-body';
+import { serverErrorResponse } from '@/lib/http/api-errors';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -91,7 +92,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     .select(SELECT_LE)
     .single();
 
-  if (dbError) return NextResponse.json({ error: dbError.message }, { status: 500 });
+  if (dbError) return serverErrorResponse(dbError, '/api/lifting-equipment/[id]');
 
   // P1·6 — retention gate: the file is kept until a retention policy is decided (AUTO_REMOVE_ON)
   await cleanupAfterChange('file_replaced', supabase, replacedPaths(before, updates));
@@ -120,7 +121,7 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
     .eq('id', id)
     .eq('company_id', companyId);
 
-  if (dbError) return NextResponse.json({ error: dbError.message }, { status: 500 });
+  if (dbError) return serverErrorResponse(dbError, '/api/lifting-equipment/[id]');
 
   // P1·6 — retention gate: the file is kept until a retention policy is decided (AUTO_REMOVE_ON)
   await cleanupAfterChange('record_deleted', supabase, [

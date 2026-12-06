@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Vehicle } from '@/types';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
+import { toUserMessage } from '@/lib/http/user-messages';
 
 interface Props {
   vehicle?: Vehicle;
@@ -60,7 +61,7 @@ export default function VehicleForm({ vehicle, workers, onSaved, defaultManagerI
         }),
       });
       const data = await res.json();
-      if (!res.ok) { setError(data.error ?? 'שגיאה'); return; }
+      if (!res.ok) { setError(toUserMessage(data.error, 'שגיאה')); return; }
 
       if (isEdit && onSaved) {
         setSaved(true);

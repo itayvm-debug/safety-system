@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { verifySession, SESSION_COOKIE_NAME, ROLE_COOKIE_NAME } from '@/lib/auth/session';
 import { CONSENT_COOKIE_NAME, CURRENT_CONSENT_VERSION } from '@/lib/auth/consent';
 import { MFA_SETUP_ALLOWED_PATHS } from '@/lib/auth/mfa-policy';
+import { ERROR_MESSAGES } from '@/lib/http/user-messages';
 
 const MUTATION_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
@@ -61,7 +62,7 @@ export async function middleware(request: NextRequest) {
       const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? '';
       if (!isAllowedOrigin(origin, host, appUrl)) {
         return NextResponse.json(
-          { error: 'Cross-site request rejected' },
+          { error: ERROR_MESSAGES.crossSite },
           { status: 403 }
         );
       }

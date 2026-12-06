@@ -15,6 +15,7 @@ import StatusBadge from '@/components/StatusBadge';
 import { getHeightRestrictionStatus } from '@/lib/documents/status';
 import { format, parseISO, addYears } from 'date-fns';
 import { he } from 'date-fns/locale';
+import { toUserMessage } from '@/lib/http/user-messages';
 
 interface Props {
   worker: WorkerWithDocuments;
@@ -158,7 +159,7 @@ function HeightBanForm({
           issuedAt, expiresAt,
         });
       } catch (pdfErr) {
-        setError(`שגיאה ביצירת PDF: ${pdfErr instanceof Error ? pdfErr.message : String(pdfErr)}`);
+        setError(toUserMessage(pdfErr, 'יצירת קובץ ה-PDF נכשלה — נסה שוב.'));
         return;
       }
 
@@ -172,7 +173,7 @@ function HeightBanForm({
       const uploadRes = await fetch('/api/upload', { method: 'POST', body: formData });
       console.log('[upload:heightban] status:', uploadRes.status, uploadRes.ok);
       const uploadData = await uploadRes.json().catch(e => { console.error('[upload:heightban] json parse error:', e, 'content-type:', uploadRes.headers.get('content-type')); return {}; });
-      if (!uploadRes.ok) { console.error('[upload:heightban] server error:', uploadRes.status, uploadData); setError(uploadData.error ?? 'שגיאה בהעלאת PDF'); return; }
+      if (!uploadRes.ok) { console.error('[upload:heightban] server error:', uploadRes.status, uploadData); setError(toUserMessage(uploadData.error, 'שגיאה בהעלאת PDF')); return; }
 
       // שלב 3: שמירה ב-DB
       setSaveStatus('שומר...');
@@ -187,11 +188,11 @@ function HeightBanForm({
         }),
       });
       const savedRestriction = await saveRes.json();
-      if (!saveRes.ok) { setError(savedRestriction.error ?? 'שגיאה בשמירה'); return; }
+      if (!saveRes.ok) { setError(toUserMessage(savedRestriction.error, 'שגיאה בשמירה')); return; }
 
       onDone(savedRestriction);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'שגיאה לא ידועה');
+      setError(toUserMessage(e, 'הפעולה נכשלה — נסה שוב.'));
     } finally {
       setLoading(false);
       setSaveStatus('');

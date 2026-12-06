@@ -3,6 +3,7 @@ import { createServiceClient } from '@/lib/supabase/server';
 import { requireCompanyAdminRole } from '@/lib/auth/company-context';
 import { validateFileFields, cleanupAfterChange } from '@/lib/storage/file-paths';
 import { readJsonObject } from '@/lib/http/json-body';
+import { serverErrorResponse } from '@/lib/http/api-errors';
 
 function daysInMonth(year: number, month: number): number {
   if (month === 2) return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0 ? 29 : 28;
@@ -85,7 +86,7 @@ export async function POST(request: NextRequest) {
     .select()
     .single();
 
-  if (dbError) return NextResponse.json({ error: dbError.message }, { status: 500 });
+  if (dbError) return serverErrorResponse(dbError, '/api/safety-briefings');
   return NextResponse.json(data);
 }
 
@@ -120,7 +121,7 @@ export async function DELETE(request: NextRequest) {
   if (!worker) return NextResponse.json({ error: 'תדריך לא נמצא' }, { status: 404 });
 
   const { error: dbError } = await supabase.from('safety_briefings').delete().eq('id', briefing_id);
-  if (dbError) return NextResponse.json({ error: dbError.message }, { status: 500 });
+  if (dbError) return serverErrorResponse(dbError, '/api/safety-briefings');
 
   // P1·6 — retention gate: the file is kept until a retention policy is decided (AUTO_REMOVE_ON)
   await cleanupAfterChange('record_deleted', supabase, [briefing.file_url, briefing.signature_url]);

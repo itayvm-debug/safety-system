@@ -8,6 +8,7 @@ import { createServiceClient } from '@/lib/supabase/server';
 import { requireCompanyAdminRole } from '@/lib/auth/company-context';
 import { getWeekStart } from '@/lib/reviews/week';
 import type { ReviewReportRow } from '@/lib/reviews/generateReviewReport';
+import { serverErrorResponse } from '@/lib/http/api-errors';
 
 export async function GET(request: NextRequest) {
   const { context, error } = await requireCompanyAdminRole();
@@ -47,7 +48,7 @@ export async function GET(request: NextRequest) {
   }
 
   const { data, error: dbError } = await query.order('worker_id');
-  if (dbError) return NextResponse.json({ error: dbError.message }, { status: 500 });
+  if (dbError) return serverErrorResponse(dbError, '/api/reviews/report');
 
   const rows: ReviewReportRow[] = (data ?? []).map(r => {
     const ratingFields = ['productivity_rating', 'quality_rating', 'reliability_rating', 'discipline_rating', 'teamwork_rating', 'safety_rating'] as const;

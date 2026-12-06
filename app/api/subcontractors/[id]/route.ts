@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/server';
 import { getCurrentCompanyContext, requireCompanyAdminRole } from '@/lib/auth/company-context';
 import { optionalPhone, optionalText } from '@/lib/validation/fields';
+import { serverErrorResponse } from '@/lib/http/api-errors';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -103,7 +104,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     .select(SELECT_SUB)
     .single();
 
-  if (dbError || !data) return NextResponse.json({ error: dbError?.message ?? 'שגיאה' }, { status: 500 });
+  if (dbError || !data) return serverErrorResponse(dbError, '/api/subcontractors/[id]');
   return NextResponse.json(data);
 }
 
@@ -139,6 +140,6 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
     .eq('id', id)
     .eq('company_id', companyId);
 
-  if (deleteErr) return NextResponse.json({ error: deleteErr.message }, { status: 500 });
+  if (deleteErr) return serverErrorResponse(deleteErr, '/api/subcontractors/[id]');
   return NextResponse.json({ ok: true });
 }

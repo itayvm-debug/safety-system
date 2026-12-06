@@ -16,6 +16,7 @@ import StatusBadge from '@/components/StatusBadge';
 import { format, parseISO } from 'date-fns';
 import { he } from 'date-fns/locale';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
+import { toUserMessage } from '@/lib/http/user-messages';
 
 interface Props {
   worker: WorkerWithDocuments;
@@ -172,7 +173,7 @@ function SystemBriefingFlow({
       setResolvedTemplateUrl(await fetchBriefingTemplateUrl(language));
       setStep('briefing');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'שגיאה בטעינת תבנית התדריך');
+      setError(toUserMessage(e, 'שגיאה בטעינת תבנית התדריך — נסה שוב.'));
     } finally {
       setTemplateLoading(false);
     }
@@ -194,7 +195,7 @@ function SystemBriefingFlow({
         templateUrl: resolvedTemplateUrl,
       }, setSaveStatus));
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(toUserMessage(err, 'שמירת התדריך נכשלה — נסה שוב.'));
     } finally {
       setSaving(false);
       setSaveStatus('');
@@ -307,7 +308,7 @@ function ExternalModeForm({ workerId, onClose, onSaved }: { workerId: string; on
         body: JSON.stringify({ worker_id: workerId, mode: 'external', conducted_by: conductedBy || null, file_url: fileUrl, briefed_at: briefedAt }),
       });
       const savedBriefing = await res.json();
-      if (!res.ok) { setError(savedBriefing.error); return; }
+      if (!res.ok) { setError(toUserMessage(savedBriefing.error, 'שמירת התדריך נכשלה — נסה שוב.')); return; }
       onSaved(savedBriefing);
     } catch { setError(connectionErrorMessage()); } finally { setSaving(false); }
   }

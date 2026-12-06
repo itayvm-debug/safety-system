@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
+import { toUserMessage } from '@/lib/http/user-messages';
 
 export default function SubmitFeedbackForm() {
   const [fullName, setFullName] = useState('');
@@ -25,7 +26,7 @@ export default function SubmitFeedbackForm() {
         body: JSON.stringify({ full_name: fullName, subject, content }),
       });
       const data = await res.json();
-      if (!res.ok) { setError(data.error ?? 'שגיאה בשליחה'); return; }
+      if (!res.ok) { setError(toUserMessage(data.error, 'שגיאה בשליחה')); return; }
       setSuccess(true);
       setFullName(''); setSubject(''); setContent('');
     } catch { setError(connectionErrorMessage()); } finally { setSaving(false); }

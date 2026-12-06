@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/server';
 import { requireCompanyAdminRole } from '@/lib/auth/company-context';
 import { readJsonObject } from '@/lib/http/json-body';
+import { serverErrorResponse } from '@/lib/http/api-errors';
 
 export async function GET() {
   const { context, error } = await requireCompanyAdminRole();
@@ -19,7 +20,7 @@ export async function GET() {
     .eq('company_id', companyId)
     .order('created_at', { ascending: true });
 
-  if (dbError) return NextResponse.json({ error: dbError.message }, { status: 500 });
+  if (dbError) return serverErrorResponse(dbError, '/api/reviews/manager-mappings');
   return NextResponse.json(data ?? []);
 }
 
@@ -75,7 +76,7 @@ export async function POST(request: NextRequest) {
     if (insertError.code === '23505') {
       return NextResponse.json({ error: 'שיוך זה כבר קיים' }, { status: 409 });
     }
-    return NextResponse.json({ error: insertError.message }, { status: 500 });
+    return serverErrorResponse(insertError, '/api/reviews/manager-mappings');
   }
 
   return NextResponse.json(data, { status: 201 });

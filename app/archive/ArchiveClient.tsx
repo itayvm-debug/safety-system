@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
+import { toUserMessage } from '@/lib/http/user-messages';
 
 type ArchivedItem = {
   id: string;
@@ -40,7 +41,7 @@ function ArchiveRow({ item, onRestored, onDeleted }: {
         body: JSON.stringify({ is_archived: false }),
       });
       if (res.ok) onRestored(item.id);
-      else { const d = await res.json(); setRowError(d.error ?? 'שגיאה'); }
+      else { const d = await res.json(); setRowError(toUserMessage(d.error, 'שגיאה')); }
     } catch { setRowError(connectionErrorMessage()); } finally { setRestoring(false); }
   }
 
@@ -60,7 +61,7 @@ function ArchiveRow({ item, onRestored, onDeleted }: {
         onDeleted(item.id);
       } else {
         const d = await res.json().catch(() => ({}));
-        setModalError(d.error ?? 'שגיאה');
+        setModalError(toUserMessage(d.error, 'שגיאה'));
       }
     } catch { setModalError(connectionErrorMessage()); } finally { setDeleting(false); }
   }

@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/auth/api';
 import { createServiceClient } from '@/lib/supabase/server';
 import { readJsonObject } from '@/lib/http/json-body';
+import { serverErrorResponse } from '@/lib/http/api-errors';
+import { authAdminErrorMessage } from '@/lib/http/user-messages';
 
 export async function GET() {
   const { error } = await requireAdmin();
@@ -13,7 +15,7 @@ export async function GET() {
     .select('id, full_name, username, email, report_email, role, job_title, is_active, created_at')
     .order('created_at', { ascending: true });
 
-  if (dbError) return NextResponse.json({ error: dbError.message }, { status: 500 });
+  if (dbError) return serverErrorResponse(dbError, '/api/admin/users');
   return NextResponse.json(data ?? []);
 }
 
@@ -68,11 +70,10 @@ export async function POST(request: NextRequest) {
     });
 
     if (authError) {
-      const msg = authError.message.toLowerCase();
-      if (msg.includes('already registered') || msg.includes('already been registered')) {
-        return NextResponse.json({ error: 'כתובת המייל כבר בשימוש' }, { status: 409 });
-      }
-      return NextResponse.json({ error: authError.message }, { status: 400 });
+      // Known Supabase Auth errors → Hebrew; anything else is logged and answered in Hebrew
+      const known = authAdminErrorMessage(authError);
+      if (known) return NextResponse.json({ error: known }, { status: known === 'כתובת המייל כבר בשימוש' ? 409 : 400 });
+      return serverErrorResponse(authError, '/api/admin/users', { status: 400, message: 'יצירת המשתמש נכשלה. בדוק את הפרטים ונסה שוב.' });
     }
 
     // יצירת profile — אם נכשל, מחק את ה-auth user
@@ -95,7 +96,7 @@ export async function POST(request: NextRequest) {
       if (profileError.message.includes('unique') || profileError.message.includes('duplicate')) {
         return NextResponse.json({ error: 'שם המשתמש כבר קיים במערכת' }, { status: 409 });
       }
-      return NextResponse.json({ error: profileError.message }, { status: 500 });
+      return serverErrorResponse(profileError, '/api/admin/users');
     }
 
     // Create company membership — map platform role to company role

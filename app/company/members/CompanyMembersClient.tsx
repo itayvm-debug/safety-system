@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { CompanyRole } from '@/types';
 import { broadcastSessionCompaniesChanged } from '@/lib/session/SessionCompaniesProvider';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
+import { toUserMessage } from '@/lib/http/user-messages';
 
 interface MemberWithProfile {
   id: string;
@@ -224,7 +225,7 @@ function MemberRow({
         broadcastSessionCompaniesChanged();
       } else {
         const d = await res.json().catch(() => ({}));
-        setError(d.error ?? 'שגיאה בעדכון');
+        setError(toUserMessage(d.error, 'שגיאה בעדכון'));
       }
     } finally {
       setLoading(false);
@@ -246,7 +247,7 @@ function MemberRow({
         broadcastSessionCompaniesChanged();
       } else {
         const d = await res.json().catch(() => ({}));
-        setError(d.error ?? 'שגיאה בעדכון');
+        setError(toUserMessage(d.error, 'שגיאה בעדכון'));
       }
     } finally {
       setLoading(false);
@@ -264,7 +265,7 @@ function MemberRow({
         broadcastSessionCompaniesChanged();
       } else {
         const d = await res.json().catch(() => ({}));
-        setError(d.error ?? 'שגיאה בהסרה');
+        setError(toUserMessage(d.error, 'שגיאה בהסרה'));
         setShowRemoveModal(false);
       }
     } finally {
@@ -420,7 +421,7 @@ function AddExistingModal({
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error ?? 'שגיאה בהוספה');
+        setError(toUserMessage(data.error, 'שגיאה בהוספה'));
         return;
       }
       onAdded(data);
@@ -522,7 +523,7 @@ function CreateUserModal({
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error ?? 'שגיאה ביצירה');
+        setError(toUserMessage(data.error, 'שגיאה ביצירה'));
         return;
       }
       setCreatedData({ member: data, profile: data.profile });

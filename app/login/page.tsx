@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import { clearAllSnapshots } from '@/lib/offline/cache';
-import { connectionErrorMessage } from '@/lib/http/connection-error';
+import { loginScreenMessage, toUserMessage } from '@/lib/http/user-messages';
 
 export default function LoginPage() {
   const [identifier, setIdentifier] = useState('');
@@ -29,12 +29,14 @@ export default function LoginPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ identifier: identifier.trim(), password }),
       });
-      const data = await res.json();
-      if (!res.ok) { setError(data.error || 'שגיאה בהתחברות'); return; }
+      // A host error page (502/504 HTML) is not JSON — classified by status, never shown raw
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) { setError(loginScreenMessage({ status: res.status, body: data })); return; }
       if (data.mfaRequired) { setPassword(''); setMfaStep(true); return; }
       finishLogin(data);
-    } catch {
-      setError(connectionErrorMessage());
+    } catch (err) {
+      // "Failed to fetch" (Chrome/Edge), "Load failed" (iPhone), "NetworkError" (Firefox)
+      setError(loginScreenMessage({ status: 0, thrown: err }));
     } finally {
       setLoading(false);
     }
@@ -50,16 +52,18 @@ export default function LoginPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ code: code.trim() }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error || 'קוד שגוי');
+        setError(res.status === 401 || res.status === 400
+          ? toUserMessage(data.error, 'קוד שגוי')
+          : loginScreenMessage({ status: res.status, body: data }));
         setCode('');
         if (res.status === 401 && /פג תוקף/.test(data.error ?? '')) setMfaStep(false);
         return;
       }
       finishLogin(data);
-    } catch {
-      setError(connectionErrorMessage());
+    } catch (err) {
+      setError(loginScreenMessage({ status: 0, thrown: err }));
     } finally {
       setLoading(false);
     }

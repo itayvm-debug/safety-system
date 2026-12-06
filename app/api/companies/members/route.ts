@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireCompanyAdminRole, getCurrentCompanyContext } from '@/lib/auth/company-context';
 import { createServiceClient } from '@/lib/supabase/server';
 import { readJsonObject } from '@/lib/http/json-body';
+import { serverErrorResponse } from '@/lib/http/api-errors';
 
 export async function GET() {
   const { context, error } = await requireCompanyAdminRole();
@@ -14,7 +15,7 @@ export async function GET() {
     .eq('company_id', context.companyId)
     .order('joined_at', { ascending: true });
 
-  if (dbError) return NextResponse.json({ error: dbError.message }, { status: 500 });
+  if (dbError) return serverErrorResponse(dbError, '/api/companies/members');
   return NextResponse.json(data ?? []);
 }
 
@@ -80,7 +81,7 @@ export async function POST(request: NextRequest) {
         .eq('id', existing.id)
         .select()
         .single();
-      if (updateError) return NextResponse.json({ error: updateError.message }, { status: 500 });
+      if (updateError) return serverErrorResponse(updateError, '/api/companies/members');
       memberData = data;
     } else {
       const { data, error: insertError } = await supabase
@@ -88,7 +89,7 @@ export async function POST(request: NextRequest) {
         .insert({ company_id: context.companyId, user_id: profile.id, role, is_active: true })
         .select()
         .single();
-      if (insertError) return NextResponse.json({ error: insertError.message }, { status: 500 });
+      if (insertError) return serverErrorResponse(insertError, '/api/companies/members');
       memberData = data;
     }
 

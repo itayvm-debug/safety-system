@@ -22,6 +22,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/server';
 import { requireReviewAuthor } from '@/lib/reviews/auth';
 import { getWeekStart } from '@/lib/reviews/week';
+import { serverErrorResponse } from '@/lib/http/api-errors';
 
 export async function POST(request: NextRequest) {
   const { context, error } = await requireReviewAuthor();
@@ -61,7 +62,7 @@ export async function POST(request: NextRequest) {
     .eq('id', worker_id)
     .eq('company_id', companyId);
 
-  if (updateError) return NextResponse.json({ error: updateError.message }, { status: 500 });
+  if (updateError) return serverErrorResponse(updateError, '/api/reviews/claim');
 
   // Write immutable audit record
   await supabase.from('worker_transfer_audit').insert({

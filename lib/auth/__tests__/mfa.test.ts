@@ -35,7 +35,7 @@ function query(table: string) {
     delete: () => { op = 'delete'; return b; },
     insert: (p: Row) => { op = 'insert'; payload = p; return b; },
     maybeSingle: () => { const r = run().data as Row[]; return Promise.resolve({ data: r[0] ?? null, error: null }); },
-    single: () => { const r = run().data as Row[]; return Promise.resolve({ data: r[0] ?? null, error: r[0] ? null : { message: 'none' } }); },
+    single: () => { const r = run().data as Row[]; return Promise.resolve({ data: r[0] ?? null, error: r[0] ? null : { code: 'PGRST116', message: 'none' } }); }, // as PostgREST: no rows
     then: (ok: (v: unknown) => unknown, ko?: (e: unknown) => unknown) => Promise.resolve(run()).then(ok, ko),
   };
   return b;
