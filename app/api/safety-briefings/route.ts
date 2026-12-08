@@ -5,13 +5,15 @@ import { validateFileFields, cleanupAfterChange } from '@/lib/storage/file-paths
 import { readJsonObject } from '@/lib/http/json-body';
 import { serverErrorResponse } from '@/lib/http/api-errors';
 import { briefingExpiryDate } from '@/lib/briefings/expiry';
+import { NO_INSTRUCTOR_MESSAGE, briefingRequiresInstructor, isInstructorQualified } from '@/lib/briefings/instructors';
+import type { BriefingInstructor } from '@/types';
 
 export async function POST(request: NextRequest) {
   const { context, error } = await requireCompanyAdminRole();
   if (error) return error;
   const { companyId } = context;
 
-  const jsonIn = await readJsonObject(request, ['conducted_by']);
+  const jsonIn = await readJsonObject(request, ['conducted_by', 'instructor_id']);
   if (!jsonIn.ok) return jsonIn.error;
   const body = jsonIn.body;
   const { worker_id, mode, language, conducted_by, signature_url, file_url, briefed_at } = body;
@@ -43,6 +45,25 @@ export async function POST(request: NextRequest) {
 
   if (!worker) return NextResponse.json({ error: 'עובד לא נמצא' }, { status: 404 });
 
+  // 2026-12-08 — תקנה 3(א3), תיקון 2026: a briefing from 16.10.2026 is given only by a declared
+  // instructor (owner decision: blocked otherwise). The name comes from the instructor record,
+  // never from the client.
+  const instructorId: unknown = body.instructor_id;
+  let instructor: Pick<BriefingInstructor, 'id' | 'full_name' | 'is_active' | 'signed_at' | 'declaration_pdf_url' | 'signature_url'> | null = null;
+  if (instructorId !== undefined && instructorId !== null && instructorId !== '') {
+    if (typeof instructorId !== 'string') return NextResponse.json({ error: NO_INSTRUCTOR_MESSAGE }, { status: 400 });
+    const { data: found } = await supabase
+      .from('briefing_instructors')
+      .select('id, full_name, is_active, signed_at, declaration_pdf_url, signature_url')
+      .eq('id', instructorId)
+      .eq('company_id', companyId)
+      .maybeSingle();
+    if (!isInstructorQualified(found)) return NextResponse.json({ error: NO_INSTRUCTOR_MESSAGE }, { status: 400 });
+    instructor = found;
+  } else if (mode === 'system' || briefingRequiresInstructor(briefed_at)) {
+    return NextResponse.json({ error: NO_INSTRUCTOR_MESSAGE }, { status: 400 });
+  }
+
   // P1·1 — the client may only attach files issued to / owned by this company
   const fileCheck = await validateFileFields(supabase, companyId, { signature_url, file_url });
   if (!fileCheck.ok) return fileCheck.error;
@@ -53,7 +74,8 @@ export async function POST(request: NextRequest) {
       worker_id,
       mode,
       language: language ?? null,
-      conducted_by: conducted_by?.trim() || null,
+      instructor_id: instructor?.id ?? null,
+      conducted_by: instructor?.full_name ?? (conducted_by?.trim() || null),
       signature_url: fileCheck.values.signature_url ?? null,
       file_url: fileCheck.values.file_url ?? null,
       briefed_at,

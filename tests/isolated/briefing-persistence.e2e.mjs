@@ -109,6 +109,13 @@ const SEED = {
     doc(W2, 'id_document', null), doc(W2, 'work_visa', day(-30)), doc(W2, 'height_permit', day(300)),
   ],
   safety_briefings: [],
+  // 2026-12-08: a briefing needs a declared instructor (תקנה 3(א3), תיקון 2026)
+  briefing_instructors: [{
+    id: '55555555-5555-4555-8555-555555555555', company_id: C, full_name: 'QA Instructor', id_number: '000000018',
+    role: 'QA', experience: 'QA', training: 'QA', other_qualifications: null, phone: '0500000000', email: null,
+    topics: ['general_site'], other_topics: null, declaration_pdf_url: 'briefings/1700000000000-decl.pdf',
+    signature_url: 'signatures/1700000000000-sig.png', signed_at: created, is_active: true, created_at: created, updated_at: created,
+  }],
 };
 
 function sessionCookie() {
@@ -176,6 +183,9 @@ async function scenario(chromium, mock) {
     });
     check((await upload).status() === 200, `${workerId === W1 ? 'W1' : 'W2'}: file upload answered 200`);
     await page.getByText('briefing.pdf').waitFor(); // the upload zone shows the uploaded file name
+    const instructor = page.locator('#sb-ext-instructor');
+    await instructor.waitFor({ timeout: 20000 });
+    await instructor.selectOption({ index: 1 });
     const save = page.waitForResponse((r) => r.url().endsWith('/api/safety-briefings') && r.request().method() === 'POST');
     await page.getByRole('button', { name: 'שמור תדריך' }).click();
     const res = await save;

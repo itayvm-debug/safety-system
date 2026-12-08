@@ -5,12 +5,13 @@
  * Browser only (canvas, pdf-lib). Shared by the single-worker flow (SafetyBriefingCard) and the
  * group briefing (2026-11-20) so both produce exactly the same signed document.
  */
-import type { BriefingLanguage, SafetyBriefing, WorkerWithDocuments } from '@/types';
+import type { BriefingInstructor, BriefingLanguage, SafetyBriefing, WorkerWithDocuments } from '@/types';
 import { fitInBox } from '@/lib/documents/signature-fit';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
 import { toUserMessage } from '@/lib/http/user-messages';
 import { formatDateIL } from '@/lib/utils/date';
 import { briefingExpiryDate } from './expiry';
+import { instructorLine } from './instructors';
 
 type BriefingWorker = Pick<WorkerWithDocuments, 'id' | 'full_name' | 'id_number'>
   & Partial<Pick<WorkerWithDocuments, 'national_id' | 'passport_number'>>;
@@ -183,17 +184,19 @@ export function briefingDateToday(): string {
  */
 export async function saveSystemBriefing(
   {
-    worker, language, conductedBy, signatureDataUrl, templateUrl, briefedAt = briefingDateToday(),
+    worker, language, instructor, signatureDataUrl, templateUrl, briefedAt = briefingDateToday(),
   }: {
     worker: BriefingWorker;
     language: BriefingLanguage;
-    conductedBy: string;
+    /** The declared instructor (בעל מקצוע מתאים) — required (תקנה 3(א3), תיקון 2026). */
+    instructor: Pick<BriefingInstructor, 'id' | 'full_name' | 'id_number' | 'role'>;
     signatureDataUrl: string;
     templateUrl: string;
     briefedAt?: string;
   },
   onStatus: (status: string) => void = () => {},
 ): Promise<SafetyBriefing> {
+  const conductedBy = instructorLine(instructor);
   onStatus('מייצר PDF...');
   let pdfBlob: Blob;
   try {
@@ -222,7 +225,7 @@ export async function saveSystemBriefing(
       worker_id: worker.id,
       mode: 'system',
       language,
-      conducted_by: conductedBy,
+      instructor_id: instructor.id,
       file_url: uploadData.path,
       briefed_at: briefedAt,
     }),

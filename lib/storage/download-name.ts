@@ -129,6 +129,10 @@ async function nameParts(db: Db, companyId: string, path: string, entityType: st
       if (!e) return [];
       return e.inspection_file_url === path ? [equipmentName(e), 'תסקיר', expiryPart(e.inspection_expiry)] : [equipmentName(e), 'תמונה'];
     }
+    case 'briefing_instructors': {
+      const i = await oneByAnyColumn(['declaration_pdf_url', 'signature_url'], (c) => db.from('briefing_instructors').select('full_name, id_number, signed_at').eq('company_id', companyId).eq(c, path).limit(1).maybeSingle());
+      return [i?.full_name as string | null, i?.id_number as string | null, 'הצהרת בעל מקצוע מתאים', formatNameDate(i?.signed_at)];
+    }
     default:
       return [];
   }

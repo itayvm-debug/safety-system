@@ -102,11 +102,35 @@ export interface SafetyBriefing {
   mode: 'system' | 'external';
   language: BriefingLanguage | null;
   conducted_by: string | null;
+  /** The declared instructor (בעל מקצוע מתאים); NULL on briefings recorded before 2026-12-08. */
+  instructor_id?: string | null;
   signature_url: string | null;
   file_url: string | null;
   briefed_at: string;
   expires_at: string;
   created_at: string;
+}
+
+/** בעל מקצוע מתאים — תקנה 3(א3), with the First-Schedule declaration signed in the app. */
+export interface BriefingInstructor {
+  id: string;
+  company_id: string;
+  full_name: string;
+  id_number: string;
+  role: string;
+  experience: string;
+  training: string;
+  other_qualifications: string | null;
+  phone: string;
+  email: string | null;
+  topics: string[];
+  other_topics: string | null;
+  declaration_pdf_url: string | null;
+  signature_url: string | null;
+  signed_at: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface HeightRestriction {

@@ -16,17 +16,25 @@ import { harness, COMPANY_A, COMPANY_B, jsonRequest } from '@/app/api/__tests__/
 import { issueUploadPath } from '@/lib/storage/file-paths';
 import { POST, DELETE } from '../route';
 
+const signed = { is_active: true, signed_at: '2026-12-01T10:00:00Z', declaration_pdf_url: 'briefings/d.pdf', signature_url: 'signatures/s.png' };
+
 beforeEach(() => {
   harness.reset({
     workers: [
       { id: 'w-a', company_id: COMPANY_A, photo_url: null },
       { id: 'w-b', company_id: COMPANY_B, photo_url: null },
     ],
+    briefing_instructors: [
+      { id: 'ins-a', company_id: COMPANY_A, full_name: 'מדריך בדיקה', ...signed },
+      { id: 'ins-b', company_id: COMPANY_B, full_name: 'מדריך חברה ב', ...signed },
+      { id: 'ins-a-unsigned', company_id: COMPANY_A, full_name: 'טיוטה', is_active: true, signed_at: null, declaration_pdf_url: null, signature_url: null },
+      { id: 'ins-a-inactive', company_id: COMPANY_A, full_name: 'לא פעיל', ...signed, is_active: false },
+    ],
   });
 });
 
 const brief = (briefed_at: unknown, extra: Record<string, unknown> = {}) =>
-  POST(jsonRequest('/api/safety-briefings', 'POST', { worker_id: 'w-a', mode: 'external', briefed_at, ...extra }));
+  POST(jsonRequest('/api/safety-briefings', 'POST', { worker_id: 'w-a', mode: 'external', briefed_at, instructor_id: 'ins-a', ...extra }));
 
 describe('POST /api/safety-briefings — expires_at', () => {
   it.each([
@@ -61,11 +69,51 @@ describe('POST /api/safety-briefings — expires_at', () => {
     harness.as(COMPANY_B);
 
     const res = await POST(jsonRequest('/api/safety-briefings', 'POST', {
-      worker_id: 'w-b', mode: 'system', briefed_at: '2027-01-01', signature_url: sigA,
+      worker_id: 'w-b', mode: 'system', briefed_at: '2027-01-01', signature_url: sigA, instructor_id: 'ins-b',
     }));
 
     expect(res.status).toBe(403);
     expect(harness.rows('safety_briefings')).toHaveLength(0);
+  });
+});
+
+describe('POST /api/safety-briefings — declared instructor (תקנה 3(א3), תיקון 2026)', () => {
+  it('records the instructor and takes the name from the instructor record, not the client', async () => {
+    const res = await brief('2026-12-08', { conducted_by: 'שם מזויף' });
+    expect(res.status).toBe(200);
+    const row = harness.rows('safety_briefings')[0];
+    expect(row.instructor_id).toBe('ins-a');
+    expect(row.conducted_by).toBe('מדריך בדיקה');
+  });
+
+  it.each([
+    ['no instructor', { instructor_id: undefined }],
+    ['an unsigned declaration', { instructor_id: 'ins-a-unsigned' }],
+    ['an inactive instructor', { instructor_id: 'ins-a-inactive' }],
+    ["another company's instructor", { instructor_id: 'ins-b' }],
+  ])('blocks a briefing from 16.10.2026 with %s (400, nothing saved)', async (_label, extra) => {
+    const res = await brief('2026-10-16', extra);
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toMatch(/בעל מקצוע מתאים/);
+    expect(harness.rows('safety_briefings')).toHaveLength(0);
+  });
+
+  it('a non-string instructor id is rejected (400, nothing saved)', async () => {
+    const res = await brief('2026-10-16', { instructor_id: 42 });
+    expect(res.status).toBe(400);
+    expect(harness.rows('safety_briefings')).toHaveLength(0);
+  });
+
+  it('a system briefing always needs an instructor', async () => {
+    const res = await brief('2026-01-01', { mode: 'system', instructor_id: undefined });
+    expect(res.status).toBe(400);
+  });
+
+  it('an external briefing done before the amendment (15.10.2026) may be recorded without one', async () => {
+    const res = await brief('2026-10-15', { instructor_id: undefined, conducted_by: 'מנהל עבודה' });
+    expect(res.status).toBe(200);
+    expect(harness.rows('safety_briefings')[0].instructor_id).toBeNull();
+    expect(harness.rows('safety_briefings')[0].conducted_by).toBe('מנהל עבודה');
   });
 });
 

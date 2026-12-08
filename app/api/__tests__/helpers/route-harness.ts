@@ -201,6 +201,7 @@ function query(table: string) {
     delete() { op = 'delete'; return chain; },
     eq(c: string, v: unknown) { filters.push([c, r => r[c] === v, v]); return chain; },
     neq(c: string, v: unknown) { filters.push([c, r => r[c] !== v, v]); return chain; },
+    is(c: string, v: unknown) { filters.push([c, r => (r[c] ?? null) === v, v]); return chain; },
     in(c: string, vs: unknown[]) { filters.push([c, r => vs.includes(r[c]), vs]); return chain; },
     order() { return chain; },
     limit(n: number) { limitN = n; return chain; },

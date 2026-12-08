@@ -24,6 +24,7 @@ const NAV_LINKS = [
   { href: '/heavy-equipment', label: 'כלי צמ"ה / עבודה', prefix: '/heavy-equipment' },
   { href: '/lifting-equipment', label: 'ציוד הרמה', prefix: '/lifting-equipment' },
   { href: '/subcontractors', label: 'קבלני משנה', prefix: '/subcontractors' },
+  { href: '/instructors', label: 'מדריכים', prefix: '/instructors' },
 ];
 
 const MENU_ITEM = 'w-full flex items-center px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors text-right';

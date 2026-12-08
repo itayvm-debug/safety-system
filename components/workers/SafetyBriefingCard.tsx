@@ -18,6 +18,8 @@ import { he } from 'date-fns/locale';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
 import { toUserMessage } from '@/lib/http/user-messages';
 import DownloadFileButton from '@/components/DownloadFileButton';
+import InstructorSelect, { type SelectedInstructor } from '@/components/briefings/InstructorSelect';
+import { briefingRequiresInstructor } from '@/lib/briefings/instructors';
 
 interface Props {
   worker: WorkerWithDocuments;
@@ -150,7 +152,7 @@ function SystemBriefingFlow({
 }) {
   const [step, setStep] = useState<FlowStep>('language');
   const [language, setLanguage] = useState<BriefingLanguage | ''>('');
-  const [conductedBy, setConductedBy] = useState('');
+  const [instructor, setInstructor] = useState<SelectedInstructor | null>(null);
   const [signatureDataUrl, setSignatureDataUrl] = useState('');
   const [error, setError] = useState('');
   const [resolvedTemplateUrl, setResolvedTemplateUrl] = useState('');
@@ -158,7 +160,7 @@ function SystemBriefingFlow({
 
   const missingFields = [
     !language && 'יש לבחור שפה',
-    !conductedBy.trim() && 'יש להזין שם המדריך',
+    !instructor && 'יש לבחור מדריך',
     !signatureDataUrl && 'יש לחתום ולאשר את החתימה',
   ].filter(Boolean) as string[];
 
@@ -167,7 +169,7 @@ function SystemBriefingFlow({
 
   async function resolveTemplateAndAdvance() {
     if (!language) { setError('יש לבחור שפה'); return; }
-    if (!conductedBy.trim()) { setError('יש להזין שם מבצע'); return; }
+    if (!instructor) { setError('יש לבחור מדריך'); return; }
     setError('');
     setTemplateLoading(true);
     try {
@@ -191,7 +193,7 @@ function SystemBriefingFlow({
       onSaved(await saveSystemBriefing({
         worker,
         language: language as BriefingLanguage,
-        conductedBy,
+        instructor: instructor!,
         signatureDataUrl,
         templateUrl: resolvedTemplateUrl,
       }, setSaveStatus));
@@ -224,16 +226,7 @@ function SystemBriefingFlow({
               </button>
             ))}
           </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">שם המדריך</label>
-            <input aria-label="שם המדריך"
-              type="text"
-              value={conductedBy}
-              onChange={(e) => setConductedBy(e.target.value)}
-              placeholder="שם מנהל העבודה / מנהל הבטיחות"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
-            />
-          </div>
+          <InstructorSelect id="sb-instructor" value={instructor} onChange={setInstructor} />
           {error && <p className="text-xs text-red-600">{error}</p>}
           <div className="flex gap-2">
             <button
@@ -295,18 +288,25 @@ function ExternalModeForm({ workerId, onClose, onSaved }: { workerId: string; on
   const today = new Date().toISOString().split('T')[0];
   const [briefedAt, setBriefedAt] = useState(today);
   const [conductedBy, setConductedBy] = useState('');
+  const [instructor, setInstructor] = useState<SelectedInstructor | null>(null);
   const [fileUrl, setFileUrl] = useState<string | null>(null);
+  const needsInstructor = briefingRequiresInstructor(briefedAt);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
   async function handleSave() {
     if (!fileUrl) { setError('יש להעלות קובץ תדריך'); return; }
+    if (needsInstructor && !instructor) { setError('יש לבחור מדריך'); return; }
     setSaving(true);
     try {
       const res = await fetch('/api/safety-briefings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ worker_id: workerId, mode: 'external', conducted_by: conductedBy || null, file_url: fileUrl, briefed_at: briefedAt }),
+        body: JSON.stringify({
+          worker_id: workerId, mode: 'external', file_url: fileUrl, briefed_at: briefedAt,
+          instructor_id: needsInstructor ? instructor?.id : instructor?.id ?? null,
+          conducted_by: needsInstructor || instructor ? null : conductedBy || null,
+        }),
       });
       const savedBriefing = await res.json();
       if (!res.ok) { setError(toUserMessage(savedBriefing.error, 'שמירת התדריך נכשלה — נסה שוב.')); return; }
@@ -322,11 +322,16 @@ function ExternalModeForm({ workerId, onClose, onSaved }: { workerId: string; on
           className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" dir="ltr" />
         <p className="text-xs text-gray-400 mt-0.5">תוקף: שנה מתאריך ביצוע</p>
       </div>
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">מבצע התדריך (אופציונלי)</label>
-        <input aria-label="מבצע התדריך (אופציונלי)" type="text" value={conductedBy} onChange={(e) => setConductedBy(e.target.value)} placeholder="שם מנהל העבודה"
-          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
-      </div>
+      {needsInstructor ? (
+        <InstructorSelect id="sb-ext-instructor" value={instructor} onChange={setInstructor} />
+      ) : (
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">מבצע התדריך (אופציונלי)</label>
+          <input aria-label="מבצע התדריך (אופציונלי)" type="text" value={conductedBy} onChange={(e) => setConductedBy(e.target.value)} placeholder="שם מנהל העבודה"
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+          <p className="text-xs text-gray-400 mt-0.5">תדריך מ-16.10.2026 ואילך מחייב מדריך שחתם על הצהרה.</p>
+        </div>
+      )}
       <div>
         <label className="block text-sm font-medium text-gray-700 mb-1">קובץ/תמונה של התדריך</label>
         <FileUploadZone

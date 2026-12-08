@@ -19,6 +19,7 @@ import {
   type Participant, type SaveState, type SignState,
 } from '@/lib/briefings/group';
 import { toUserMessage } from '@/lib/http/user-messages';
+import InstructorSelect, { type SelectedInstructor } from '@/components/briefings/InstructorSelect';
 
 type Step = 'select' | 'setup' | 'present' | 'sign' | 'save';
 const LANGS = Object.entries(BRIEFING_LANGUAGE_LABELS) as [BriefingLanguage, string][];
@@ -39,7 +40,7 @@ export default function GroupBriefingFlow() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
   // setup
-  const [conductedBy, setConductedBy] = useState('');
+  const [instructor, setInstructor] = useState<SelectedInstructor | null>(null);
   const [defaultLanguage, setDefaultLanguage] = useState<BriefingLanguage | ''>('');
   const [languageOf, setLanguageOf] = useState<Record<string, BriefingLanguage | undefined>>({});
   const [templates, setTemplates] = useState<Partial<Record<BriefingLanguage, string>>>({});
@@ -115,7 +116,7 @@ export default function GroupBriefingFlow() {
   }
 
   async function goToPresent() {
-    if (!conductedBy.trim()) { setSetupError('יש להזין שם המדריך'); return; }
+    if (!instructor) { setSetupError('יש לבחור מדריך'); return; }
     if (participants.some((p) => !p.language)) { setSetupError('יש לבחור שפת ברירת מחדל או שפה לכל עובד'); return; }
     setSetupError('');
     setTemplatesLoading(true);
@@ -171,7 +172,7 @@ export default function GroupBriefingFlow() {
         setSaves((s) => ({ ...s, [id]: { kind: 'saving', status: 'מתחיל...' } }));
         try {
           const saved = await saveSystemBriefing(
-            { worker, language, conductedBy: conductedBy.trim(), signatureDataUrl: sign.signature, templateUrl: templates[language]! },
+            { worker, language, instructor: instructor!, signatureDataUrl: sign.signature, templateUrl: templates[language]! },
             (status) => setSaves((s) => ({ ...s, [id]: { kind: 'saving', status } })),
           );
           setSaves((s) => ({ ...s, [id]: { kind: 'saved', briefingId: saved.id } }));
@@ -261,11 +262,7 @@ export default function GroupBriefingFlow() {
 
       {step === 'setup' && (
         <section aria-label="פרטי התדריך" className="space-y-4">
-          <div>
-            <label htmlFor="gb-instructor" className="mb-1 block text-sm font-medium text-gray-700">שם המדריך</label>
-            <input id="gb-instructor" value={conductedBy} onChange={(e) => setConductedBy(e.target.value)} placeholder="שם מנהל העבודה / מנהל הבטיחות"
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-300" />
-          </div>
+          <InstructorSelect id="gb-instructor" value={instructor} onChange={setInstructor} />
           <div>
             <p className="mb-1 text-sm font-medium text-gray-700">שפת התדריך (לכל מי שלא נבחרה לו שפה)</p>
             <div className="grid grid-cols-3 gap-2">
