@@ -17,6 +17,7 @@ import { format, parseISO } from 'date-fns';
 import { he } from 'date-fns/locale';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
 import { toUserMessage } from '@/lib/http/user-messages';
+import DownloadFileButton from '@/components/DownloadFileButton';
 
 interface Props {
   worker: WorkerWithDocuments;
@@ -75,8 +76,8 @@ export default function SafetyBriefingCard({ worker, briefings, onBriefingsChang
           <div className="flex gap-3 mt-1 flex-wrap items-center">
             {latestBriefing.file_url && (
               <>
-                <FileActionButton fileUrl={latestBriefing.file_url} download={false} label="צפה ב-PDF" onPreview={setPreviewUrl} />
-                <FileActionButton fileUrl={latestBriefing.file_url} download={true} label="הורד PDF" />
+                <FileActionButton fileUrl={latestBriefing.file_url} label="צפה ב-PDF" onPreview={setPreviewUrl} />
+                <DownloadFileButton path={latestBriefing.file_url} label="הורד PDF" />
               </>
             )}
             {confirmDelete ? (
@@ -416,35 +417,26 @@ function DocumentPreviewModal({ url, onClose }: { url: string; onClose: () => vo
   );
 }
 
-// ─── כפתור פעולה על קובץ (צפייה / הורדה) ──────────────────────
-function FileActionButton({ fileUrl, download, label, onPreview }: {
+// ─── צפייה בקובץ (ההורדה — DownloadFileButton, עם שם ברור) ──────────────
+function FileActionButton({ fileUrl, label, onPreview }: {
   fileUrl: string;
-  download: boolean;
   label: string;
-  onPreview?: (url: string) => void;
+  onPreview: (url: string) => void;
 }) {
   const [loading, setLoading] = useState(false);
   async function handleClick() {
     setLoading(true);
     try {
-      const params = new URLSearchParams({ path: fileUrl });
-      if (download) params.set('download', '1');
-      const res = await fetch(`/api/signed-url?${params}`);
+      const res = await fetch(`/api/signed-url?${new URLSearchParams({ path: fileUrl })}`);
       const d = await res.json();
-      if (d.url) {
-        if (!download && onPreview) {
-          onPreview(d.url);
-        } else {
-          window.open(d.url, '_blank');
-        }
-      }
+      if (d.url) onPreview(d.url);
     } finally { setLoading(false); }
   }
   return (
     <button
       onClick={handleClick}
       disabled={loading}
-      className={`text-xs disabled:opacity-50 ${download ? 'text-gray-500 hover:text-gray-700' : 'text-orange-500 hover:text-orange-600'}`}
+      className="text-xs disabled:opacity-50 text-orange-500 hover:text-orange-600"
     >
       {loading ? '...' : label}
     </button>

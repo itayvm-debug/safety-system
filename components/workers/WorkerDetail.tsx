@@ -36,6 +36,7 @@ import { saveSnapshot } from '@/lib/offline/cache';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { uploadFile as uploadToStorage, UploadError } from '@/lib/uploads/client-upload';
 import { toUserMessage } from '@/lib/http/user-messages';
+import DownloadFileButton from '@/components/DownloadFileButton';
 
 interface WorkerDetailProps {
   worker: WorkerWithDocuments;
@@ -1242,6 +1243,7 @@ function DocumentCard({
               {opening ? 'פותח...' : 'צפה'}
             </button>
           )}
+          {hasFile && isOnline && document?.file_url && <DownloadFileButton path={document.file_url} className="text-sm text-gray-500 hover:text-gray-700 disabled:opacity-50" />}
           {hasFile && !isOnline && (
             <span className="text-sm text-gray-400">הצגת קבצים דורשת חיבור לאינטרנט</span>
           )}

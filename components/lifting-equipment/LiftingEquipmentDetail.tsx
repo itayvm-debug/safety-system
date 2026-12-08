@@ -16,6 +16,7 @@ import FileUploadZone from '@/components/FileUploadZone';
 import { uploadFile as uploadToStorage, UploadError } from '@/lib/uploads/client-upload';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
 import { toUserMessage } from '@/lib/http/user-messages';
+import DownloadFileButton from '@/components/DownloadFileButton';
 
 function LiftingImageUploader({ equipmentId, imageUrl, onUploaded }: { equipmentId: string; imageUrl: string | null; onUploaded: (url: string) => void }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -298,6 +299,7 @@ export default function LiftingEquipmentDetail({ equipment }: { equipment: Lifti
             {eq.inspection_file_url && (
               <div className="flex items-center gap-2">
                 <button onClick={handleView} className="text-sm text-orange-500 hover:text-orange-600">צפה</button>
+                <DownloadFileButton path={eq.inspection_file_url} className="text-sm text-gray-500 hover:text-gray-700 disabled:opacity-50" />
                 <button onClick={handleDeleteFile} className="text-sm text-red-400 hover:text-red-600">מחק</button>
               </div>
             )}

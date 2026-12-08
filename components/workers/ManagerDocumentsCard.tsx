@@ -8,6 +8,7 @@ import StatusBadge from '@/components/StatusBadge';
 import { formatDateSafe } from '@/lib/utils/date';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
 import { toUserMessage } from '@/lib/http/user-messages';
+import DownloadFileButton from '@/components/DownloadFileButton';
 
 interface Props {
   workerId: string;
@@ -191,6 +192,7 @@ function ManagerFileRow({
               {opening ? 'פותח...' : 'צפה'}
             </button>
           )}
+          {fileUrl && <DownloadFileButton path={fileUrl} className="text-sm text-gray-500 hover:text-gray-700 disabled:opacity-50" />}
           {confirmDelete ? (
             <span className="flex items-center gap-2">
               <span className="text-xs text-gray-600">למחוק?</span>

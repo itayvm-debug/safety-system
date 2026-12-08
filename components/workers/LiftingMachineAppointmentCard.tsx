@@ -8,6 +8,7 @@ import { he } from 'date-fns/locale';
 import LiftingMachineAppointmentDoc, { AppointmentDocData } from './LiftingMachineAppointmentDoc';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
 import { toUserMessage } from '@/lib/http/user-messages';
+import DownloadFileButton from '@/components/DownloadFileButton';
 
 // ─── לוגו קבוע ────────────────────────────────────────────────────────────────
 const COMPANY_LOGO_SRC = '/company-logo.png';
@@ -197,9 +198,12 @@ function AppointmentRow({ appt, onDelete, onViewPdf }: { appt: LiftingMachineApp
       </div>
       <div className="flex gap-2 shrink-0 mr-2">
         {appt.pdf_url ? (
-          <button type="button" onClick={onViewPdf} className="px-3 py-1.5 text-xs bg-blue-50 text-blue-700 border border-blue-200 rounded-lg hover:bg-blue-100">
-            צפה ב-PDF
-          </button>
+          <>
+            <button type="button" onClick={onViewPdf} className="px-3 py-1.5 text-xs bg-blue-50 text-blue-700 border border-blue-200 rounded-lg hover:bg-blue-100">
+              צפה ב-PDF
+            </button>
+            <DownloadFileButton path={appt.pdf_url} label="הורד" className="px-3 py-1.5 text-xs text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-100 disabled:opacity-50" />
+          </>
         ) : (
           <span className="text-xs text-gray-400 px-2">מפיק PDF...</span>
         )}

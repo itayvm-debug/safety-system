@@ -16,6 +16,7 @@ import { getHeightRestrictionStatus } from '@/lib/documents/status';
 import { format, parseISO, addYears } from 'date-fns';
 import { he } from 'date-fns/locale';
 import { toUserMessage } from '@/lib/http/user-messages';
+import DownloadFileButton from '@/components/DownloadFileButton';
 
 interface Props {
   worker: WorkerWithDocuments;
@@ -78,6 +79,7 @@ export default function HeightBanCard({ worker, restrictions, onRestrictionAdded
             {latest.file_url && (
               <ViewFileButton fileUrl={latest.file_url} label="צפה ב-PDF" />
             )}
+            {latest.file_url && <DownloadFileButton path={latest.file_url} label="הורד PDF" />}
             {confirmDelete ? (
               <span className="flex items-center gap-2">
                 <span className="text-xs text-gray-600">למחוק את רשומת האיסור?</span>

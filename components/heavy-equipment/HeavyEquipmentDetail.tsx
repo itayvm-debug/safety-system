@@ -17,6 +17,7 @@ import FileUploadZone from '@/components/FileUploadZone';
 import { uploadFile as uploadToStorage, UploadError } from '@/lib/uploads/client-upload';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
 import { toUserMessage } from '@/lib/http/user-messages';
+import DownloadFileButton from '@/components/DownloadFileButton';
 
 interface Props { equipment: HeavyEquipment; }
 
@@ -397,6 +398,7 @@ function InsuranceRow({
               {opening ? 'פותח...' : 'צפה'}
             </button>
           )}
+          {insurance.file_url && <DownloadFileButton path={insurance.file_url} className="text-sm text-gray-500 hover:text-gray-700 disabled:opacity-50" />}
           <button onClick={handleDelete} disabled={deleting}
             className="text-sm text-red-400 hover:text-red-600 disabled:opacity-50">
             {deleting ? 'מוחק...' : 'הסר'}
@@ -711,6 +713,7 @@ function EquipmentFileCard({
             <button onClick={handleView} disabled={opening} className="text-sm text-orange-500 hover:text-orange-600 disabled:opacity-50">
               {opening ? 'פותח...' : 'צפה'}
             </button>
+            <DownloadFileButton path={fileUrl} className="text-sm text-gray-500 hover:text-gray-700 disabled:opacity-50" />
             <button onClick={handleDelete} disabled={deleting} className="text-sm text-red-400 hover:text-red-600 disabled:opacity-50">
               {deleting ? 'מוחק...' : 'מחק'}
             </button>

@@ -8,6 +8,7 @@ import FileUploadZone from '@/components/FileUploadZone';
 import { formatDateSafe } from '@/lib/utils/date';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
 import { toUserMessage } from '@/lib/http/user-messages';
+import DownloadFileButton from '@/components/DownloadFileButton';
 
 const DRIVING_LICENSES = [
   'רישיון נהיגה A', 'רישיון נהיגה A1', 'רישיון נהיגה A2',
@@ -143,6 +144,7 @@ function LicenseRow({
           ) : (
             <span className="text-sm text-amber-600 font-medium">⚠ חסר מסמך</span>
           )}
+          {license.file_url && <DownloadFileButton path={license.file_url} className="text-sm text-gray-500 hover:text-gray-700 disabled:opacity-50" />}
           {confirmDelete ? (
             <span className="flex items-center gap-2">
               <span className="text-xs text-gray-600">למחוק?</span>

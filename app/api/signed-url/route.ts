@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createServiceClient }          from '@/lib/supabase/server';
 import { getCurrentCompanyContext }      from '@/lib/auth/company-context';
 import { rateLimitSignedUrlDb }          from '@/lib/rate-limit/db';
-import { authorizeStorageObjectAccess }  from '@/lib/storage/authorize';
+import { authorizeStorageObjectAccess, normalizeStoragePath }  from '@/lib/storage/authorize';
+import { resolveDownloadName }        from '@/lib/storage/download-name';
 
 export async function GET(request: NextRequest) {
   const { context, error } = await getCurrentCompanyContext();
@@ -43,11 +44,16 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'אין גישה לקובץ זה' }, { status: 403 });
   }
 
+  // Download: a clear name ("<full name> - <ID> - <document> - <date>.pdf", 2026-12-08) instead of
+  // the storage name. The browser saves under `filename`; Supabase also gets it for Content-Disposition.
   const download = request.nextUrl.searchParams.get('download') === '1';
+  const filename = download
+    ? await resolveDownloadName(supabase, context.companyId, normalizeStoragePath(path) ?? path, authResult.entityType)
+    : undefined;
   const { data, error: urlError } = await supabase.storage
     .from('worker-files')
-    .createSignedUrl(path, 3600, download ? { download: true } : undefined);
+    .createSignedUrl(path, 3600, filename ? { download: filename } : undefined);
 
   if (urlError || !data) return NextResponse.json({ error: 'לא ניתן ליצור קישור' }, { status: 500 });
-  return NextResponse.json({ url: data.signedUrl });
+  return NextResponse.json(filename ? { url: data.signedUrl, filename } : { url: data.signedUrl });
 }
