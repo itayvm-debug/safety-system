@@ -154,6 +154,17 @@ export async function generateDeclarationPdf(
   return new Blob([bytes.buffer as ArrayBuffer], { type: 'application/pdf' });
 }
 
+/**
+ * PNG data URL → Blob, decoded locally. Never pass a data URL to fetch: the site's CSP
+ * (connect-src) does not allow data: URLs, so that throws "Failed to fetch" live.
+ */
+export function pngDataUrlToBlob(dataUrl: string): Blob {
+  const prefix = 'data:image/png;base64,';
+  if (!dataUrl.startsWith(prefix)) throw new Error('not a PNG data URL');
+  const bytes = Uint8Array.from(atob(dataUrl.slice(prefix.length)), (c) => c.charCodeAt(0));
+  return new Blob([bytes], { type: 'image/png' });
+}
+
 async function upload(blob: Blob, name: string, folder: string): Promise<string> {
   const fd = new FormData();
   fd.append('file', blob, name);
@@ -180,7 +191,13 @@ export async function signDeclaration(
     console.error('[declaration] PDF generation failed:', e);
     throw new Error('יצירת קובץ ההצהרה נכשלה — נסה שוב.');
   }
-  const sigBlob = await (await fetch(signatureDataUrl)).blob();
+  let sigBlob: Blob;
+  try {
+    sigBlob = pngDataUrlToBlob(signatureDataUrl);
+  } catch (e) {
+    console.error('[declaration] signature decode failed:', e);
+    throw new Error('החתימה לא נקלטה — נקה וחתום שוב.');
+  }
   const [declaration_pdf_url, signature_url] = await Promise.all([
     upload(pdfBlob, 'declaration.pdf', 'briefings'),
     upload(sigBlob, 'signature.png', 'signatures'),
