@@ -11,6 +11,7 @@
 import type { WorkerWithDocuments } from '@/types';
 import { getWorkerStatus } from '@/lib/documents/status';
 import { buildWorkerIssues } from '@/lib/documents/issues';
+import { matchesSearch } from '@/lib/search/match';
 
 export type EntryVerdict = 'allowed' | 'allowed_expiring' | 'not_allowed' | 'inactive';
 
@@ -46,7 +47,7 @@ const digits = (s: string) => s.replace(/\D/g, '');
 export function matchesWorker(worker: WorkerWithDocuments, query: string): boolean {
   const q = query.trim().toLowerCase();
   if (q.length < 2) return false;
-  if (worker.full_name.toLowerCase().includes(q)) return true;
+  if (matchesSearch(q, [worker.full_name])) return true;
   for (const id of [worker.national_id, worker.passport_number, worker.id_number]) {
     if (id && id.toLowerCase().replace(/\s/g, '').includes(q.replace(/\s/g, ''))) return true;
   }

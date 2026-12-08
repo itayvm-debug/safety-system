@@ -9,6 +9,7 @@ import StatusFilterTabs, { StatusFilter, computeStatusCounts, matchesStatusFilte
 import { saveSnapshot, loadSnapshot } from '@/lib/offline/cache';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { isInView, inactiveToggleLabel } from '@/lib/lists/active-view';
+import { matchesSearch } from '@/lib/search/match';
 
 export default function VehicleList({ canManage = true }: { canManage?: boolean }) {
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
@@ -54,14 +55,8 @@ export default function VehicleList({ canManage = true }: { canManage?: boolean 
     return vehicles.filter((v) => {
       if (!isInView(v.is_active, showInactive)) return false;
       if (!matchesStatusFilter(v, filter, getVehicleStatus)) return false;
-      if (!search) return true;
-      const q = search.toLowerCase();
       return (
-        v.vehicle_number.toLowerCase().includes(q) ||
-        v.vehicle_type.toLowerCase().includes(q) ||
-        (v.model ?? '').toLowerCase().includes(q) ||
-        (v.vehicle_color ?? '').toLowerCase().includes(q) ||
-        (v.assigned_manager?.full_name ?? '').includes(search)
+        matchesSearch(search, [v.vehicle_number, v.vehicle_type, v.model, v.vehicle_color, v.assigned_manager?.full_name])
       );
     });
   }, [vehicles, search, showInactive, filter]);

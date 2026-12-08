@@ -8,6 +8,7 @@
  */
 import type { BriefingLanguage, DocumentStatus, WorkerWithDocuments } from '@/types';
 import { getBriefingStatus, getLatestCompletedSafetyBriefing } from '@/lib/documents/status';
+import { matchesSearch } from '@/lib/search/match';
 
 export type BriefingWorker = Pick<
   WorkerWithDocuments,
@@ -33,12 +34,11 @@ export interface CandidateFilter {
 
 /** Active workers to choose from, by name. */
 export function briefingCandidates<W extends BriefingWorker>(workers: W[], f: CandidateFilter = {}): W[] {
-  const q = (f.query ?? '').trim().toLowerCase();
   return workers
     .filter((w) => w.is_active)
     .filter((w) => !f.onlyNeeding || needsBriefing(w))
     .filter((w) => !f.subcontractorId || w.subcontractor_id === f.subcontractorId)
-    .filter((w) => !q || w.full_name.toLowerCase().includes(q) || (w.id_number ?? '').includes(q))
+    .filter((w) => matchesSearch(f.query, [w.full_name, w.id_number]))
     .sort((a, b) => a.full_name.localeCompare(b.full_name, 'he'));
 }
 

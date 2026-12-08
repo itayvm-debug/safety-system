@@ -13,6 +13,7 @@ import ToggleSwitch from '@/components/ToggleSwitch';
 import { saveSnapshot, loadSnapshot } from '@/lib/offline/cache';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { isInView, inactiveToggleLabel, withActive } from '@/lib/lists/active-view';
+import { matchesSearch } from '@/lib/search/match';
 
 type FilterType = 'all' | DocumentStatus;
 
@@ -88,11 +89,7 @@ export default function WorkerList({ canManage = true }: { canManage?: boolean }
   const filtered = useMemo(() => {
     return workers.filter((w) => {
       if (!isInView(w.is_active, showInactive)) return false;
-      const matchesSearch =
-        !search ||
-        w.full_name.includes(search) ||
-        (w.national_id ?? '').includes(search) ||
-        (w.passport_number ?? '').includes(search);
+      const searchOk = matchesSearch(search, [w.full_name, w.national_id, w.passport_number, w.id_number]);
       const status = getWorkerStatus(w);
       const matchesFilter =
         filter === 'all' ||
@@ -104,7 +101,7 @@ export default function WorkerList({ canManage = true }: { canManage?: boolean }
       })();
       // מנהל עבודה: הצג עובדים משויכים, אך לא את המנהל עצמו (הוא מוצג כ-header)
       const matchesManager = !managerFilter || (w.responsible_manager_id === managerFilter && w.id !== managerFilter);
-      return matchesSearch && matchesFilter && matchesSub && matchesManager;
+      return searchOk && matchesFilter && matchesSub && matchesManager;
     });
   }, [workers, workersById, search, filter, showInactive, subcontractorFilter, managerFilter]);
 

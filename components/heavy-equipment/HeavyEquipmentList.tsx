@@ -12,6 +12,7 @@ import StatusFilterTabs, { StatusFilter, computeStatusCounts, matchesStatusFilte
 import { saveSnapshot, loadSnapshot } from '@/lib/offline/cache';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { isInView, inactiveToggleLabel, withActive } from '@/lib/lists/active-view';
+import { matchesSearch } from '@/lib/search/match';
 
 function HeavyEquipmentRow({ eq: initialEq, onActiveChange }: { eq: HeavyEquipment; onActiveChange: (id: string, active: boolean) => void }) {
   const router = useRouter();
@@ -137,11 +138,7 @@ export default function HeavyEquipmentList() {
     return equipment.filter((e) => {
       if (!isInView(e.is_active, showInactive)) return false;
       if (!matchesStatusFilter(e, filter, getHeavyEquipmentStatus)) return false;
-      return !search ||
-        e.description.includes(search) ||
-        (e.license_number ?? '').includes(search) ||
-        (e.machine_identifier ?? '').includes(search) ||
-        (e.project_name ?? '').includes(search);
+      return matchesSearch(search, [e.description, e.license_number, e.machine_identifier, e.project_name]);
     });
   }, [equipment, showInactive, search, filter]);
 

@@ -6,6 +6,7 @@ import { format, parseISO } from 'date-fns';
 import { he } from 'date-fns/locale';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
 import { toUserMessage } from '@/lib/http/user-messages';
+import { matchesSearch } from '@/lib/search/match';
 
 // ─── Public types (exported for page.tsx and tests) ───────────────
 
@@ -110,14 +111,7 @@ export function applyFilters(
     if (opts.platformRole !== 'all' && u.role !== opts.platformRole) return false;
     if (opts.multiCompanyOnly && getActiveCompanyMemberships(u).length <= 1) return false;
     if (opts.membershipRole !== 'all' && !u.memberships.some(m => m.role === opts.membershipRole)) return false;
-    if (opts.search) {
-      const q = opts.search.toLowerCase();
-      if (
-        !u.full_name.toLowerCase().includes(q) &&
-        !(u.email ?? '').toLowerCase().includes(q) &&
-        !(u.username ?? '').toLowerCase().includes(q)
-      ) return false;
-    }
+    if (!matchesSearch(opts.search, [u.full_name, u.email, u.username])) return false;
     return true;
   });
 }

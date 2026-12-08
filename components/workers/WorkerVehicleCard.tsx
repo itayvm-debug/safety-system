@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Vehicle } from '@/types';
 import { getVehicleStatus } from '@/lib/documents/status';
 import StatusBadge from '@/components/StatusBadge';
+import { matchesSearch } from '@/lib/search/match';
 
 interface Props {
   workerId: string;
@@ -192,12 +193,8 @@ function VehiclePickerModal({
   }, []);
 
   const filtered = allVehicles.filter((v) => {
-    if (!search) return true;
-    const q = search.toLowerCase();
     return (
-      v.vehicle_number.toLowerCase().includes(q) ||
-      (v.vehicle_type ?? '').toLowerCase().includes(q) ||
-      (v.model ?? '').toLowerCase().includes(q)
+      matchesSearch(search, [v.vehicle_number, v.vehicle_type, v.model])
     );
   });
 

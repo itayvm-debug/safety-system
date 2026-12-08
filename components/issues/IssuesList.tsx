@@ -3,6 +3,7 @@
 import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { Issue, IssueStatus } from '@/lib/documents/issues';
+import { matchesSearch } from '@/lib/search/match';
 
 const ENTITY_LABELS: Record<Issue['entityType'], string> = {
   worker: 'עובד',
@@ -68,14 +69,7 @@ export default function IssuesList({ issues, initialStatus }: Props) {
       if (status === 'expiring_soon' && i.status !== 'expiring_soon') return false;
       if (subcontractor !== 'all' && i.subcontractorId !== subcontractor) return false;
       if (manager !== 'all' && i.managerId !== manager) return false;
-      if (search) {
-        const q = search.toLowerCase();
-        const haystack = [i.entityName, i.problem, i.subcontractorName, i.managerName]
-          .filter(Boolean)
-          .join(' ')
-          .toLowerCase();
-        if (!haystack.includes(q)) return false;
-      }
+      if (!matchesSearch(search, [i.entityName, i.problem, i.subcontractorName, i.managerName])) return false;
       return true;
     });
   }, [issues, search, entityType, status, subcontractor, manager]);

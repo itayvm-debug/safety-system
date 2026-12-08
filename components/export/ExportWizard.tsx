@@ -22,6 +22,7 @@ import {
 import { useSessionCompanies } from '@/lib/session/SessionCompaniesProvider';
 import { toUserMessage } from '@/lib/http/user-messages';
 import { formatDateIL } from '@/lib/utils/date';
+import { matchesSearch } from '@/lib/search/match';
 
 // ─── Types ────────────────────────────────────────────────────
 type ReportType = 'workers' | 'managers' | 'vehicles' | 'equipment' | 'issues';
@@ -133,12 +134,7 @@ export default function ExportWizard({ onClose }: Props) {
     const filtered = all.filter((w) => {
       if (!filters.show_inactive && !w.is_active) return false;
       if (reportType === 'managers' && !(w.is_responsible_site_manager && !w.subcontractor_id)) return false;
-      if (filters.search) {
-        const q = filters.search.toLowerCase();
-        if (!w.full_name.includes(filters.search) &&
-            !(w.national_id ?? '').includes(q) &&
-            !(w.passport_number ?? '').includes(q)) return false;
-      }
+      if (!matchesSearch(filters.search, [w.full_name, w.national_id, w.passport_number, w.id_number])) return false;
       if (filters.status !== 'all') {
         const s = getWorkerStatus(w);
         if (filters.status === 'urgent' && s !== 'expired' && s !== 'missing') return false;
@@ -168,12 +164,7 @@ export default function ExportWizard({ onClose }: Props) {
 
     const filtered = all.filter((v) => {
       if (!filters.show_inactive && !v.is_active) return false;
-      if (filters.search) {
-        const q = filters.search.toLowerCase();
-        if (!v.vehicle_number.toLowerCase().includes(q) &&
-            !v.vehicle_type.toLowerCase().includes(q) &&
-            !(v.model ?? '').toLowerCase().includes(q)) return false;
-      }
+      if (!matchesSearch(filters.search, [v.vehicle_number, v.vehicle_type, v.model])) return false;
       if (filters.status !== 'all') {
         const s = getVehicleStatus(v);
         if (filters.status === 'urgent' && s !== 'expired' && s !== 'missing') return false;
@@ -198,7 +189,7 @@ export default function ExportWizard({ onClose }: Props) {
 
     const filtered = all.filter((eq) => {
       if (!filters.show_inactive && !eq.is_active) return false;
-      if (filters.search && !eq.description.includes(filters.search)) return false;
+      if (!matchesSearch(filters.search, [eq.description, eq.license_number, eq.machine_identifier, eq.project_name])) return false;
       if (filters.status !== 'all') {
         const s = getHeavyEquipmentStatus(eq);
         if (filters.status === 'urgent' && s !== 'expired' && s !== 'missing') return false;
@@ -256,9 +247,7 @@ export default function ExportWizard({ onClose }: Props) {
       issues = issues.filter((i) => i.managerId === filters.manager_id);
     }
     if (filters.search) {
-      issues = issues.filter((i) =>
-        i.entityName.includes(filters.search) || i.problem.includes(filters.search)
-      );
+      issues = issues.filter((i) => matchesSearch(filters.search, [i.entityName, i.problem]));
     }
 
     const statusTitle =

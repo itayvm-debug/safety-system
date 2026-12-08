@@ -5,6 +5,7 @@ import type { CompanyRole } from '@/types';
 import { broadcastSessionCompaniesChanged } from '@/lib/session/SessionCompaniesProvider';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
 import { toUserMessage } from '@/lib/http/user-messages';
+import { matchesSearch } from '@/lib/search/match';
 
 interface MemberWithProfile {
   id: string;
@@ -67,15 +68,7 @@ export default function CompanyMembersClient({
 
   const filtered = members.filter(m => {
     if (roleFilter !== 'all' && m.role !== roleFilter) return false;
-    if (search.trim()) {
-      const q = search.trim().toLowerCase();
-      return (
-        m.profile?.full_name?.toLowerCase().includes(q) ||
-        m.profile?.email?.toLowerCase().includes(q) ||
-        m.profile?.username?.toLowerCase().includes(q)
-      );
-    }
-    return true;
+    return matchesSearch(search, [m.profile?.full_name, m.profile?.email, m.profile?.username]);
   });
 
   const activeCount = members.filter(m => m.is_active).length;

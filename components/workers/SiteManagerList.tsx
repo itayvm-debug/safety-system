@@ -10,6 +10,7 @@ import StatusBadge from '@/components/StatusBadge';
 import StatusFilterTabs, { StatusFilter, computeStatusCounts, matchesStatusFilter } from '@/components/StatusFilterTabs';
 import { saveSnapshot, loadSnapshot } from '@/lib/offline/cache';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
+import { matchesSearch } from '@/lib/search/match';
 
 export default function SiteManagerList() {
   const [allWorkers, setAllWorkers] = useState<WorkerWithDocuments[]>([]);
@@ -50,8 +51,7 @@ export default function SiteManagerList() {
   const filtered = useMemo(() => {
     return managers.filter((m) => {
       if (!matchesStatusFilter(m, filter, getWorkerStatus)) return false;
-      if (!search) return true;
-      return m.full_name.includes(search) || getWorkerIdentifierValue(m).includes(search);
+      return matchesSearch(search, [m.full_name, getWorkerIdentifierValue(m)]);
     });
   }, [managers, search, filter]);
 

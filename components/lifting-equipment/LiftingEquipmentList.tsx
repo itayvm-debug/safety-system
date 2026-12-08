@@ -12,6 +12,7 @@ import StatusFilterTabs, { StatusFilter, computeStatusCounts, matchesStatusFilte
 import { saveSnapshot, loadSnapshot } from '@/lib/offline/cache';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { isInView, inactiveToggleLabel, withActive } from '@/lib/lists/active-view';
+import { matchesSearch } from '@/lib/search/match';
 
 function LiftingEquipmentRow({ eq: initialEq, onActiveChange }: { eq: LiftingEquipment; onActiveChange: (id: string, active: boolean) => void }) {
   const router = useRouter();
@@ -134,7 +135,7 @@ export default function LiftingEquipmentList() {
     return equipment.filter((e) => {
       if (!isInView(e.is_active, showInactive)) return false;
       if (!matchesStatusFilter(e, filter, getLiftingEquipmentStatus)) return false;
-      return !search || e.description.includes(search);
+      return matchesSearch(search, [e.description]);
     });
   }, [equipment, showInactive, search, filter]);
 
