@@ -6,6 +6,7 @@ import { findCompanyDuplicate, duplicateWorkerMessage, DUPLICATE_WORKER_FALLBACK
 import { optionalPhone, optionalText } from '@/lib/validation/fields';
 import { readJsonObject } from '@/lib/http/json-body';
 import { serverErrorResponse } from '@/lib/http/api-errors';
+import { FOREIGN_TRAINING_EMBED, withCompanyCompliance } from '@/lib/compliance/annotate';
 
 export async function GET(request: NextRequest) {
   const { context, error } = await getCurrentCompanyContext();
@@ -23,7 +24,7 @@ export async function GET(request: NextRequest) {
       ? 'id, full_name, subcontractor_id'
       : subcontractorId
         ? 'id, full_name'
-        : `*, documents(*), safety_briefings(*), height_restrictions(*), professional_licenses(*), lifting_machine_appointments(id), manager_licenses(*), vehicles(*, vehicle_licenses(*), vehicle_insurances(*)), subcontractor:subcontractors!workers_subcontractor_id_fkey(id, name)`)
+        : `*, documents(*), safety_briefings(*), height_restrictions(*), professional_licenses(*), lifting_machine_appointments(id), manager_licenses(*), vehicles(*, vehicle_licenses(*), vehicle_insurances(*)), ${FOREIGN_TRAINING_EMBED}, subcontractor:subcontractors!workers_subcontractor_id_fkey(id, name)`)
     .eq('company_id', companyId)
     .order('full_name');
 
@@ -38,7 +39,8 @@ export async function GET(request: NextRequest) {
 
   const { data, error: dbError } = await query;
   if (dbError) return serverErrorResponse(dbError, '/api/workers');
-  return NextResponse.json(data);
+  if (managersOnly || subcontractorId) return NextResponse.json(data);
+  return NextResponse.json(await withCompanyCompliance(supabase, companyId, (data ?? []) as object[]));
 }
 
 export async function POST(request: NextRequest) {

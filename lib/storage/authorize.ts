@@ -112,7 +112,7 @@ export async function authorizeStorageObjectAccess(
   const [
     workersRes, docsRes, vehiclesRes, vehicleLicensesRes, vehicleInsurancesRes,
     heavyEquipmentRes, heavyEquipmentInsurancesRes, liftingEquipmentRes,
-    lmaRes, instructorsRes,
+    lmaRes, instructorsRes, foreignTrainingRes, siteCheckRes,
   ] = await Promise.all([
     supabase.from('workers').select('id, photo_url').eq('company_id', companyId),
     supabase
@@ -149,6 +149,9 @@ export async function authorizeStorageObjectAccess(
     supabase.from('lifting_machine_appointments').select('id, operator_signature_url, appointer_signature_url, pdf_url').eq('company_id', companyId),
     // Instructor declarations (2026-12-08): the signed First-Schedule PDF and the instructor's signature
     supabase.from('briefing_instructors').select('id, declaration_pdf_url, signature_url').eq('company_id', companyId),
+    // Compliance 2026 (2026-12-08): foreign-worker training certificates and site documents
+    supabase.from('foreign_worker_trainings').select('id').eq('file_url', path).eq('company_id', companyId).limit(1).maybeSingle(),
+    supabase.from('site_checks').select('id').eq('file_url', path).eq('company_id', companyId).limit(1).maybeSingle(),
   ]);
 
   const companyWorkers: Array<{ id: string; photo_url: string | null }> =
@@ -190,6 +193,8 @@ export async function authorizeStorageObjectAccess(
   if (companyInstructors.some(i => i.declaration_pdf_url === path || i.signature_url === path)) {
     return { allowed: true, entityType: 'briefing_instructors' };
   }
+  if ((foreignTrainingRes as { data: unknown }).data) return { allowed: true, entityType: 'foreign_worker_trainings' };
+  if ((siteCheckRes as { data: unknown }).data) return { allowed: true, entityType: 'site_checks' };
 
   // ── Mode B: Worker-linked legacy ─────────────────────────────────────────
   // Phase 2 Batch 6: lifting_machine_appointments moved to Mode A.

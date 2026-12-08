@@ -4,6 +4,7 @@ import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
 import { WorkerWithDocuments } from '@/types';
 import WorkerDetail from '@/components/workers/WorkerDetail';
+import { FOREIGN_TRAINING_EMBED, withCompanyCompliance } from '@/lib/compliance/annotate';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,7 +20,7 @@ export default async function WorkerPage({ params }: { params: Promise<{ id: str
 
   const { data, error: fetchError } = await supabase
     .from('workers')
-    .select(`*, documents(*), safety_briefings(*), subcontractor:subcontractors!workers_subcontractor_id_fkey(id, name)`)
+    .select(`*, documents(*), safety_briefings(*), ${FOREIGN_TRAINING_EMBED}, subcontractor:subcontractors!workers_subcontractor_id_fkey(id, name)`)
     .eq('id', id)
     .eq('company_id', companyId)
     .single();
@@ -42,8 +43,9 @@ export default async function WorkerPage({ params }: { params: Promise<{ id: str
     supabase.from('vehicles').select('*, vehicle_licenses(*), vehicle_insurances(*)').eq('assigned_manager_id', id).order('created_at', { ascending: false }),
   ]);
 
+  const [annotated] = await withCompanyCompliance(supabase, companyId, [data as object]);
   const worker = {
-    ...data,
+    ...annotated,
     height_restrictions: heightData ?? [],
     lifting_machine_appointments: appointmentsData ?? [],
     professional_licenses: licensesData ?? [],

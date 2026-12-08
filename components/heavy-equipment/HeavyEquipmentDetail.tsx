@@ -5,7 +5,9 @@ import { getPhotoUrl } from '@/lib/storage/photo-url-client';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { HeavyEquipment, HeavyEquipmentInsurance } from '@/types';
-import { getDocumentStatus, getHeavyEquipmentStatus } from '@/lib/documents/status';
+import { getDocumentStatus, getHeavyEquipmentStatus, getEquipmentInspectionStatus } from '@/lib/documents/status';
+import InspectionClassSelect from '@/components/compliance/InspectionClassSelect';
+import { inspectionRequired } from '@/lib/compliance/inspection-classes';
 import { formatDateSafe } from '@/lib/utils/date';
 import StatusBadge from '@/components/StatusBadge';
 import ToggleSwitch from '@/components/ToggleSwitch';
@@ -195,11 +197,23 @@ export default function HeavyEquipmentDetail({ equipment }: Props) {
       <div>
         <h2 className="text-lg font-semibold text-gray-900 mb-3">מסמכים</h2>
         <div className="space-y-3">
+          <InspectionClassSelect<HeavyEquipment>
+            apiPath="heavy-equipment"
+            equipmentId={eq.id}
+            value={eq.inspection_class}
+            allowNone
+            onSaved={(row) => { setEq(row); setInsurances(row.heavy_equipment_insurances ?? []); router.refresh(); }}
+          />
           {SECTIONS.map((section) => {
             const fileUrl = eq[section.fileField];
             const expiry = pendingExpiry[section.expiryField] ?? eq[section.expiryField] ?? '';
             const isPending = section.expiryField in pendingExpiry;
-            const status = getDocumentStatus(fileUrl, expiry || null, section.required, true);
+            // תסקיר: חובה כשסוג הכלי מחייב בודק מוסמך — אותו כלל כמו getHeavyEquipmentStatus
+            const isInspection = section.fileField === 'inspection_file_url';
+            const required = isInspection ? inspectionRequired(eq.inspection_class) : section.required;
+            const status = isInspection && required
+              ? getEquipmentInspectionStatus({ inspection_file_url: fileUrl, inspection_expiry: expiry || null, inspection_class: eq.inspection_class })
+              : getDocumentStatus(fileUrl, expiry || null, required, true);
 
             return (
               <EquipmentFileCard
@@ -210,7 +224,7 @@ export default function HeavyEquipmentDetail({ equipment }: Props) {
                 fileUrl={fileUrl}
                 expiry={expiry}
                 isPending={isPending}
-                required={section.required}
+                required={required}
                 status={status}
                 onExpiryChange={(v) => handleExpiryChange(section.expiryField, v)}
                 onFileUploaded={(newUrl) => {

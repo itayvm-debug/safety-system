@@ -37,6 +37,8 @@ import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { uploadFile as uploadToStorage, UploadError } from '@/lib/uploads/client-upload';
 import { toUserMessage } from '@/lib/http/user-messages';
 import DownloadFileButton from '@/components/DownloadFileButton';
+import ForeignTrainingCard from '@/components/workers/ForeignTrainingCard';
+import type { ForeignWorkerTraining } from '@/types';
 
 interface WorkerDetailProps {
   worker: WorkerWithDocuments;
@@ -153,6 +155,11 @@ export default function WorkerDetail({ worker, canManage = true }: WorkerDetailP
   const [localProfessionalLicenses, setLocalProfessionalLicenses] = useState<ProfessionalLicense[]>(worker.professional_licenses ?? []);
   const [localManagerLicenses, setLocalManagerLicenses] = useState<ManagerLicense[]>(worker.manager_licenses ?? []);
   const [localVehicles, setLocalVehicles] = useState<Vehicle[]>(worker.vehicles ?? []);
+  const [localTrainings, setLocalTrainings] = useState<ForeignWorkerTraining[]>(worker.foreign_worker_trainings ?? []);
+  const [localEntry, setLocalEntry] = useState({
+    first_entry_date: worker.first_entry_date ?? null,
+    citizenship: worker.citizenship ?? null,
+  });
 
   // Save full per-worker snapshot so it's available offline
   useEffect(() => {
@@ -176,6 +183,9 @@ export default function WorkerDetail({ worker, canManage = true }: WorkerDetailP
     professional_licenses: localProfessionalLicenses,
     manager_licenses: localManagerLicenses,
     vehicles: localVehicles,
+    foreign_worker_trainings: localTrainings,
+    first_entry_date: localEntry.first_entry_date,
+    citizenship: localEntry.citizenship,
     is_crane_operator: isCraneOperator,
     is_responsible_site_manager: isResponsibleManager,
   } as WorkerWithDocuments;
@@ -185,14 +195,15 @@ export default function WorkerDetail({ worker, canManage = true }: WorkerDetailP
   const workerIssues = buildWorkerIssues(workerWithLocalData);
 
   const docIssues = workerIssues.filter(
-    (i) => !i.id.match(/-(height|briefing|crane|proflicense|manlicense|vehlicense|vehins)/)
+    (i) => !i.id.match(/-(height|briefing|crane|proflicense|manlicense|vehlicense|vehins|foreign-training|foreman-registry)/)
   );
+  const foreignTrainingIssues = workerIssues.filter((i) => i.id.endsWith('-foreign-training'));
   const briefingIssues = workerIssues.filter((i) => i.id.includes('-briefing'));
   const heightIssues = workerIssues.filter((i) => i.id.includes('-height'));
   const licenseIssues = workerIssues.filter((i) => i.id.includes('-proflicense'));
   const craneIssues = workerIssues.filter((i) => i.id.includes('-crane'));
   const managerIssues = workerIssues.filter((i) =>
-    i.id.match(/-(manlicense|vehlicense|vehins)/)
+    i.id.match(/-(manlicense|vehlicense|vehins|foreman-registry)/)
   );
 
   function handleDocUpdated(newDoc: Document) {
@@ -367,6 +378,24 @@ export default function WorkerDetail({ worker, canManage = true }: WorkerDetailP
           onBriefingsChange={setLocalBriefings}
         />
       </Section>
+
+      {/* הדרכה נוספת לעובד זר (תקנה 3א) */}
+      {worker.is_foreign_worker && (
+        <Section
+          title="הדרכה נוספת לעובד זר"
+          defaultOpen={foreignTrainingIssues.length > 0}
+          issueCount={foreignTrainingIssues.length}
+        >
+          <ForeignTrainingCard
+            worker={workerWithLocalData}
+            trainings={localTrainings}
+            onTrainingsChange={setLocalTrainings}
+            firstEntryDate={localEntry.first_entry_date}
+            citizenship={localEntry.citizenship}
+            onEntryChange={setLocalEntry}
+          />
+        </Section>
+      )}
 
       {/* עבודה בגובה — אישור + איסור באותו סקשן */}
       <Section

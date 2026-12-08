@@ -11,6 +11,7 @@ const ENTITY_LABELS: Record<Issue['entityType'], string> = {
   heavy_equipment: 'כלי צמ&quot;ה / עבודה',
   lifting_equipment: 'ציוד הרמה',
   subcontractor: 'קבלן משנה',
+  site: 'אתר',
 };
 
 const STATUS_LABELS: Record<IssueStatus, string> = {
@@ -113,6 +114,7 @@ export default function IssuesList({ issues, initialStatus }: Props) {
             <option value="vehicle">רכבים</option>
             <option value="heavy_equipment">כלי צמ&quot;ה / עבודה</option>
             <option value="lifting_equipment">ציוד הרמה</option>
+            <option value="site">אתרים</option>
           </select>
 
           {/* Status */}

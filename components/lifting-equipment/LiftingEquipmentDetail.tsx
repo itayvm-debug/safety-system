@@ -5,7 +5,8 @@ import { getPhotoUrl } from '@/lib/storage/photo-url-client';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { LiftingEquipment } from '@/types';
-import { getDocumentStatus, getLiftingEquipmentStatus } from '@/lib/documents/status';
+import { getLiftingEquipmentStatus, getEquipmentInspectionStatus } from '@/lib/documents/status';
+import InspectionClassSelect from '@/components/compliance/InspectionClassSelect';
 import StatusBadge from '@/components/StatusBadge';
 import ToggleSwitch from '@/components/ToggleSwitch';
 import { format, parseISO } from 'date-fns';
@@ -136,7 +137,7 @@ export default function LiftingEquipmentDetail({ equipment }: { equipment: Lifti
   const [fileError, setFileError] = useState('');
 
   const overallStatus = getLiftingEquipmentStatus(eq);
-  const inspectionStatus = getDocumentStatus(eq.inspection_file_url, eq.inspection_expiry, true, true);
+  const inspectionStatus = getEquipmentInspectionStatus(eq);
 
   function handleExpiryChange(value: string) {
     setPendingExpiry(value);
@@ -274,6 +275,15 @@ export default function LiftingEquipmentDetail({ equipment }: { equipment: Lifti
       {/* תסקיר */}
       <div>
         <h2 className="text-lg font-semibold text-gray-900 mb-3">תסקיר</h2>
+        <div className="mb-3">
+          <InspectionClassSelect<LiftingEquipment>
+            apiPath="lifting-equipment"
+            equipmentId={eq.id}
+            value={eq.inspection_class}
+            allowNone={false}
+            onSaved={(row) => setEq(row)}
+          />
+        </div>
         <div className={`bg-white rounded-xl border p-4 ${hasPending ? 'border-orange-300' : 'border-gray-200'}`}>
           <div className="flex items-center justify-between mb-3">
             <h3 className="font-medium text-gray-900">תעודת תסקיר</h3>

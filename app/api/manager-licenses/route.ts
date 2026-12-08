@@ -4,6 +4,7 @@ import { requireCompanyAdminRole, getCurrentCompanyContext } from '@/lib/auth/co
 import { validateFileFields } from '@/lib/storage/file-paths';
 import { readJsonObject } from '@/lib/http/json-body';
 import { serverErrorResponse } from '@/lib/http/api-errors';
+import { FOREMAN_REGISTRY_TYPE, foremanRegistryExpiryError } from '@/lib/compliance/foreman';
 
 export async function GET(request: NextRequest) {
   const { context, error } = await getCurrentCompanyContext();
@@ -47,6 +48,10 @@ export async function POST(request: NextRequest) {
 
   if (!worker_id) return NextResponse.json({ error: 'worker_id נדרש' }, { status: 400 });
   if (!license_type?.trim()) return NextResponse.json({ error: 'סוג הרישיון נדרש' }, { status: 400 });
+  if (license_type.trim() === FOREMAN_REGISTRY_TYPE) {
+    const regError = foremanRegistryExpiryError(expiry_date);
+    if (regError) return NextResponse.json({ error: regError }, { status: 400 });
+  }
 
   const supabase = createServiceClient();
 

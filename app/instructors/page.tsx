@@ -1,6 +1,8 @@
 import { getPageCompanyContext } from '@/lib/auth/company-context';
 import { redirect } from 'next/navigation';
 import InstructorsClient from '@/components/instructors/InstructorsClient';
+import BriefingRegisterCard from '@/components/instructors/BriefingRegisterCard';
+import ForeignTrainingExemptionCard from '@/components/instructors/ForeignTrainingExemptionCard';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,6 +24,10 @@ export default async function InstructorsPage() {
         </p>
       </div>
       <InstructorsClient canManage={canManage} />
+      <div className="mt-8 space-y-4">
+        {canManage && <BriefingRegisterCard />}
+        <ForeignTrainingExemptionCard canManage={canManage} />
+      </div>
     </div>
   );
 }

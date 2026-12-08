@@ -1,7 +1,7 @@
 ﻿'use client';
 
 import { useState, useMemo } from 'react';
-import type { WorkerWithDocuments, Vehicle, HeavyEquipment, LiftingEquipment } from '@/types';
+import type { WorkerWithDocuments, Vehicle, HeavyEquipment, LiftingEquipment, Site } from '@/types';
 import { getWorkerStatus, getVehicleStatus, getHeavyEquipmentStatus } from '@/lib/documents/status';
 import { getEffectiveSubcontractor } from '@/lib/workers/subcontractor';
 import { buildAllIssues, type Issue } from '@/lib/documents/issues';
@@ -34,7 +34,7 @@ interface Filters {
   manager_id: string;
   search: string;
   show_inactive: boolean;
-  entity_type: 'all' | 'worker' | 'vehicle' | 'heavy_equipment' | 'lifting_equipment';
+  entity_type: 'all' | 'worker' | 'vehicle' | 'heavy_equipment' | 'lifting_equipment' | 'site';
 }
 
 const REPORT_OPTIONS: { value: ReportType; label: string; desc: string; icon: string }[] = [
@@ -208,14 +208,15 @@ export default function ExportWizard({ onClose }: Props) {
   }
 
   async function generateIssuesReport() {
-    const [workersRes, vehiclesRes, heavyRes, liftingRes] = await Promise.all([
+    const [workersRes, vehiclesRes, heavyRes, liftingRes, sitesRes] = await Promise.all([
       fetch('/api/workers'),
       fetch('/api/vehicles'),
       fetch('/api/heavy-equipment'),
       fetch('/api/lifting-equipment'),
+      fetch('/api/sites'),
     ]);
 
-    if (!workersRes.ok || !vehiclesRes.ok || !heavyRes.ok || !liftingRes.ok) {
+    if (!workersRes.ok || !vehiclesRes.ok || !heavyRes.ok || !liftingRes.ok || !sitesRes.ok) {
       throw new Error('שגיאה בטעינת נתונים');
     }
 
@@ -229,7 +230,8 @@ export default function ExportWizard({ onClose }: Props) {
       heavy: heavyAll,
       lifting: liftingAll,
     });
-    let issues: Issue[] = buildAllIssues(workers, vehicles, heavy, lifting);
+    const sitesAll = (await sitesRes.json()) as Site[];
+    let issues: Issue[] = buildAllIssues(workers, vehicles, heavy, lifting, sitesAll.filter((s) => s.is_active));
 
     // פילטור
     if (filters.status === 'urgent') {
@@ -392,6 +394,7 @@ export default function ExportWizard({ onClose }: Props) {
                           <option value="vehicle">רכבים</option>
                           <option value="heavy_equipment">כלי צמ&quot;ה / עבודה</option>
                           <option value="lifting_equipment">ציוד הרמה</option>
+                          <option value="site">אתרים</option>
                         </select>
                       </div>
                     )}

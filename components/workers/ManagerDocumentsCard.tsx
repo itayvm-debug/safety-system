@@ -9,6 +9,7 @@ import { formatDateSafe } from '@/lib/utils/date';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
 import { toUserMessage } from '@/lib/http/user-messages';
 import DownloadFileButton from '@/components/DownloadFileButton';
+import { FOREMAN_REGISTRY_TYPE, FOREMAN_REGISTRY_YEARS } from '@/lib/compliance/foreman';
 
 interface Props {
   workerId: string;
@@ -22,6 +23,7 @@ const DRIVING_LICENSE_TYPE = 'רישיון נהיגה';
 export default function ManagerDocumentsCard({ workerId, licenses, onLicensesChange: setLicenses }: Props) {
 
   const drivingLicenses = licenses.filter((l) => l.license_type === DRIVING_LICENSE_TYPE);
+  const registry = licenses.filter((l) => l.license_type === FOREMAN_REGISTRY_TYPE);
 
   function updateLicense(updated: ManagerLicense) {
     setLicenses((prev) => prev.map((l) => l.id === updated.id ? updated : l));
@@ -35,6 +37,36 @@ export default function ManagerDocumentsCard({ workerId, licenses, onLicensesCha
 
   return (
     <div className="space-y-5">
+
+      {/* רישום במרשם מנהלי עבודה — חובה, תוקף 5 שנים (תקנות 3, 3א) */}
+      <div>
+        <h3 className="text-sm font-semibold text-gray-700 mb-1">{FOREMAN_REGISTRY_TYPE}</h3>
+        <p className="text-xs text-gray-400 mb-2">חובה. הרישום בתוקף {FOREMAN_REGISTRY_YEARS} שנים — יש להזין את תאריך התוקף שבתעודה.</p>
+        <div className="space-y-2">
+          {registry.map((lic) => (
+            <ManagerFileRow
+              key={lic.id}
+              id={lic.id}
+              label={FOREMAN_REGISTRY_TYPE}
+              fileUrl={lic.file_url}
+              expiryDate={lic.expiry_date}
+              apiPath="manager-licenses"
+              required={true}
+              requiresExpiry={true}
+              onDeleted={deleteLicense}
+              onUpdated={(item) => updateLicense(item as ManagerLicense)}
+            />
+          ))}
+          {registry.length === 0 && (
+            <AddSingleLicenseButton
+              workerId={workerId}
+              licenseType={FOREMAN_REGISTRY_TYPE}
+              expiryRequired={true}
+              onAdded={addLicense}
+            />
+          )}
+        </div>
+      </div>
 
       {/* רישיון נהיגה */}
       <div>
@@ -69,9 +101,9 @@ export default function ManagerDocumentsCard({ workerId, licenses, onLicensesCha
 
 // ── הוספת רישיון נהיגה (כפתור) ──────────────────────────────────
 function AddSingleLicenseButton({
-  workerId, licenseType, onAdded,
+  workerId, licenseType, onAdded, expiryRequired = false,
 }: {
-  workerId: string; licenseType: string; onAdded: (l: ManagerLicense) => void;
+  workerId: string; licenseType: string; onAdded: (l: ManagerLicense) => void; expiryRequired?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [expiryDate, setExpiryDate] = useState('');
@@ -79,6 +111,7 @@ function AddSingleLicenseButton({
   const [error, setError] = useState('');
 
   async function handleSave() {
+    if (expiryRequired && !expiryDate) { setError('יש להזין תאריך תוקף'); return; }
     setSaving(true); setError('');
     try {
       const res = await fetch('/api/manager-licenses', {
@@ -121,10 +154,10 @@ function AddSingleLicenseButton({
 
 // ── שורת מסמך כללית (קובץ + תוקף) ──────────────────────────────
 function ManagerFileRow({
-  id, label, fileUrl, expiryDate, apiPath, required, onDeleted, onUpdated,
+  id, label, fileUrl, expiryDate, apiPath, required, requiresExpiry, onDeleted, onUpdated,
 }: {
   id: string; label: string; fileUrl: string | null; expiryDate: string | null;
-  apiPath: string; required: boolean;
+  apiPath: string; required: boolean; requiresExpiry?: boolean;
   onDeleted: (id: string) => void;
   onUpdated: (item: ManagerLicense) => void;
 }) {
@@ -134,7 +167,7 @@ function ManagerFileRow({
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   // אותו כלל כמו המנוע (getWorkerStatus / buildWorkerIssues): תאריך תוקף חובה רק אם הוזן
-  const status = getDocumentStatus(fileUrl, expiryDate, required, !!expiryDate);
+  const status = getDocumentStatus(fileUrl, expiryDate, required, requiresExpiry ?? !!expiryDate);
 
   async function handleFileUploaded(path: string) {
     setError('');

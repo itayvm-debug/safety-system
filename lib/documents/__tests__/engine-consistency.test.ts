@@ -59,7 +59,8 @@ describe('P0·4 — work visa of a foreign worker is always required', () => {
   });
 
   it('a foreign worker with a valid visa is valid', () => {
-    const w = worker({ is_foreign_worker: true, documents: [...worker().documents, doc('work_visa')] });
+    // exempt company: only the visa is under test here (the 3א training has its own tests)
+    const w = worker({ is_foreign_worker: true, foreign_training_exempt: true, documents: [...worker().documents, doc('work_visa')] });
     expect(getWorkerStatus(w)).toBe('valid');
     expect(visaIssue(w)).toBeUndefined();
   });

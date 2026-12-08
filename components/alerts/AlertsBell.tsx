@@ -10,6 +10,7 @@ const ENTITY_LABELS: Record<Issue['entityType'], string> = {
   heavy_equipment: 'כלי צמ"ה / עבודה',
   lifting_equipment: 'ציוד הרמה',
   subcontractor: 'קבלן משנה',
+  site: 'אתר',
 };
 
 const STATUS_LABELS: Record<Issue['status'], string> = {

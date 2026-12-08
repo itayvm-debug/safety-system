@@ -44,7 +44,8 @@ function manager(vehicles: Vehicle[]): WorkerWithDocuments {
     archived_by: null, created_at: '', updated_at: '',
     documents: [doc('id_document', { expiry_date: null }), doc('height_permit')],
     safety_briefings: [briefing], height_restrictions: [], lifting_machine_appointments: [],
-    professional_licenses: [], manager_licenses: [], vehicles,
+    // 2026-12-08: a site manager must have a valid foreman registration — present here so only the vehicles count
+    professional_licenses: [], manager_licenses: [{ id: 'reg', worker_id: 'w', license_type: 'רישום במרשם מנהלי עבודה', vehicle_number: null, file_url: 'reg.pdf', expiry_date: '2030-01-01', created_at: '', updated_at: '' }], vehicles,
   };
 }
 

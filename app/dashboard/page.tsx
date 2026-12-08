@@ -193,7 +193,7 @@ export default async function DashboardPage() {
 
   const { workers, vehicles, heavy, lifting } = issueData;
 
-  const docIssues = buildAllIssues(workers, vehicles, heavy, lifting);
+  const docIssues = buildAllIssues(workers, vehicles, heavy, lifting, issueData.sites);
   const entityMap = buildEntityMap(workers, vehicles, heavy, lifting, issueData.subcontractors);
   const noteIssues = buildNoteIssues(issueData.notes, entityMap);
   const allIssues = [...docIssues, ...noteIssues];

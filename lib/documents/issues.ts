@@ -3,6 +3,7 @@ import {
   Vehicle,
   HeavyEquipment,
   LiftingEquipment,
+  Site,
   DocumentType,
   Document,
   REQUIRED_DOCUMENT_TYPES_FOR_FOREIGN,
@@ -16,14 +17,21 @@ import {
   getLatestCompletedSafetyBriefing,
   getHeightCombinedStatus,
   getActiveManagerVehicles,
+  getForemanRegistryStatus,
+  getEquipmentInspectionStatus,
   STATUS_SEVERITY,
 } from '@/lib/documents/status';
+import { getForeignTrainingState, foreignTrainingProblem } from '@/lib/compliance/foreign-training';
+import { FOREMAN_REGISTRY_TYPE } from '@/lib/compliance/foreman';
+import { inspectionClass, inspectionRequired } from '@/lib/compliance/inspection-classes';
+import { siteCheckStates } from '@/lib/compliance/site-checks';
+import { formatDateIL } from '@/lib/utils/date';
 
 export type IssueStatus = 'expired' | 'expiring_soon' | 'missing';
 
 export interface Issue {
   id: string;
-  entityType: 'worker' | 'vehicle' | 'heavy_equipment' | 'lifting_equipment' | 'subcontractor';
+  entityType: 'worker' | 'vehicle' | 'heavy_equipment' | 'lifting_equipment' | 'subcontractor' | 'site';
   entityId: string;
   entityName: string;
   isManager: boolean;
@@ -87,6 +95,11 @@ export function buildWorkerIssues(worker: WorkerWithDocuments): Issue[] {
     issues.push({ ...base, id: `worker-${worker.id}-crane`, status: 'missing', problem: 'מינוי מפעיל מכונת הרמה' });
   }
 
+  // הדרכה נוספת לעובד זר (תקנה 3א) — אותה פונקציה כמו getWorkerStatus
+  const ft = getForeignTrainingState(worker);
+  const fts = toIssue(ft.status);
+  if (fts) issues.push({ ...base, id: `worker-${worker.id}-foreign-training`, status: fts, problem: foreignTrainingProblem(ft, formatDateIL) });
+
   // רישיונות מקצועיים
   for (const lic of worker.professional_licenses ?? []) {
     const ls = toIssue(getDocumentStatus(lic.file_url, lic.expiry_date, true, !!lic.expiry_date));
@@ -95,7 +108,10 @@ export function buildWorkerIssues(worker: WorkerWithDocuments): Issue[] {
 
   // מנהל עבודה: רישיונות ורכב (כולל קבלני משנה — הבדיקה היא על is_responsible_site_manager)
   if (worker.is_responsible_site_manager) {
+    const regs = toIssue(getForemanRegistryStatus(worker));
+    if (regs) issues.push({ ...base, id: `worker-${worker.id}-foreman-registry`, status: regs, problem: FOREMAN_REGISTRY_TYPE });
     for (const lic of worker.manager_licenses ?? []) {
+      if (lic.license_type === FOREMAN_REGISTRY_TYPE) continue;
       const ls = toIssue(getDocumentStatus(lic.file_url, lic.expiry_date, true, !!lic.expiry_date));
       if (ls) issues.push({ ...base, id: `worker-${worker.id}-manlicense-${lic.id}`, status: ls, problem: lic.license_type });
     }
@@ -160,7 +176,17 @@ export function buildHeavyEquipmentIssues(eq: HeavyEquipment): Issue[] {
   const ins = toIssue(getDocumentStatus(mandatory?.file_url ?? null, mandatory?.expiry_date ?? null, true, true));
   if (ins) issues.push({ ...base, id: `heavy-${eq.id}-ins`, status: ins, problem: 'ביטוח חובה' });
 
+  if (inspectionRequired(eq.inspection_class)) {
+    const is = toIssue(getEquipmentInspectionStatus(eq));
+    if (is) issues.push({ ...base, id: `heavy-${eq.id}-inspection`, status: is, problem: inspectionProblem(eq.inspection_class) });
+  }
+
   return issues;
+}
+
+function inspectionProblem(code: string | null | undefined): string {
+  const cls = inspectionClass(code);
+  return cls?.months ? `בדיקה תקופתית — בודק מוסמך (אחת ל-${cls.months} חודשים)` : 'בדיקה תקופתית';
 }
 
 export function buildLiftingEquipmentIssues(eq: LiftingEquipment): Issue[] {
@@ -175,9 +201,31 @@ export function buildLiftingEquipmentIssues(eq: LiftingEquipment): Issue[] {
     href: `/lifting-equipment/${eq.id}`,
   };
 
-  const is = toIssue(getDocumentStatus(eq.inspection_file_url, eq.inspection_expiry, true, true));
-  if (is) issues.push({ ...base, id: `lifting-${eq.id}-inspection`, status: is, problem: 'בדיקה תקופתית' });
+  const is = toIssue(getEquipmentInspectionStatus(eq));
+  if (is) issues.push({ ...base, id: `lifting-${eq.id}-inspection`, status: is, problem: inspectionProblem(eq.inspection_class) });
 
+  return issues;
+}
+
+/** חובות אתר (lib/compliance/site-checks.ts). אתר לא פעיל לא נספר. */
+export function buildSiteIssues(site: Site): Issue[] {
+  if (site.is_active === false) return [];
+  const base = {
+    entityType: 'site' as const,
+    entityId: site.id,
+    entityName: site.name,
+    isManager: false,
+    subcontractorId: null,
+    subcontractorName: null,
+    managerId: site.manager_id,
+    managerName: site.manager?.full_name ?? null,
+    href: `/sites/${site.id}`,
+  };
+  const issues: Issue[] = [];
+  for (const { type, status } of siteCheckStates(site, getDocumentStatus)) {
+    const s = toIssue(status);
+    if (s) issues.push({ ...base, id: `site-${site.id}-${type.code}`, status: s, problem: type.label });
+  }
   return issues;
 }
 
@@ -185,7 +233,8 @@ export function buildAllIssues(
   workers: WorkerWithDocuments[],
   vehicles: Vehicle[],
   heavyEquipment: HeavyEquipment[],
-  liftingEquipment: LiftingEquipment[]
+  liftingEquipment: LiftingEquipment[],
+  sites: Site[],
 ): Issue[] {
   // מיפוי מנהל → קבלן משנה: מאפשר פילטור רכבים דרך המנהל המשויך
   const managerSubMap = new Map<string, { id: string; name: string }>();
@@ -209,6 +258,7 @@ export function buildAllIssues(
     ...vehicleIssues,
     ...heavyEquipment.flatMap(buildHeavyEquipmentIssues),
     ...liftingEquipment.flatMap(buildLiftingEquipmentIssues),
+    ...sites.flatMap(buildSiteIssues),
   ];
 }
 

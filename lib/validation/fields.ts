@@ -33,3 +33,27 @@ export function optionalPhone(value: unknown, existing?: string | null): FieldRe
   }
   return text;
 }
+
+/** היום בישראל (YYYY-MM-DD) — תאריכי ביצוע נבדקים מול היום המקומי, לא UTC. */
+export function todayIsrael(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+}
+
+/**
+ * Date field (YYYY-MM-DD). `required` refuses empty; `notFuture` refuses a date after today (Israel);
+ * `notBefore` refuses earlier dates. Empty → null when optional.
+ */
+export function dateField(
+  value: unknown, label: string,
+  opts: { required?: boolean; notFuture?: boolean; notBefore?: string } = {},
+): FieldResult {
+  if (value === undefined || value === null || value === '') {
+    return opts.required ? { ok: false, error: `יש למלא ${label}` } : { ok: true, value: null };
+  }
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return { ok: false, error: `תאריך לא תקין בשדה ${label}` };
+  const d = new Date(`${value}T00:00:00Z`);
+  if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== value) return { ok: false, error: `תאריך לא תקין בשדה ${label}` };
+  if (opts.notFuture && value > todayIsrael()) return { ok: false, error: `${label} לא יכול להיות בעתיד` };
+  if (opts.notBefore && value < opts.notBefore) return { ok: false, error: `${label} מוקדם מדי` };
+  return { ok: true, value };
+}

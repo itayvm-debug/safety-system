@@ -1,0 +1,61 @@
+/**
+ * Server-side: attach the company's compliance settings to loaded workers.
+ *
+ * The status engine is shared by server pages and client lists (which read /api/workers, also from the
+ * offline snapshot), so the company's temporary exemption from the 3א foreign-worker training travels
+ * inside each worker object (`foreign_training_exempt`). Every server loader that returns workers for
+ * status MUST pass them through `annotateWorkers` — enforced by lib/compliance/__tests__/compliance-2026.test.ts.
+ * A failed lookup counts as "not exempt": the issue is shown, never hidden.
+ */
+import type { createServiceClient } from '@/lib/supabase/server';
+
+type Supabase = ReturnType<typeof createServiceClient>;
+
+export interface CompanyCompliance {
+  foreign_training_exempt: boolean;
+  foreign_training_exempt_reason: string | null;
+}
+
+/** PostgREST embeds for the status engine (workers → trainings, sites → checks + manager). */
+export const FOREIGN_TRAINING_EMBED =
+  'foreign_worker_trainings(id,company_id,worker_id,training_date,institution,hours,language,file_url,created_at,updated_at)';
+export const SITE_SELECT =
+  '*, site_checks(id,company_id,site_id,check_type,performed_at,expiry_date,file_url,notes,created_at), manager:workers!sites_manager_id_fkey(id,full_name)';
+
+export async function loadCompanyCompliance(supabase: Supabase, companyId: string): Promise<CompanyCompliance> {
+  let data: unknown = null;
+  let error: unknown = null;
+  try {
+    ({ data, error } = await supabase
+      .from('companies')
+      .select('foreign_training_exempt, foreign_training_exempt_reason')
+      .eq('id', companyId)
+      .maybeSingle());
+  } catch (e) {
+    error = e;
+  }
+  if (error || !data) {
+    if (error) console.error('[compliance] company settings lookup failed');
+    return { foreign_training_exempt: false, foreign_training_exempt_reason: null };
+  }
+  const row = data as { foreign_training_exempt: boolean | null; foreign_training_exempt_reason: string | null };
+  return {
+    foreign_training_exempt: row.foreign_training_exempt === true,
+    foreign_training_exempt_reason: row.foreign_training_exempt_reason ?? null,
+  };
+}
+
+export function annotateWorkers<T extends object>(workers: T[], c: CompanyCompliance): T[] {
+  return workers.map((w) => ({
+    ...w,
+    foreign_training_exempt: c.foreign_training_exempt,
+    foreign_training_exempt_reason: c.foreign_training_exempt_reason,
+  }));
+}
+
+/** Load + annotate in one call — for loaders that have the supabase client and company id at hand. */
+export async function withCompanyCompliance<T extends object>(
+  supabase: Supabase, companyId: string, workers: T[],
+): Promise<T[]> {
+  return annotateWorkers(workers, await loadCompanyCompliance(supabase, companyId));
+}

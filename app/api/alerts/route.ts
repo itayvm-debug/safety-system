@@ -3,6 +3,7 @@ import { createServiceClient } from '@/lib/supabase/server';
 import { getCurrentCompanyContext } from '@/lib/auth/company-context';
 import { buildAllIssues } from '@/lib/documents/issues';
 import type { Issue } from '@/lib/documents/issues';
+import { FOREIGN_TRAINING_EMBED, SITE_SELECT, withCompanyCompliance } from '@/lib/compliance/annotate';
 
 const SEVERITY: Record<Issue['status'], number> = {
   expired: 3,
@@ -17,10 +18,10 @@ export async function GET() {
 
   const supabase = createServiceClient();
 
-  const [workersRes, vehiclesRes, heavyRes, liftingRes] = await Promise.all([
+  const [workersRes, vehiclesRes, heavyRes, liftingRes, sitesRes] = await Promise.all([
     supabase
       .from('workers')
-      .select(`*, documents(*), safety_briefings(*), height_restrictions(*), lifting_machine_appointments(id), professional_licenses(*), manager_licenses(*), vehicles(*, vehicle_licenses(*), vehicle_insurances(*)), subcontractor:subcontractors!workers_subcontractor_id_fkey(id, name)`)
+      .select(`*, documents(*), safety_briefings(*), height_restrictions(*), lifting_machine_appointments(id), professional_licenses(*), manager_licenses(*), vehicles(*, vehicle_licenses(*), vehicle_insurances(*)), ${FOREIGN_TRAINING_EMBED}, subcontractor:subcontractors!workers_subcontractor_id_fkey(id, name)`)
       .eq('company_id', companyId)
       .eq('is_active', true)
       .eq('is_archived', false)
@@ -46,17 +47,24 @@ export async function GET() {
       .eq('is_active', true)
       .eq('is_archived', false)
       .order('description'),
+    supabase
+      .from('sites')
+      .select(SITE_SELECT)
+      .eq('company_id', companyId)
+      .eq('is_active', true)
+      .order('name'),
   ]);
 
-  if (workersRes.error || vehiclesRes.error || heavyRes.error || liftingRes.error) {
+  if (workersRes.error || vehiclesRes.error || heavyRes.error || liftingRes.error || sitesRes.error) {
     return NextResponse.json({ error: 'שגיאה בטעינת נתונים' }, { status: 500 });
   }
 
   const issues = buildAllIssues(
-    workersRes.data ?? [],
+    await withCompanyCompliance(supabase, companyId, workersRes.data ?? []),
     vehiclesRes.data ?? [],
     heavyRes.data ?? [],
     liftingRes.data ?? [],
+    sitesRes.data ?? [],
   );
 
   const sorted = issues.sort((a, b) => (SEVERITY[b.status] ?? 0) - (SEVERITY[a.status] ?? 0));

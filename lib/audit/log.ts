@@ -57,7 +57,9 @@ export type AuditAction =
   // ── Platform authorization (privilege-sensitive — always logged) ──
   | 'admin.platform_role_grant'
   | 'admin.platform_role_revoke'
-  | 'admin.company_create';
+  | 'admin.company_create'
+  // ── Compliance settings (exemptions change what counts as a defect) ──
+  | 'company.compliance_update';
 
 export interface AuditLogEntry {
   user_id: string | null;

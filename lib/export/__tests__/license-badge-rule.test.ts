@@ -37,7 +37,14 @@ function managerRowStatus(l: ManagerLicense, required = true) {
 }
 
 /** עובד שכל השאר אצלו תקין — כדי שהסטטוס הכולל ישקף רק את הרישיון */
+/** רישום במרשם מנהלי עבודה תקין (חובה למנהל עבודה מ-2026-12-08) — כדי שרק הרישיון הנבדק ישפיע */
+const REG: ManagerLicense = {
+  id: 'reg', worker_id: 'w1', license_type: 'רישום במרשם מנהלי עבודה', vehicle_number: null,
+  file_url: 'reg.pdf', expiry_date: d(1000), created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z',
+};
+
 function worker(extra: Partial<WorkerWithDocuments>): WorkerWithDocuments {
+  const managerLicenses = extra.is_responsible_site_manager ? [REG, ...(extra.manager_licenses ?? [])] : extra.manager_licenses ?? [];
   return {
     id: 'w1', full_name: 'עובד', is_foreign_worker: false,
     is_crane_operator: false, is_responsible_site_manager: false, subcontractor_id: null,
@@ -47,8 +54,9 @@ function worker(extra: Partial<WorkerWithDocuments>): WorkerWithDocuments {
     ],
     safety_briefings: [{ id: 'b1', briefed_at: d(0), expires_at: d(300), created_at: '2026-01-01T00:00:00Z' }],
     height_restrictions: [], lifting_machine_appointments: [],
-    professional_licenses: [], manager_licenses: [], vehicles: [],
+    professional_licenses: [], vehicles: [],
     ...extra,
+    manager_licenses: managerLicenses,
   } as unknown as WorkerWithDocuments;
 }
 

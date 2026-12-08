@@ -109,6 +109,12 @@ const SEED = {
     doc(W2, 'id_document', null), doc(W2, 'work_visa', day(-30)), doc(W2, 'height_permit', day(300)),
   ],
   safety_briefings: [],
+  // 2026-12-08: a foreign worker also needs the 8-hour 3א training (the company here is not exempt);
+  // both have it, so the card status depends on the briefing / visa only.
+  foreign_worker_trainings: [W1, W2].map((worker_id) => ({
+    id: randomUUID(), company_id: C, worker_id, training_date: '2026-11-01', institution: 'QA', hours: 8,
+    language: null, file_url: 'documents/1700000000000-fwtraining000000.pdf', created_at: created, updated_at: created,
+  })),
   // 2026-12-08: a briefing needs a declared instructor (תקנה 3(א3), תיקון 2026)
   briefing_instructors: [{
     id: '55555555-5555-4555-8555-555555555555', company_id: C, full_name: 'QA Instructor', id_number: '000000018',

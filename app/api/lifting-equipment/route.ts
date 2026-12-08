@@ -3,6 +3,7 @@ import { createServiceClient } from '@/lib/supabase/server';
 import { requireCompanyAdminRole } from '@/lib/auth/company-context';
 import { readJsonObject } from '@/lib/http/json-body';
 import { serverErrorResponse } from '@/lib/http/api-errors';
+import { validateInspectionWrite } from '@/lib/compliance/inspection-classes';
 
 export async function GET() {
   const { context, error } = await requireCompanyAdminRole();
@@ -32,6 +33,8 @@ export async function POST(request: NextRequest) {
   const { description, subcontractor_id, project_name } = body;
 
   if (!description?.trim()) return NextResponse.json({ error: 'תיאור נדרש' }, { status: 400 });
+  const inspection = validateInspectionWrite(body);
+  if (!inspection.ok) return NextResponse.json({ error: inspection.error }, { status: 400 });
 
   const supabase = createServiceClient();
 
@@ -52,6 +55,7 @@ export async function POST(request: NextRequest) {
       description: description.trim(),
       subcontractor_id: subcontractor_id || null,
       project_name: project_name?.trim() || null,
+      inspection_class: inspection.inspectionClass ?? null,
     })
     .select()
     .single();

@@ -24,6 +24,7 @@ const NAV_LINKS = [
   { href: '/heavy-equipment', label: 'כלי צמ"ה / עבודה', prefix: '/heavy-equipment' },
   { href: '/lifting-equipment', label: 'ציוד הרמה', prefix: '/lifting-equipment' },
   { href: '/subcontractors', label: 'קבלני משנה', prefix: '/subcontractors' },
+  { href: '/sites', label: 'אתרים', prefix: '/sites' },
   { href: '/instructors', label: 'מדריכים', prefix: '/instructors' },
 ];
 

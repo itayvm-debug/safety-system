@@ -4,14 +4,15 @@ import { createServiceClient } from '@/lib/supabase/server';
 import { isAuthorizedCronRequest } from '@/lib/auth/cron';
 import { requireCompanyAdminRole } from '@/lib/auth/company-context';
 import { buildAllIssues } from '@/lib/documents/issues';
+import { FOREIGN_TRAINING_EMBED, SITE_SELECT, withCompanyCompliance } from '@/lib/compliance/annotate';
 import { buildWeeklyReportHtml, buildWeeklyReportSubject } from '@/lib/email/weekly-report';
 
 async function fetchCompanyData(companyId: string) {
   const supabase = createServiceClient();
-  const [workersRes, vehiclesRes, heavyRes, liftingRes] = await Promise.all([
+  const [workersRes, vehiclesRes, heavyRes, liftingRes, sitesRes] = await Promise.all([
     supabase
       .from('workers')
-      .select(`*, documents(*), safety_briefings(*), height_restrictions(*), lifting_machine_appointments(id), professional_licenses(*), manager_licenses(*), vehicles(*, vehicle_licenses(*), vehicle_insurances(*)), subcontractor:subcontractors!workers_subcontractor_id_fkey(id, name)`)
+      .select(`*, documents(*), safety_briefings(*), height_restrictions(*), lifting_machine_appointments(id), professional_licenses(*), manager_licenses(*), vehicles(*, vehicle_licenses(*), vehicle_insurances(*)), ${FOREIGN_TRAINING_EMBED}, subcontractor:subcontractors!workers_subcontractor_id_fkey(id, name)`)
       .eq('company_id', companyId)
       .eq('is_active', true)
       .eq('is_archived', false)
@@ -37,17 +38,24 @@ async function fetchCompanyData(companyId: string) {
       .eq('is_active', true)
       .eq('is_archived', false)
       .order('description'),
+    supabase
+      .from('sites')
+      .select(SITE_SELECT)
+      .eq('company_id', companyId)
+      .eq('is_active', true)
+      .order('name'),
   ]);
 
-  if (workersRes.error || vehiclesRes.error || heavyRes.error || liftingRes.error) {
+  if (workersRes.error || vehiclesRes.error || heavyRes.error || liftingRes.error || sitesRes.error) {
     throw new Error('שגיאה בטעינת נתונים מה-DB');
   }
 
   return {
-    workers: workersRes.data ?? [],
+    workers: await withCompanyCompliance(supabase, companyId, workersRes.data ?? []),
     vehicles: vehiclesRes.data ?? [],
     heavyEquipment: heavyRes.data ?? [],
     liftingEquipment: liftingRes.data ?? [],
+    sites: sitesRes.data ?? [],
   };
 }
 
@@ -99,8 +107,8 @@ async function runReportForCompany(
   if (!apiKey)    throw new Error('RESEND_API_KEY לא מוגדר ב-environment variables');
   if (!fromEmail) throw new Error('REPORT_FROM_EMAIL לא מוגדר ב-environment variables');
 
-  const { workers, vehicles, heavyEquipment, liftingEquipment } = await fetchCompanyData(companyId);
-  const issues = buildAllIssues(workers, vehicles, heavyEquipment, liftingEquipment);
+  const { workers, vehicles, heavyEquipment, liftingEquipment, sites } = await fetchCompanyData(companyId);
+  const issues = buildAllIssues(workers, vehicles, heavyEquipment, liftingEquipment, sites);
   const html = buildWeeklyReportHtml(issues, appUrl, companyName);
 
   const recipients = testRecipient

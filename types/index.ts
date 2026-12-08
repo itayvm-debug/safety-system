@@ -81,6 +81,10 @@ export interface Worker {
   archived_by: string | null;
   created_at: string;
   updated_at: string;
+  /** תאריך כניסה ראשונה לישראל — לעובד זר (תקנה 3א, הוראת שעה). */
+  first_entry_date?: string | null;
+  /** אזרחות — לעובד זר (נספח פנקס ההדרכה). */
+  citizenship?: string | null;
 }
 
 export interface Document {
@@ -240,6 +244,53 @@ export interface WorkerWithDocuments extends Worker {
   professional_licenses?: ProfessionalLicense[];
   manager_licenses?: ManagerLicense[];
   vehicles?: Vehicle[];
+  foreign_worker_trainings?: ForeignWorkerTraining[];
+  /**
+   * Set by the server for every loaded worker (lib/compliance/annotate.ts): the company is temporarily
+   * exempt from the 3א foreign-worker training. Missing = not exempt (the issue is shown, never hidden).
+   */
+  foreign_training_exempt?: boolean;
+  foreign_training_exempt_reason?: string | null;
+}
+
+/** הדרכה נוספת לעובד זר — 8 שעות לפחות בשפתו, במוסד מוכר (תקנה 3א, הוראת שעה 16.10.2026–15.10.2028). */
+export interface ForeignWorkerTraining {
+  id: string;
+  company_id: string;
+  worker_id: string;
+  training_date: string;
+  institution: string;
+  hours: number;
+  language: string | null;
+  file_url: string;
+  created_at: string;
+  updated_at: string;
+}
+
+/** אתר עבודה — חובות ברמת האתר (תכנית בטיחות, הודעה 6א, בקר בטיחות, חשמל ארעי…). */
+export interface Site {
+  id: string;
+  company_id: string;
+  name: string;
+  address: string | null;
+  manager_id: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+  site_checks?: SiteCheck[];
+  manager?: { id: string; full_name: string } | null;
+}
+
+export interface SiteCheck {
+  id: string;
+  company_id: string;
+  site_id: string;
+  check_type: string;
+  performed_at: string;
+  expiry_date: string | null;
+  file_url: string;
+  notes: string | null;
+  created_at: string;
 }
 
 export type PowerType = 'mechanical' | 'electric' | 'hydraulic' | 'pneumatic';
@@ -263,6 +314,8 @@ export interface HeavyEquipment {
   insurance_expiry: string | null;
   inspection_file_url: string | null;
   inspection_expiry: string | null;
+  /** סוג לעניין בדיקת בודק מוסמך (lib/compliance/inspection-classes.ts) — קובע את התדירות. */
+  inspection_class?: string | null;
   subcontractor_id: string | null;
   subcontractor?: Pick<Subcontractor, 'id' | 'name'> | null;
   project_name: string | null;
@@ -320,6 +373,8 @@ export interface LiftingEquipment {
   image_url: string | null;
   inspection_file_url: string | null;
   inspection_expiry: string | null;
+  /** סוג לעניין בדיקת בודק מוסמך (lib/compliance/inspection-classes.ts) — קובע את התדירות. */
+  inspection_class?: string | null;
   subcontractor_id: string | null;
   subcontractor?: Pick<Subcontractor, 'id' | 'name'> | null;
   project_name: string | null;

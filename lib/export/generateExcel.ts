@@ -192,6 +192,7 @@ export function generateIssuesExcel(issues: Issue[], reportTitle = 'דורש ט�
     heavy_equipment: 'כלי צמ"ה / עבודה',
     lifting_equipment: 'ציוד הרמה',
     subcontractor: 'קבלן משנה',
+    site: 'אתר',
   };
   const STATUS_LABEL: Record<Issue['status'], string> = {
     expired: 'פג תוקף',

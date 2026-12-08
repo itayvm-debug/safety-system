@@ -11,6 +11,7 @@
  */
 import type { createServiceClient } from '@/lib/supabase/server';
 import { documentTypeLabel, type DocumentType } from '@/types';
+import { siteCheckType } from '@/lib/compliance/site-checks';
 
 type Db = ReturnType<typeof createServiceClient>;
 type Row = Record<string, unknown>;
@@ -132,6 +133,15 @@ async function nameParts(db: Db, companyId: string, path: string, entityType: st
     case 'briefing_instructors': {
       const i = await oneByAnyColumn(['declaration_pdf_url', 'signature_url'], (c) => db.from('briefing_instructors').select('full_name, id_number, signed_at').eq('company_id', companyId).eq(c, path).limit(1).maybeSingle());
       return [i?.full_name as string | null, i?.id_number as string | null, 'הצהרת בעל מקצוע מתאים', formatNameDate(i?.signed_at)];
+    }
+    case 'foreign_worker_trainings': {
+      const t = await one(db.from('foreign_worker_trainings').select(`training_date, workers!inner(${WORKER}, company_id)`).eq('company_id', companyId).eq('file_url', path).limit(1).maybeSingle());
+      return [...workerParts(t?.workers as Row), 'הדרכה נוספת לעובד זר', formatNameDate(t?.training_date)];
+    }
+    case 'site_checks': {
+      const c = await one(db.from('site_checks').select('check_type, performed_at, sites!inner(name, company_id)').eq('company_id', companyId).eq('file_url', path).limit(1).maybeSingle());
+      const site = c?.sites as Row | undefined;
+      return [site?.name as string | null, siteCheckType(String(c?.check_type ?? ''))?.label ?? 'מסמך אתר', formatNameDate(c?.performed_at)];
     }
     default:
       return [];

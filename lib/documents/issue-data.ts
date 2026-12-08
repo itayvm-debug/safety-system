@@ -8,12 +8,13 @@
  * `failed` / `truncated` state that callers must show instead of a green screen.
  */
 import type { createServiceClient } from '@/lib/supabase/server';
-import type { WorkerWithDocuments, Vehicle, HeavyEquipment, LiftingEquipment, EntityNote } from '@/types';
+import type { WorkerWithDocuments, Vehicle, HeavyEquipment, LiftingEquipment, EntityNote, Site } from '@/types';
+import { FOREIGN_TRAINING_EMBED, SITE_SELECT, loadCompanyCompliance, annotateWorkers } from '@/lib/compliance/annotate';
 
 type Supabase = ReturnType<typeof createServiceClient>;
 
 export const WORKER_ISSUE_SELECT =
-  '*, documents(id,doc_type,file_url,expiry_date,is_required), safety_briefings(id,briefed_at,expires_at,created_at), height_restrictions(id,expires_at,created_at), lifting_machine_appointments(id), professional_licenses(id,file_url,expiry_date,license_type), manager_licenses(id,file_url,expiry_date,license_type), vehicles(id,vehicle_number,is_active,is_archived,vehicle_licenses(id,file_url,expiry_date),vehicle_insurances(id,insurance_type,file_url,expiry_date)), subcontractor:subcontractors!workers_subcontractor_id_fkey(id,name)';
+  '*, documents(id,doc_type,file_url,expiry_date,is_required), safety_briefings(id,briefed_at,expires_at,created_at), height_restrictions(id,expires_at,created_at), lifting_machine_appointments(id), professional_licenses(id,file_url,expiry_date,license_type), manager_licenses(id,file_url,expiry_date,license_type), ' + FOREIGN_TRAINING_EMBED + ', vehicles(id,vehicle_number,is_active,is_archived,vehicle_licenses(id,file_url,expiry_date),vehicle_insurances(id,insurance_type,file_url,expiry_date)), subcontractor:subcontractors!workers_subcontractor_id_fkey(id,name)';
 export const VEHICLE_ISSUE_SELECT =
   '*, vehicle_licenses(id,file_url,expiry_date), vehicle_insurances(id,insurance_type,file_url,expiry_date), assigned_manager:workers!vehicles_assigned_manager_id_fkey(id,full_name)';
 export const HEAVY_ISSUE_SELECT =
@@ -25,6 +26,7 @@ export interface IssueData {
   vehicles: Vehicle[];
   heavy: HeavyEquipment[];
   lifting: LiftingEquipment[];
+  sites: Site[];
   notes: EntityNote[];
   subcontractors: Array<{ id: string; name: string }>;
   /** At least one query failed — the lists are incomplete and must not be shown as "all good". */
@@ -49,18 +51,22 @@ export async function loadIssueData(supabase: Supabase, companyId: string): Prom
       .eq('company_id', companyId).eq('status', 'needs_attention'),
     supabase.from('subcontractors').select('id, name', { count: 'exact' })
       .eq('company_id', companyId).eq('is_archived', false),
+    supabase.from('sites').select(SITE_SELECT, { count: 'exact' })
+      .eq('company_id', companyId).eq('is_active', true),
   ])) as unknown as ListResult[];
+  const compliance = await loadCompanyCompliance(supabase, companyId);
 
   const failed = results.some(r => Boolean(r.error));
   const truncated = results.some(r => typeof r.count === 'number' && r.count > (r.data?.length ?? 0));
   if (failed) console.error('[issue-data] one or more queries failed for the active company');
 
-  const [w, v, h, l, n, s] = results.map(r => (r.data ?? []) as unknown[]);
+  const [w, v, h, l, n, s, st] = results.map(r => (r.data ?? []) as unknown[]);
   return {
-    workers: w as WorkerWithDocuments[],
+    workers: annotateWorkers(w as WorkerWithDocuments[], compliance),
     vehicles: v as Vehicle[],
     heavy: h as HeavyEquipment[],
     lifting: l as LiftingEquipment[],
+    sites: st as Site[],
     notes: n as EntityNote[],
     subcontractors: s as Array<{ id: string; name: string }>,
     failed,

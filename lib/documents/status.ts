@@ -8,11 +8,16 @@ import {
   HeavyEquipment,
   LiftingEquipment,
   ProfessionalLicense,
+  Site,
   Vehicle,
   WorkerWithDocuments,
   REQUIRED_DOCUMENT_TYPES_FOR_FOREIGN,
   REQUIRED_DOCUMENT_TYPES_FOR_ISRAELI,
 } from '@/types';
+import { getForeignTrainingState } from '@/lib/compliance/foreign-training';
+import { FOREMAN_REGISTRY_TYPE, foremanRegistry } from '@/lib/compliance/foreman';
+import { inspectionOverrunStatus, inspectionRequired } from '@/lib/compliance/inspection-classes';
+import { siteCheckStates } from '@/lib/compliance/site-checks';
 
 /**
  * חוק עסקי: אשרת עבודה לעובד זר — תמיד חובה, לא ניתן לשחרר.
@@ -211,12 +216,27 @@ export function getWorkerStatus(worker: WorkerWithDocuments): DocumentStatus {
 
     // רישיון נהיגה + רישיונות מקצועיים של מנהל — נדרשים אם קיימים
     for (const lic of (worker.manager_licenses ?? [])) {
+      if (lic.license_type === FOREMAN_REGISTRY_TYPE) continue; // נבדק בנפרד, עם תוקף חובה
       const licStatus = getDocumentStatus(lic.file_url, lic.expiry_date, true, !!lic.expiry_date);
       if (STATUS_SEVERITY[licStatus] > STATUS_SEVERITY[worstStatus]) worstStatus = licStatus;
     }
+
+    // רישום במרשם מנהלי עבודה (5 שנים) — חובה תמיד
+    const regStatus = getForemanRegistryStatus(worker);
+    if (STATUS_SEVERITY[regStatus] > STATUS_SEVERITY[worstStatus]) worstStatus = regStatus;
   }
 
+  // הדרכה נוספת לעובד זר (תקנה 3א) — לא נדרש לישראלי / בחברה פטורה
+  const ftStatus = getForeignTrainingState(worker).status;
+  if (STATUS_SEVERITY[ftStatus] > STATUS_SEVERITY[worstStatus]) worstStatus = ftStatus;
+
   return worstStatus;
+}
+
+/** רישום במרשם מנהלי עבודה: קובץ + תוקף חובה (lib/compliance/foreman.ts). */
+export function getForemanRegistryStatus(worker: Pick<WorkerWithDocuments, 'manager_licenses'>): DocumentStatus {
+  const reg = foremanRegistry(worker.manager_licenses);
+  return getDocumentStatus(reg?.file_url ?? null, reg?.expiry_date ?? null, true, true);
 }
 
 export function getProfessionalLicenseStatus(license: ProfessionalLicense): DocumentStatus {
@@ -237,12 +257,38 @@ export function getHeavyEquipmentStatus(eq: HeavyEquipment): DocumentStatus {
   const mandatoryStatus = getDocumentStatus(mandatory?.file_url ?? null, mandatory?.expiry_date ?? null, true, true);
   if (STATUS_SEVERITY[mandatoryStatus] > STATUS_SEVERITY[worst]) worst = mandatoryStatus;
 
+  // בדיקה תקופתית — חובה רק כשנבחר סוג שמחייב בודק מוסמך (lib/compliance/inspection-classes.ts)
+  if (inspectionRequired(eq.inspection_class)) {
+    const inspStatus = getEquipmentInspectionStatus(eq);
+    if (STATUS_SEVERITY[inspStatus] > STATUS_SEVERITY[worst]) worst = inspStatus;
+  }
+
   return worst;
+}
+
+/**
+ * בדיקה תקופתית של כלי: קובץ + תוקף; תוקף שרחוק מהמותר לסוג (6/14/26 חודשים) נחשב "חסר".
+ */
+export function getEquipmentInspectionStatus(
+  eq: Pick<LiftingEquipment, 'inspection_file_url' | 'inspection_expiry' | 'inspection_class'>,
+): DocumentStatus {
+  const base = getDocumentStatus(eq.inspection_file_url, eq.inspection_expiry, true, true);
+  if (base === 'missing' || base === 'expired') return base;
+  return inspectionOverrunStatus(eq.inspection_class, eq.inspection_expiry) ?? base;
 }
 
 /** סטטוס ציוד הרמה */
 export function getLiftingEquipmentStatus(eq: LiftingEquipment): DocumentStatus {
-  return getDocumentStatus(eq.inspection_file_url, eq.inspection_expiry, true, true);
+  return getEquipmentInspectionStatus(eq);
+}
+
+/** סטטוס אתר — החמור מבין חובות האתר (lib/compliance/site-checks.ts). */
+export function getSiteStatus(site: Pick<Site, 'site_checks'>): DocumentStatus {
+  let worst: DocumentStatus = 'valid';
+  for (const { status } of siteCheckStates(site, getDocumentStatus)) {
+    if (STATUS_SEVERITY[status] > STATUS_SEVERITY[worst]) worst = status;
+  }
+  return worst;
 }
 
 export const STATUS_COLORS: Record<DocumentStatus, string> = {

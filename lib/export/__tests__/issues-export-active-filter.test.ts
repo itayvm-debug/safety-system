@@ -69,7 +69,7 @@ describe('filterActiveForIssues — כל סוגי הישויות', () => {
 
   it('ליקויים בדוח נוצרים רק לישויות פעילות', () => {
     const f = filterActiveForIssues(data);
-    const issues = buildAllIssues(f.workers, f.vehicles, f.heavy, f.lifting);
+    const issues = buildAllIssues(f.workers, f.vehicles, f.heavy, f.lifting, []);
     const entityIds = new Set(issues.map((i) => i.entityId));
     expect([...entityIds].sort()).toEqual(['h-a', 'l-a', 'v-a', 'w-a']);
   });
@@ -77,7 +77,7 @@ describe('filterActiveForIssues — כל סוגי הישויות', () => {
   it('ללא סינון (התנהגות קודמת) — ישויות לא פעילות/בארכיון היו מופיעות', () => {
     const issues = buildAllIssues(
       data.workers.filter((w) => w.is_active), // הסינון הישן: עובדים בלבד
-      data.vehicles, data.heavy, data.lifting
+      data.vehicles, data.heavy, data.lifting, [],
     );
     const entityIds = new Set(issues.map((i) => i.entityId));
     expect(entityIds.has('v-i')).toBe(true);
