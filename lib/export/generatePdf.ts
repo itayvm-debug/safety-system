@@ -16,6 +16,7 @@ import {
   buildHeavyEquipmentIssues,
   type Issue,
 } from '@/lib/documents/issues';
+import { formatDateIL } from '@/lib/utils/date';
 
 // ─── Tenant branding ───────────────────────────────────────────
 export interface PdfBranding {
@@ -78,7 +79,7 @@ function buildHtmlShell(
   branding: PdfBranding,
   pageLabel?: string,
 ): string {
-  const today = new Date().toLocaleDateString('he-IL', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const today = formatDateIL(new Date());
   const headerCells = headers.map((h) => `<th>${h}</th>`).join('');
   const initials    = branding.companyName.charAt(0);
   const logoHtml    = branding.logoUrl

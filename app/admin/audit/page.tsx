@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { formatDateTimeIL } from '@/lib/utils/date';
 
 interface AuditLog {
   id: string;
@@ -133,7 +134,7 @@ export default function AuditPage() {
                 {data.logs.map((log) => (
                   <tr key={log.id} className="hover:bg-gray-50">
                     <td className="py-2.5 px-4 text-gray-500 whitespace-nowrap" dir="ltr">
-                      {new Date(log.created_at).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' })}
+                      {formatDateTimeIL(log.created_at)}
                     </td>
                     <td className="py-2.5 px-4 text-gray-700">{log.user_email ?? '–'}</td>
                     <td className="py-2.5 px-4">

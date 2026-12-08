@@ -21,6 +21,7 @@ import {
 } from '@/lib/export/generatePdf';
 import { useSessionCompanies } from '@/lib/session/SessionCompaniesProvider';
 import { toUserMessage } from '@/lib/http/user-messages';
+import { formatDateIL } from '@/lib/utils/date';
 
 // ─── Types ────────────────────────────────────────────────────
 type ReportType = 'workers' | 'managers' | 'vehicles' | 'equipment' | 'issues';
@@ -96,7 +97,7 @@ export default function ExportWizard({ onClose }: Props) {
     setStep((s) => s - 1);
   }
 
-  const today = () => new Date().toLocaleDateString('he-IL').replace(/\//g, '-');
+  const today = () => formatDateIL(new Date());
 
   // ─── Generate ──────────────────────────────────────────────
   async function handleGenerate() {

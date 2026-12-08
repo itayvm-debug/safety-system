@@ -1,11 +1,10 @@
 import type { Issue } from '@/lib/documents/issues';
+import { formatDateIL } from '@/lib/utils/date';
 
 // ── Subject builder (exported so callers and tests can verify the format) ────
 
 export function buildWeeklyReportSubject(companyName: string): string {
-  const dateStr = new Date().toLocaleDateString('he-IL', {
-    day: '2-digit', month: '2-digit', year: 'numeric',
-  });
+  const dateStr = formatDateIL(new Date());
   return `SafeDoc — דוח סטטוס שבועי — ${companyName} — ${dateStr}`;
 }
 

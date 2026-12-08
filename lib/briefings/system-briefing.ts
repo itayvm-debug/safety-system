@@ -9,6 +9,8 @@ import type { BriefingLanguage, SafetyBriefing, WorkerWithDocuments } from '@/ty
 import { fitInBox } from '@/lib/documents/signature-fit';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
 import { toUserMessage } from '@/lib/http/user-messages';
+import { formatDateIL } from '@/lib/utils/date';
+import { briefingExpiryDate } from './expiry';
 
 type BriefingWorker = Pick<WorkerWithDocuments, 'id' | 'full_name' | 'id_number'>
   & Partial<Pick<WorkerWithDocuments, 'national_id' | 'passport_number'>>;
@@ -16,6 +18,14 @@ type BriefingWorker = Pick<WorkerWithDocuments, 'id' | 'full_name' | 'id_number'
 /** ID / passport printed in the footer; never the text "null" (seen 2026-11-20 on a worker without one). */
 export function footerIdText(worker: BriefingWorker): string {
   return (worker.id_number || worker.national_id || worker.passport_number || '').trim() || '—';
+}
+
+/**
+ * Dates printed in the footer: dd.mm.yyyy with leading zeros (08.12.2026, owner request 2026-12-08).
+ * Validity = the same calendar rule as the stored expires_at (Feb 29 → Feb 28).
+ */
+export function briefingFooterDates(briefedAt: string): { date: string; expiry: string } {
+  return { date: formatDateIL(briefedAt), expiry: formatDateIL(briefingExpiryDate(briefedAt)) };
 }
 
 /** Template for the language as configured for the active company (/api/briefing-template). */
@@ -62,20 +72,18 @@ export async function renderFooterCanvas({
   const AX = isRTL ? W - 12 : 12;
 
   // פרטי עובד (שדות דינמיים בלבד)
-  const exp = new Date(briefedAt);
-  exp.setFullYear(exp.getFullYear() + 1);
-  const fmt = (s: string) => new Date(s).toLocaleDateString('he-IL');
+  const dates = briefingFooterDates(briefedAt);
 
   ctx.font = '13px Arial';
   ctx.fillStyle = '#374151';
 
   if (isRTL) {
     ctx.fillText(`שם: ${worker.full_name}    ת.ז.: ${footerIdText(worker)}`, AX, 26);
-    ctx.fillText(`תאריך: ${fmt(briefedAt)}    תוקף: ${exp.toLocaleDateString('he-IL')}`, AX, 48);
+    ctx.fillText(`תאריך: ${dates.date}    תוקף: ${dates.expiry}`, AX, 48);
     ctx.fillText(`מדריך: ${conductedBy}`, AX, 70);
   } else {
     ctx.fillText(`Name: ${worker.full_name}    ID: ${footerIdText(worker)}`, AX, 26);
-    ctx.fillText(`Date: ${fmt(briefedAt)}    Valid until: ${exp.toLocaleDateString('he-IL')}`, AX, 48);
+    ctx.fillText(`Date: ${dates.date}    Valid until: ${dates.expiry}`, AX, 48);
     ctx.fillText(`Instructor: ${conductedBy}`, AX, 70);
   }
 

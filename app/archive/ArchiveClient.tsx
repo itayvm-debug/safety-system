@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
 import { toUserMessage } from '@/lib/http/user-messages';
+import { formatDateIL } from '@/lib/utils/date';
 
 type ArchivedItem = {
   id: string;
@@ -17,7 +18,7 @@ type ArchivedItem = {
 
 function formatDate(iso: string | null) {
   if (!iso) return '';
-  return new Date(iso).toLocaleDateString('he-IL');
+  return formatDateIL(iso);
 }
 
 function ArchiveRow({ item, onRestored, onDeleted }: {

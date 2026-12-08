@@ -13,6 +13,7 @@ import {
   getHeightCombinedStatus,
   STATUS_LABELS,
 } from '@/lib/documents/status';
+import { formatDateIL } from '@/lib/utils/date';
 
 // ─── Helper: בניית גיליון עם שורת כותרת ─────────────────────
 function makeSheet(
@@ -21,7 +22,7 @@ function makeSheet(
   rows: (string | number | null | undefined)[][],
   colWidths: number[]
 ): XLSX.WorkSheet {
-  const date = new Date().toLocaleDateString('he-IL');
+  const date = formatDateIL(new Date());
   const data: unknown[][] = [
     [title, '', `תאריך הפקה: ${date}`, '', `סה"כ רשומות: ${rows.length}`],
     [],
@@ -34,7 +35,7 @@ function makeSheet(
 }
 
 function todayStr(): string {
-  return new Date().toLocaleDateString('he-IL').replace(/\//g, '-');
+  return formatDateIL(new Date());
 }
 
 // ─── עובדים ───────────────────────────────────────────────────

@@ -1,5 +1,6 @@
 import type { PdfBranding } from '@/lib/export/generatePdf';
 import { weekLabel } from './week';
+import { formatDateIL } from '@/lib/utils/date';
 
 export type ReviewScope = 'company' | 'manager' | 'individual';
 
@@ -98,7 +99,7 @@ export function generateReviewReportHtml(
   ${branding.logoUrl ? `<img class="logo" src="${branding.logoUrl}" alt="" />` : ''}
   <div>
     <h1>${title}</h1>
-    <p class="subtitle">${branding.companyName} | הופק: ${new Date().toLocaleDateString('he-IL')}</p>
+    <p class="subtitle">${branding.companyName} | הופק: ${formatDateIL(new Date())}</p>
   </div>
 </div>
 <table>

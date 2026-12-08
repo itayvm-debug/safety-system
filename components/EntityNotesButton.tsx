@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import type { EntityNote, EntityType } from '@/types';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
 import { toUserMessage } from '@/lib/http/user-messages';
+import { formatDateIL } from '@/lib/utils/date';
 
 interface Props {
   entityType: EntityType;
@@ -264,7 +265,7 @@ export default function EntityNotesButton({ entityType, entityId, disabled }: Pr
                       <p className="text-sm text-gray-700 whitespace-pre-wrap">{note.content}</p>
                       <p className="text-xs text-gray-400 mt-2">
                         {note.created_by && `${note.created_by} · `}
-                        {new Date(note.created_at).toLocaleDateString('he-IL')}
+                        {formatDateIL(note.created_at)}
                       </p>
                     </div>
                   )
