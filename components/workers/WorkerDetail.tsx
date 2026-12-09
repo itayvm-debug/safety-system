@@ -38,6 +38,7 @@ import { uploadFile as uploadToStorage, UploadError } from '@/lib/uploads/client
 import { toUserMessage } from '@/lib/http/user-messages';
 import DownloadFileButton from '@/components/DownloadFileButton';
 import ForeignTrainingCard from '@/components/workers/ForeignTrainingCard';
+import { heightPermitMaxExpiry } from '@/lib/compliance/height-permit';
 import type { ForeignWorkerTraining } from '@/types';
 
 interface WorkerDetailProps {
@@ -1217,6 +1218,7 @@ function DocumentCard({
               type="date" aria-label={`תוקף ${documentTypeLabel(docType, !!isForeignWorker)}`}
               value={localExpiry}
               onChange={(e) => setLocalExpiry(e.target.value)}
+              max={docType === 'height_permit' ? heightPermitMaxExpiry() : undefined}
               readOnly={!isOnline}
               className={`flex-1 px-2 py-1 border rounded-lg text-sm focus:outline-none ${
                 hasUnsavedDate
@@ -1240,6 +1242,9 @@ function DocumentCard({
               <span className="text-xs text-green-600 whitespace-nowrap shrink-0">✓ נשמר</span>
             )}
           </div>
+          {docType === 'height_permit' && (
+            <p className="text-xs text-gray-400 mt-1">תוקף אישור עבודה בגובה — עד שנתיים.</p>
+          )}
           {dateError && <p className="text-xs text-red-500 mt-1">{dateError}</p>}
         </div>
       )}

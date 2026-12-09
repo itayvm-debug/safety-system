@@ -109,7 +109,7 @@ describe('POST /api/documents — attach validation', () => {
   });
 
   it('an upsert without file_url leaves the current file in place', async () => {
-    const res = await post({ worker_id: 'w-a', doc_type: 'height_permit', expiry_date: '2030-01-01' });
+    const res = await post({ worker_id: 'w-a', doc_type: 'height_permit', expiry_date: '2027-06-01' }); // within the 2-year height permit cap
 
     expect(res.status).toBe(200);
     expect(harness.rows('documents').find(d => d.id === 'doc-a')?.file_url).toBe(LEGACY_A);

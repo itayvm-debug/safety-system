@@ -5,6 +5,7 @@ import { isWorkVisaLocked } from '@/lib/documents/status';
 import { validateFileFields, cleanupAfterChange, replacedPaths } from '@/lib/storage/file-paths';
 import { readJsonObject } from '@/lib/http/json-body';
 import { serverErrorResponse } from '@/lib/http/api-errors';
+import { heightPermitExpiryError } from '@/lib/compliance/height-permit';
 
 export async function POST(request: NextRequest) {
   const { context, error } = await requireCompanyAdminRole();
@@ -38,16 +39,23 @@ export async function POST(request: NextRequest) {
   if (!worker) return NextResponse.json({ error: 'עובד לא נמצא' }, { status: 404 });
 
   // The upsert below replaces the current (worker, doc_type) row — its file counts as "unchanged"
-  let existingDoc: { file_url: string | null } | null = null;
+  let existingDoc: { file_url: string | null; expiry_date: string | null } | null = null;
   if (doc_type !== 'optional_license') {
     const { data: current } = await supabase
       .from('documents')
-      .select('file_url')
+      .select('file_url, expiry_date')
       .eq('worker_id', worker_id)
       .eq('doc_type', doc_type)
       .eq('company_id', companyId)
       .maybeSingle();
     existingDoc = current ?? null;
+  }
+
+  // אישור עבודה בגובה — תוקף עד שנתיים. נבדק רק כשהתאריך משתנה, כדי ששמירה חוזרת של רשומה קיימת
+  // (החלפת קובץ, "לא נדרש") לא תיחסם בגלל תאריך שנשמר לפני הכלל.
+  if (doc_type === 'height_permit' && expiry_date && expiry_date !== existingDoc?.expiry_date) {
+    const expiryError = heightPermitExpiryError(expiry_date);
+    if (expiryError) return NextResponse.json({ error: expiryError }, { status: 400 });
   }
 
   // P1·1 — the client may only attach a file issued to / owned by this company
