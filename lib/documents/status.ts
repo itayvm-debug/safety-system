@@ -18,6 +18,7 @@ import { getForeignTrainingState } from '@/lib/compliance/foreign-training';
 import { FOREMAN_REGISTRY_TYPE, foremanRegistry } from '@/lib/compliance/foreman';
 import { inspectionOverrunStatus, inspectionRequired } from '@/lib/compliance/inspection-classes';
 import { siteCheckStates } from '@/lib/compliance/site-checks';
+import { briefingRequiresInstructor } from '@/lib/briefings/instructors';
 
 /**
  * חוק עסקי: אשרת עבודה לעובד זר — תמיד חובה, לא ניתן לשחרר.
@@ -123,6 +124,21 @@ export function getBriefingStatus(briefing: SafetyBriefing | null | undefined): 
   return statusFromExpiry(briefing.expires_at);
 }
 
+/**
+ * The worker's current briefing was given on/after 16.10.2026 with no declared instructor
+ * (בעל מקצוע מתאים, reg. 3(א3)). Owner decision 2026-12-09: a yellow warning — the worker is not
+ * blocked; the fix is a repeat briefing by a signed instructor. Not raised once the briefing has
+ * expired (the expired briefing is already the issue). Loaders must select `instructor_id`
+ * (scan test in lib/documents/__tests__/briefing-instructor-warning.test.ts).
+ */
+export function briefingLacksInstructor(briefing: SafetyBriefing | null | undefined): boolean {
+  if (!briefing || !briefing.briefed_at) return false;
+  if (!briefingRequiresInstructor(briefing.briefed_at) || briefing.instructor_id) return false;
+  return getBriefingStatus(briefing) !== 'expired';
+}
+
+export const BRIEFING_NO_INSTRUCTOR_PROBLEM = 'תדריך בטיחות בלי מדריך מוסמך (תקנה 3(א3)) — נדרש תדריך חוזר';
+
 export const STATUS_SEVERITY: Record<DocumentStatus, number> = {
   expired: 3,
   missing: 3,       // חסר = חמור כמו פג תוקף
@@ -183,9 +199,14 @@ export function getWorkerStatus(worker: WorkerWithDocuments): DocumentStatus {
     worstStatus = heightCombinedStatus;
   }
 
-  const briefingStatus = getBriefingStatus(getLatestCompletedSafetyBriefing(worker.safety_briefings));
+  const latestBriefing = getLatestCompletedSafetyBriefing(worker.safety_briefings);
+  const briefingStatus = getBriefingStatus(latestBriefing);
   if (STATUS_SEVERITY[briefingStatus] > STATUS_SEVERITY[worstStatus]) {
     worstStatus = briefingStatus;
+  }
+  // תדריך מאז 16.10.2026 בלי מדריך מוסמך — אזהרה (צהוב), לא חוסם
+  if (briefingLacksInstructor(latestBriefing) && STATUS_SEVERITY.expiring_soon > STATUS_SEVERITY[worstStatus]) {
+    worstStatus = 'expiring_soon';
   }
 
   // מינוי מפעיל מכונת הרמה — נדרש כשהעובד מסומן כמפעיל ואין אף מינוי

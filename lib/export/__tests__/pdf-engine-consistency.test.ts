@@ -100,6 +100,7 @@ function briefing(): SafetyBriefing {
     mode: 'system',
     language: 'hebrew',
     conducted_by: null,
+    instructor_id: 'instructor-1',
     signature_url: null,
     file_url: null,
     briefed_at: format(new Date(), 'yyyy-MM-dd'),

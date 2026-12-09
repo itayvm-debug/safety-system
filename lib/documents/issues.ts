@@ -15,6 +15,8 @@ import {
   getWorkerRequiredDocStatus,
   getBriefingStatus,
   getLatestCompletedSafetyBriefing,
+  briefingLacksInstructor,
+  BRIEFING_NO_INSTRUCTOR_PROBLEM,
   getHeightCombinedStatus,
   getActiveManagerVehicles,
   getForemanRegistryStatus,
@@ -88,8 +90,12 @@ export function buildWorkerIssues(worker: WorkerWithDocuments): Issue[] {
   if (hs) issues.push({ ...base, id: `worker-${worker.id}-height`, status: hs, problem: 'אישור עבודה בגובה' });
 
   // תדריך בטיחות
-  const bs = toIssue(getBriefingStatus(getLatestCompletedSafetyBriefing(worker.safety_briefings)));
+  const latestBriefing = getLatestCompletedSafetyBriefing(worker.safety_briefings);
+  const bs = toIssue(getBriefingStatus(latestBriefing));
   if (bs) issues.push({ ...base, id: `worker-${worker.id}-briefing`, status: bs, problem: 'תדריך בטיחות' });
+  if (briefingLacksInstructor(latestBriefing)) {
+    issues.push({ ...base, id: `worker-${worker.id}-briefing-instructor`, status: 'expiring_soon', problem: BRIEFING_NO_INSTRUCTOR_PROBLEM });
+  }
 
   // מינוי מפעיל מכונת הרמה
   if (worker.is_crane_operator && (worker.lifting_machine_appointments ?? []).length === 0) {

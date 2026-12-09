@@ -52,7 +52,7 @@ function worker(extra: Partial<WorkerWithDocuments>): WorkerWithDocuments {
       { id: 'd1', doc_type: 'id_document', file_url: 'id.pdf', expiry_date: null, is_required: true },
       { id: 'd2', doc_type: 'height_permit', file_url: 'h.pdf', expiry_date: d(200), is_required: true },
     ],
-    safety_briefings: [{ id: 'b1', briefed_at: d(0), expires_at: d(300), created_at: '2026-01-01T00:00:00Z' }],
+    safety_briefings: [{ id: 'b1', instructor_id: 'instructor-1', briefed_at: d(0), expires_at: d(300), created_at: '2026-01-01T00:00:00Z' }],
     height_restrictions: [], lifting_machine_appointments: [],
     professional_licenses: [], vehicles: [],
     ...extra,

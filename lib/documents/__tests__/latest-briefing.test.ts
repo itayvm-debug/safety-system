@@ -14,7 +14,7 @@ const daysAgo = (n: number) => subDays(new Date(), n);
 function briefing(id: string, briefedAt: Date, createdAt: string, overrides: Partial<SafetyBriefing> = {}): SafetyBriefing {
   return {
     id, worker_id: 'w1', mode: 'system', language: 'hebrew',
-    conducted_by: null, signature_url: null, file_url: `briefings/${id}.pdf`,
+    conducted_by: null, instructor_id: 'instructor-1', signature_url: null, file_url: `briefings/${id}.pdf`,
     briefed_at: ymd(briefedAt),
     expires_at: ymd(addYears(briefedAt, 1)),
     created_at: createdAt,

@@ -21,7 +21,7 @@ function doc(doc_type: DocumentType, over: Partial<Document> = {}): Document {
 
 const briefing: SafetyBriefing = {
   id: 'b', worker_id: 'w', mode: 'system', language: 'hebrew', conducted_by: null,
-  signature_url: null, file_url: 'briefings/b.pdf', briefed_at: inDays(-10), expires_at: inDays(355), created_at: '',
+  instructor_id: 'instructor-1', signature_url: null, file_url: 'briefings/b.pdf', briefed_at: inDays(-10), expires_at: inDays(355), created_at: '',
 };
 
 function worker(over: Partial<WorkerWithDocuments> = {}): WorkerWithDocuments {
