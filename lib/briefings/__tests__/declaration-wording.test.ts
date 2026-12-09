@@ -1,0 +1,67 @@
+/**
+ * The instructor declaration must be in the wording of the First Schedule (התוספת הראשונה, reg. 3(א3)),
+ * word for word: an Eilat safety order (02.12.2026, defect 1.11.1) cited a declaration "not in the wording
+ * of the First Schedule". The first version (2026-12-08) paraphrased the statement, shortened the title,
+ * put the topics before the statement and listed "תפקיד" among the personal details. Fake data only.
+ */
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import {
+  declarationSections, paginate, DECLARATION_HEADINGS, DECLARATION_SCHEDULE_LINE, DECLARATION_STATEMENT, DECLARATION_TITLE,
+} from '@/lib/briefings/declaration-pdf';
+
+const company = { name: 'חברה בדיקה', address: 'כתובת', registration: '510000000' };
+const instructor = {
+  full_name: 'מדריך בדיקה', id_number: '000000018', role: 'ממונה בטיחות', experience: 'ניסיון', training: 'הכשרה',
+  other_qualifications: null, phone: '0500000000', email: null, topics: ['electricity'], other_topics: null,
+};
+
+describe('First Schedule wording', () => {
+  it('title and schedule line, word for word', () => {
+    expect(DECLARATION_TITLE).toBe('הצהרת בעל מקצוע מתאים בדבר ניסיונו והכשרתו לערוך הדרכה למניעת סיכונים לעובדים במקום עבודה');
+    expect(DECLARATION_SCHEDULE_LINE).toContain('תוספת ראשונה (ההגדרה "בעל מקצוע מתאים" שבתקנה 3(א3))');
+  });
+
+  it('the declaration sentence, word for word', () => {
+    expect(DECLARATION_STATEMENT).toBe(
+      'אני החתום מטה מצהיר לפי ההגדרה "בעל מקצוע מתאים" שבתקנה 3(א3) לתקנות ארגון הפיקוח על העבודה ' +
+      '(מסירת מידע והדרכת עובדים), התשנ"ט-1999, כי יש בידי הניסיון, הכישורים וההכשרה שפורטו לעיל, ' +
+      'המתאימים לעריכת הדרכה בנושאים המפורטים מטה לשם מניעת סיכונים לעובדים במקום העבודה והגנה מפניהם.',
+    );
+  });
+
+  it('field labels and order as in the schedule; role only in the signature block', () => {
+    const s = declarationSections(company, instructor);
+    expect(s.workplace.map(([k]) => k)).toEqual(['שם מקום העבודה', 'כתובת מקום העבודה', 'מספר ח"פ / עוסק מורשה']);
+    expect(s.person.map(([k]) => k)).toEqual([
+      'שם מלא', 'מספר זהות / דרכון', 'ניסיון', 'הכשרה', 'כישורים נוספים', 'מספר טלפון נייד', 'כתובת דואר אלקטרוני',
+    ]);
+    expect(s.signature).toEqual([['שם מלא', 'מדריך בדיקה'], ['תפקיד', 'ממונה בטיחות']]);
+    expect(s.statement).toBe(DECLARATION_STATEMENT);
+    expect(Object.values(DECLARATION_HEADINGS)).toEqual([
+      'פרטי מקום העבודה', 'פרטי בעל המקצוע', 'הצהרת בעל מקצוע מתאים לעריכת הדרכה:',
+      'פירוט הנושאים שלגביהם נערכת ההדרכה', 'על כן באתי על החתום:',
+    ]);
+  });
+
+  it('the PDF draws the statement before the topics ("המפורטים מטה"), and no paraphrase remains', () => {
+    const src = readFileSync(join(__dirname, '..', 'declaration-pdf.ts'), 'utf8');
+    expect(src.indexOf('section(DECLARATION_HEADINGS.statement)')).toBeLessThan(src.indexOf('section(DECLARATION_HEADINGS.topics)'));
+    expect(src).not.toMatch(/וכי הפרטים שמסרתי/);
+    const screen = readFileSync(join(__dirname, '..', '..', '..', 'components', 'instructors', 'InstructorsClient.tsx'), 'utf8');
+    expect(screen.indexOf('DECLARATION_HEADINGS.statement')).toBeLessThan(screen.indexOf('DECLARATION_HEADINGS.topics'));
+  });
+});
+
+describe('paginate (a long declaration continues on another page, cut only between lines)', () => {
+  it('fits on one page', () => {
+    expect(paginate(700, [100, 200], 746)).toEqual([[0, 700]]);
+  });
+  it('cuts at the last line end that fits', () => {
+    expect(paginate(1000, [300, 700, 740, 760, 900], 746)).toEqual([[0, 740], [740, 1000]]);
+  });
+  it('no line end available → hard cut at the limit', () => {
+    expect(paginate(1600, [], 746)).toEqual([[0, 746], [746, 1492], [1492, 1600]]);
+  });
+});

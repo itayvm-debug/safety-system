@@ -6,7 +6,10 @@ import SignaturePad from '@/components/documents/SignaturePad';
 import DownloadFileButton from '@/components/DownloadFileButton';
 import { INSTRUCTOR_TOPICS, instructorTopicLabels } from '@/lib/briefings/instructor-topics';
 import { isInstructorQualified } from '@/lib/briefings/instructors';
-import { declarationSections, signDeclaration, type DeclarationCompany } from '@/lib/briefings/declaration-pdf';
+import {
+  declarationSections, signDeclaration, DECLARATION_HEADINGS, DECLARATION_SCHEDULE_LINE, DECLARATION_TITLE,
+  type DeclarationCompany,
+} from '@/lib/briefings/declaration-pdf';
 import { formatDateIL } from '@/lib/utils/date';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
 import { toUserMessage } from '@/lib/http/user-messages';
@@ -310,21 +313,25 @@ function SignDeclaration({ instructor, company, onCancel, onSigned }: {
   return (
     <div className="space-y-4 rounded-xl border border-orange-200 bg-white p-4">
       <div>
-        <p className="font-semibold text-gray-900">הצהרת בעל מקצוע מתאים</p>
-        <p className="text-xs text-gray-500">התוספת הראשונה (תקנה 3(א3)) לתקנות ארגון הפיקוח על העבודה (מסירת מידע והדרכת עובדים). המדריך קורא וחותם בעצמו.</p>
+        <p className="text-xs text-gray-500">{DECLARATION_SCHEDULE_LINE}. המדריך קורא וחותם בעצמו.</p>
+        <p className="mt-2 text-center font-semibold text-gray-900">{DECLARATION_TITLE}</p>
       </div>
-      <section><p className="mb-1 text-sm font-semibold text-gray-800">א. פרטי מקום העבודה</p>{rows(s.workplace)}</section>
-      <section><p className="mb-1 text-sm font-semibold text-gray-800">ב. פרטי בעל המקצוע המתאים</p>{rows(s.person)}</section>
+      <section><p className="mb-1 text-sm font-semibold text-gray-800">{DECLARATION_HEADINGS.workplace}</p>{rows(s.workplace)}</section>
+      <section><p className="mb-1 text-sm font-semibold text-gray-800">{DECLARATION_HEADINGS.person}</p>{rows(s.person)}</section>
       <section>
-        <p className="mb-1 text-sm font-semibold text-gray-800">ג. הנושאים שלגביהם נערכת ההדרכה</p>
+        <p className="mb-1 text-sm font-semibold text-gray-800">{DECLARATION_HEADINGS.statement}</p>
+        <p className="text-sm text-gray-900">{s.statement}</p>
+      </section>
+      <section>
+        <p className="mb-1 text-sm font-semibold text-gray-800">{DECLARATION_HEADINGS.topics}</p>
         <ul className="list-disc pr-5 text-sm text-gray-900">{s.topics.map((t) => <li key={t}>{t}</li>)}</ul>
       </section>
       <section>
-        <p className="mb-1 text-sm font-semibold text-gray-800">ד. הצהרה</p>
-        <p className="text-sm text-gray-900">{s.statement}</p>
+        <p className="mb-1 text-sm font-semibold text-gray-800">{DECLARATION_HEADINGS.signature}</p>
+        {rows([...s.signature, ['תאריך', formatDateIL(new Date())]])}
       </section>
       <div>
-        <p className="mb-1 text-sm font-medium text-gray-700">חתימת {instructor.full_name}</p>
+        <p className="mb-1 text-sm font-medium text-gray-700">חתימה</p>
         <SignaturePad onCapture={setSignature} />
       </div>
       {error && <p className="text-xs text-red-600">{error}</p>}
