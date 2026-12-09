@@ -16,6 +16,7 @@ import { formatDateIL } from '@/lib/utils/date';
 import { toUserMessage } from '@/lib/http/user-messages';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
 import { ManagerSelect } from './SitesClient';
+import { intervalLabel } from '@/lib/compliance/interval-label';
 
 async function send(url: string, method: string, body?: unknown): Promise<{ ok: true; data: unknown } | { ok: false; userMessage: string }> {
   try {
@@ -166,7 +167,7 @@ function CheckCard({ siteId, state, canManage, history, onAdded, onRemoved }: {
             {!type.required && <span className="text-xs text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">לפי הצורך</span>}
           </div>
           <p className="text-xs text-gray-400 mt-0.5">
-            {type.regulation}{type.months ? ` · אחת ל-${type.months === 1 ? 'חודש' : `${type.months} חודשים`}` : ''}
+            {type.regulation}{type.months ? ` · ${intervalLabel(type.months)}` : ''}
           </p>
         </div>
         <StatusBadge status={status} size="sm" />

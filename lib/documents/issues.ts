@@ -26,6 +26,7 @@ import { FOREMAN_REGISTRY_TYPE } from '@/lib/compliance/foreman';
 import { inspectionClass, inspectionRequired } from '@/lib/compliance/inspection-classes';
 import { siteCheckStates } from '@/lib/compliance/site-checks';
 import { formatDateIL } from '@/lib/utils/date';
+import { intervalLabel } from '@/lib/compliance/interval-label';
 
 export type IssueStatus = 'expired' | 'expiring_soon' | 'missing';
 
@@ -186,7 +187,7 @@ export function buildHeavyEquipmentIssues(eq: HeavyEquipment): Issue[] {
 
 function inspectionProblem(code: string | null | undefined): string {
   const cls = inspectionClass(code);
-  return cls?.months ? `בדיקה תקופתית — בודק מוסמך (אחת ל-${cls.months} חודשים)` : 'בדיקה תקופתית';
+  return cls?.months ? `בדיקה תקופתית — בודק מוסמך (${intervalLabel(cls.months)})` : 'בדיקה תקופתית';
 }
 
 export function buildLiftingEquipmentIssues(eq: LiftingEquipment): Issue[] {

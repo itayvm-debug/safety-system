@@ -11,6 +11,7 @@
  */
 import { addMonths, parseISO, startOfDay } from 'date-fns';
 import type { DocumentStatus } from '@/types';
+import { intervalLabel } from './interval-label';
 
 export interface InspectionClass {
   code: string;
@@ -63,7 +64,7 @@ export function inspectionExpiryError(
   const parsed = startOfDay(parseISO(expiry));
   if (Number.isNaN(parsed.getTime())) return null;
   if (parsed > max) {
-    return `תוקף הבדיקה רחוק מהמותר: ${cls.label} נבדק בידי בודק מוסמך לפחות אחת ל-${cls.months} חודשים.`;
+    return `תוקף הבדיקה רחוק מהמותר: ${cls.label} נבדק בידי בודק מוסמך לפחות ${intervalLabel(cls.months)}.`;
   }
   return null;
 }

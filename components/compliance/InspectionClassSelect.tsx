@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { INSPECTION_CLASSES, inspectionClass } from '@/lib/compliance/inspection-classes';
 import { toUserMessage } from '@/lib/http/user-messages';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
+import { intervalLabel } from '@/lib/compliance/interval-label';
 
 export default function InspectionClassSelect<T>({
   apiPath, equipmentId, value, allowNone, onSaved,
@@ -54,7 +55,7 @@ export default function InspectionClassSelect<T>({
         <option value="">לא נבחר</option>
         {options.map((c) => (
           <option key={c.code} value={c.code}>
-            {c.label}{c.months ? ` — אחת ל-${c.months} חודשים` : ''}
+            {c.label}{c.months ? ` — ${intervalLabel(c.months)}` : ''}
           </option>
         ))}
       </select>

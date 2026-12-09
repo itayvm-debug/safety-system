@@ -292,3 +292,24 @@ describe('every server loader of full workers annotates the company exemption', 
     expect(offenders).toEqual([]);
   });
 });
+
+// ── Wording: "אחת לחודש", not "אחת ל-חודש" (live check 2026-12-09) ─────────────
+import { intervalLabel } from '@/lib/compliance/interval-label';
+
+describe('interval wording', () => {
+  it('one month reads "אחת לחודש"', () => {
+    expect(intervalLabel(1)).toBe('אחת לחודש');
+    expect(intervalLabel(3)).toBe('אחת ל-3 חודשים');
+  });
+  it('no screen or message builds "אחת ל-${…}" by hand', () => {
+    const ROOT = join(__dirname, '..', '..', '..');
+    const walk = (dir: string): string[] => readdirSync(dir).flatMap((n) => {
+      const p = join(dir, n);
+      if (statSync(p).isDirectory()) return n === '__tests__' || n === 'node_modules' ? [] : walk(p);
+      return /\.(ts|tsx)$/.test(n) ? [p] : [];
+    });
+    const offenders = ['app', 'lib', 'components'].flatMap((d) => walk(join(ROOT, d)))
+      .filter((f) => !f.endsWith('interval-label.ts') && /אחת ל-\$\{/.test(readFileSync(f, 'utf8')));
+    expect(offenders).toEqual([]);
+  });
+});
