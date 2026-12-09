@@ -8,7 +8,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  declarationSections, paginate, DECLARATION_HEADINGS, DECLARATION_SCHEDULE_LINE, DECLARATION_STATEMENT, DECLARATION_TITLE,
+  declarationSections, paginate, DECLARATION_PAGE, DECLARATION_HEADINGS, DECLARATION_SCHEDULE_LINE, DECLARATION_STATEMENT, DECLARATION_TITLE,
 } from '@/lib/briefings/declaration-pdf';
 
 const company = { name: 'חברה בדיקה', address: 'כתובת', registration: '510000000' };
@@ -60,6 +60,15 @@ describe('paginate (a long declaration continues on another page, cut only betwe
   });
   it('cuts at the last line end that fits', () => {
     expect(paginate(1000, [300, 700, 740, 760, 900], 746)).toEqual([[0, 740], [740, 1000]]);
+  });
+  it('later pages may have a different height', () => {
+    expect(paginate(1600, [], 800, 700)).toEqual([[0, 800], [800, 1500], [1500, 1600]]);
+  });
+  it('page 1 is not shortened by the top margin twice: a 9-topic declaration (content to ≈770pt) is one page', () => {
+    // Live 2026-12-09: a real 9-topic declaration ended ≈766pt and was split, signature alone on page 2.
+    expect(DECLARATION_PAGE.first).toBeGreaterThanOrEqual(800);
+    expect(DECLARATION_PAGE.first).toBeLessThan(842);
+    expect(paginate(770, [300, 600, 640], DECLARATION_PAGE.first, DECLARATION_PAGE.next)).toEqual([[0, 770]]);
   });
   it('no line end available → hard cut at the limit', () => {
     expect(paginate(1600, [], 746)).toEqual([[0, 746], [746, 1492], [1492, 1600]]);

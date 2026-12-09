@@ -75,6 +75,15 @@ export function declarationSections(company: DeclarationCompany, i: DeclarationI
 /** Gap kept above a heading's baseline when cutting the page before it (heading glyphs ≈ 10pt tall). */
 export const SIGNATURE_BREAK_ABOVE = 14;
 const W = 595, H = 842, SCALE = 2, MARGIN = 40;
+/** Room left free at the foot of each page (page number at H - 16). */
+const FOOTER = 32;
+/**
+ * Usable strip height per page. Page 1 is copied from strip 0, whose top margin (content starts at
+ * y = 56) is already inside the strip — so it gets H - FOOTER. Later pages are drawn MARGIN lower.
+ * Before 2026-12-09 page 1 got H - 56 - MARGIN, losing 56pt: a 9-topic declaration spilled its
+ * signature block onto a second page.
+ */
+export const DECLARATION_PAGE = { first: H - FOOTER, next: H - MARGIN - FOOTER } as const;
 
 function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
   const lines: string[] = [];
@@ -99,11 +108,13 @@ async function loadImage(src: string): Promise<HTMLImageElement> {
  * Page breaks for content drawn on one tall strip: each page holds up to `usable` points, cut only at
  * a recorded line end (`breaks`). Returns [start, end) pairs in strip coordinates.
  */
-export function paginate(contentEnd: number, breaks: number[], usable: number): Array<[number, number]> {
+export function paginate(
+  contentEnd: number, breaks: number[], firstUsable: number, nextUsable: number = firstUsable,
+): Array<[number, number]> {
   const pages: Array<[number, number]> = [];
   let start = 0;
   while (start < contentEnd) {
-    const limit = start + usable;
+    const limit = start + (pages.length === 0 ? firstUsable : nextUsable);
     if (contentEnd <= limit) { pages.push([start, contentEnd]); break; }
     const cut = breaks.filter((b) => b > start && b <= limit).pop() ?? limit;
     pages.push([start, cut]);
@@ -185,7 +196,7 @@ export async function renderDeclarationPages(
 
   // The signature block (from "על כן באתי על החתום") stays together: no break inside it.
   const sigStart = breaks[breaks.length - 1];
-  const pages = paginate(contentEnd, breaks.filter((b) => b <= sigStart), H - 56 - MARGIN);
+  const pages = paginate(contentEnd, breaks.filter((b) => b <= sigStart), DECLARATION_PAGE.first, DECLARATION_PAGE.next);
   return pages.map(([from, to], k) => {
     const page = document.createElement('canvas');
     page.width = W * SCALE; page.height = H * SCALE;
