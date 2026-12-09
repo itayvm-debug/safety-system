@@ -72,6 +72,8 @@ export function declarationSections(company: DeclarationCompany, i: DeclarationI
 }
 
 // A4 in PDF points; drawn at 2× for print quality.
+/** Gap kept above a heading's baseline when cutting the page before it (heading glyphs ≈ 10pt tall). */
+export const SIGNATURE_BREAK_ABOVE = 14;
 const W = 595, H = 842, SCALE = 2, MARGIN = 40;
 
 function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
@@ -162,7 +164,9 @@ export async function renderDeclarationPages(
   ctx.font = '10.5px Arial';
   for (const t of s.topics) { for (const l of wrap(ctx, `• ${t}`, maxW)) { ctx.fillText(l, R, y); y += 14; breaks.push(y - 10); } }
   y += 12;
-  breaks.push(y - 6);
+  // Break above the signature heading's glyphs (they rise ~10pt over the baseline at y): a cut at
+  // y - 6 left the top half of "על כן באתי על החתום" at the foot of page 1 (live check 2026-12-09).
+  breaks.push(y - SIGNATURE_BREAK_ABOVE);
 
   section(DECLARATION_HEADINGS.signature);
   ctx.font = '10.5px Arial'; ctx.fillStyle = '#374151';

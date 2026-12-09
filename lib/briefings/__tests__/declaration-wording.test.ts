@@ -65,3 +65,13 @@ describe('paginate (a long declaration continues on another page, cut only betwe
     expect(paginate(1600, [], 746)).toEqual([[0, 746], [746, 1492], [1492, 1600]]);
   });
 });
+
+describe('page break before the signature block', () => {
+  it('is cut above the heading glyphs, not through them (live check 2026-12-09)', async () => {
+    const { SIGNATURE_BREAK_ABOVE } = await import('@/lib/briefings/declaration-pdf');
+    // bold 12px heading: glyph tops reach ~10pt above the baseline
+    expect(SIGNATURE_BREAK_ABOVE).toBeGreaterThanOrEqual(12);
+    const src = readFileSync(join(__dirname, '..', 'declaration-pdf.ts'), 'utf8');
+    expect(src).toContain('breaks.push(y - SIGNATURE_BREAK_ABOVE)');
+  });
+});
