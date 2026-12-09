@@ -123,6 +123,30 @@ export function paginate(
   return pages;
 }
 
+/** Topics go into two columns (right column first, RTL) from this many on (owner, 2026-12-09: one page). */
+export const TOPIC_COLUMNS_FROM = 5;
+
+/** Split topics into [right column, left column]; the right one gets the extra item. */
+export function topicColumns<T>(topics: T[]): [T[], T[]] {
+  if (topics.length < TOPIC_COLUMNS_FROM) return [topics, []];
+  const half = Math.ceil(topics.length / 2);
+  return [topics.slice(0, half), topics.slice(half)];
+}
+
+/** Smallest scale used to keep a declaration on one page (below it, it continues on page 2). */
+export const MIN_FIT_SCALE = 0.8;
+
+/**
+ * One page when the content fits, or fits after scaling the whole page down by at most
+ * MIN_FIT_SCALE (text stays ≥ ~8.4pt); otherwise several pages. `scale` ≤ 1.
+ */
+export function declarationFit(contentEnd: number, firstUsable: number = DECLARATION_PAGE.first):
+  { onePage: true; scale: number } | { onePage: false } {
+  if (contentEnd <= firstUsable) return { onePage: true, scale: 1 };
+  const scale = firstUsable / contentEnd;
+  return scale >= MIN_FIT_SCALE ? { onePage: true, scale } : { onePage: false };
+}
+
 /** The declaration as A4 page canvases (usually one; a long topic list continues on a second page). */
 export async function renderDeclarationPages(
   company: DeclarationCompany, instructor: DeclarationInstructor, signatureDataUrl: string, signedAt: Date,
@@ -173,7 +197,19 @@ export async function renderDeclarationPages(
   y += 8;
   section(DECLARATION_HEADINGS.topics);
   ctx.font = '10.5px Arial';
-  for (const t of s.topics) { for (const l of wrap(ctx, `• ${t}`, maxW)) { ctx.fillText(l, R, y); y += 14; breaks.push(y - 10); } }
+  {
+    const [right, left] = topicColumns(s.topics);
+    const colW = left.length ? (maxW - 20) / 2 : maxW;
+    const colLines = (items: string[]) => items.map((t) => wrap(ctx, `• ${t}`, colW));
+    const rl = colLines(right), ll = colLines(left);
+    for (let k = 0; k < rl.length; k++) {
+      const a = rl[k], b = ll[k] ?? [];
+      a.forEach((l, j) => ctx.fillText(l, R, y + j * 14));
+      b.forEach((l, j) => ctx.fillText(l, R - colW - 20, y + j * 14));
+      y += Math.max(a.length, b.length) * 14;
+      breaks.push(y - 10);
+    }
+  }
   y += 12;
   // Break above the signature heading's glyphs (they rise ~10pt over the baseline at y): a cut at
   // y - 6 left the top half of "על כן באתי על החתום" at the foot of page 1 (live check 2026-12-09).
@@ -187,12 +223,24 @@ export async function renderDeclarationPages(
 
   const sig = await loadImage(signatureDataUrl);
   const box = { x: MARGIN + 20, y, w: 200, h: 80 };
-  const fit = fitInBox(sig.naturalWidth, sig.naturalHeight, box);
-  ctx.drawImage(sig, fit.x, fit.y, fit.w, fit.h);
+  const sigFit = fitInBox(sig.naturalWidth, sig.naturalHeight, box);
+  ctx.drawImage(sig, sigFit.x, sigFit.y, sigFit.w, sigFit.h);
   ctx.strokeStyle = '#94a3b8'; ctx.beginPath(); ctx.moveTo(box.x, box.y + box.h + 4); ctx.lineTo(box.x + box.w, box.y + box.h + 4); ctx.stroke();
   ctx.textAlign = 'center'; ctx.fillStyle = '#6b7280'; ctx.font = '10px Arial';
   ctx.fillText('חתימה', box.x + box.w / 2, box.y + box.h + 18);
   const contentEnd = box.y + box.h + 30;
+
+  // Fits on one page (possibly scaled down a little, centred): owner request 2026-12-09.
+  const fit = declarationFit(contentEnd);
+  if (fit.onePage) {
+    const page = document.createElement('canvas');
+    page.width = W * SCALE; page.height = H * SCALE;
+    const pc = page.getContext('2d')!;
+    pc.fillStyle = '#ffffff'; pc.fillRect(0, 0, page.width, page.height);
+    const dw = W * SCALE * fit.scale, dh = contentEnd * SCALE * fit.scale;
+    pc.drawImage(canvas, 0, 0, W * SCALE, contentEnd * SCALE, (W * SCALE - dw) / 2, 0, dw, dh);
+    return [page];
+  }
 
   // The signature block (from "על כן באתי על החתום") stays together: no break inside it.
   const sigStart = breaks[breaks.length - 1];

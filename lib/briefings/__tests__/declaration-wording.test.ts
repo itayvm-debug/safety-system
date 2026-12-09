@@ -84,3 +84,31 @@ describe('page break before the signature block', () => {
     expect(src).toContain('breaks.push(y - SIGNATURE_BREAK_ABOVE)');
   });
 });
+
+describe('one page whenever reasonable (owner, 2026-12-09: a 12-topic declaration came out on 2 pages)', () => {
+  it('topics split into two columns from 5 topics, the right column first', async () => {
+    const { topicColumns } = await import('@/lib/briefings/declaration-pdf');
+    expect(topicColumns(['a', 'b', 'c', 'd'])).toEqual([['a', 'b', 'c', 'd'], []]);
+    expect(topicColumns(['a', 'b', 'c', 'd', 'e'])).toEqual([['a', 'b', 'c'], ['d', 'e']]);
+    const twelve = Array.from({ length: 12 }, (_, i) => `t${i}`);
+    expect(topicColumns(twelve).map((c) => c.length)).toEqual([6, 6]);
+  });
+
+  it('a slightly long declaration is scaled onto one page; a very long one continues on page 2', async () => {
+    const { declarationFit, MIN_FIT_SCALE } = await import('@/lib/briefings/declaration-pdf');
+    expect(declarationFit(700)).toEqual({ onePage: true, scale: 1 });
+    expect(declarationFit(DECLARATION_PAGE.first)).toEqual({ onePage: true, scale: 1 });
+    const over = declarationFit(DECLARATION_PAGE.first * 1.1);
+    expect(over.onePage).toBe(true);
+    if (over.onePage) expect(over.scale).toBeCloseTo(1 / 1.1, 5);
+    expect(declarationFit(DECLARATION_PAGE.first / (MIN_FIT_SCALE - 0.01))).toEqual({ onePage: false });
+    expect(MIN_FIT_SCALE).toBeGreaterThanOrEqual(0.75);
+  });
+
+  it('the renderer uses both (two-column topics, fit before paginating)', () => {
+    const src = readFileSync(join(__dirname, '..', 'declaration-pdf.ts'), 'utf8');
+    expect(src).toContain('topicColumns(s.topics)');
+    expect(src.indexOf('declarationFit(contentEnd)')).toBeGreaterThan(0);
+    expect(src.indexOf('declarationFit(contentEnd)')).toBeLessThan(src.indexOf('const pages = paginate('));
+  });
+});
