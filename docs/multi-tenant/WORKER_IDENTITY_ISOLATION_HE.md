@@ -1,5 +1,7 @@
 # בידוד זהות עובד במערכת רב-שוכרת
 
+> **סטטוס: הוחל ב-Production ב-2026-12-03** (מיגרציה `worker_identity_isolation_20261203`, `supabase/proposed/2026-12-03-worker-identity-isolation/`). האינדקסים הגלובליים הוסרו; הייחודיות היא לפי חברה.
+
 ## כלל עסקי
 
 אותו אדם פיזי יכול לעבוד בכמה חברות. המשמעות היא:
@@ -33,7 +35,7 @@ CREATE UNIQUE INDEX workers_passport_number_unique
 
 ### 1. שינוי אינדקס ה-DB — אינדקסים קומפוזיטיים
 
-**קובץ הצעת מיגרציה:** `supabase/migration_worker_identity_isolation.sql`
+**קובץ המיגרציה (הוחל 2026-12-03):** `supabase/migration_worker_identity_isolation.sql`
 
 ```sql
 -- הסרת האינדקסים הגלובליים
@@ -191,13 +193,14 @@ supabase.from('workers').select('*').eq('company_id', companyId);
 
 ---
 
-## סדר פעולות לביצוע
+## ביצוע ב-Production (2026-12-03)
 
-1. הרץ `preview_worker_identity_isolation.sql` — ודא 0 כפילויות פנים-חברה.
-2. קבל אישור מהמשתמש לביצוע המיגרציה.
-3. הרץ `migration_worker_identity_isolation.sql` בעורך SQL של Supabase.
-4. ודא שהאינדקסים החדשים נוצרו (`workers_company_national_id_unique`, `workers_company_passport_number_unique`).
-5. ודא שהאינדקסים הישנים נמחקו.
+1. **בדיקה מקדימה** (`01_preflight.sql`, קריאה בלבד): 132 עובדים, 0 כפילויות בתוך חברה, 0 ערכים ריקים.
+2. **החלה** (`02_apply.sql`): שני האינדקסים לפי חברה נוצרו, שני הגלובליים הוסרו. ל-`safedoc_health_check()` נוספה הבדיקה `worker identity unique per company` — נכשלת (ומתריעה במייל) אם אינדקס לפי חברה חסר או שאינדקס גלובלי חזר.
+3. **אימות** (`supabase/verify_worker_identity_isolation.sql`): `APPLIED`. הסקריפט נכתב מחדש — הגרסה הקודמת בדקה את האינדקסים הגלובליים הישנים וסימנה כפילות בין חברות כ-`BLOCKED`, הפוך מהכלל העסקי.
+4. **התנהגות** (ב-DB החי, בטרנזקציה שבוטלה, עובדים סינתטיים): אותו דרכון ואותה ת"ז ב-Isolation QA 2 וב-Internal QA — הצליח; כפילות דרכון / ת"ז / עדכון דרכון בתוך Internal QA — נחסמו ב-`23505`.
+
+**חזרה לאחור** (`04_rollback.sql`): אפשרית רק כל עוד אין ת"ז/דרכון שרשומים בשתי חברות; אחרת יצירת האינדקס הגלובלי נכשלת והמצב הקיים נשאר. אין להריץ שוב את `02_apply.sql` — ה-health check הורחב אחריו (2026-12-08).
 
 ---
 

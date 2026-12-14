@@ -224,7 +224,7 @@
 
 ## מגבלות שנותרו
 
-1. **F-08 Production status**: לא ידוע אם indexes על workers.national_id / passport_number קיימים ב-Production. יש להריץ `verify_worker_identity_isolation.sql` על Supabase SQL Editor לפני launch.
+1. ~~**F-08 Production status**~~ — **נסגר 2026-12-03:** המיגרציה הוחלה ב-Production וסקריפט האימות נכתב מחדש (הבדיקה שתוארה כאן בחנה את האינדקסים הישנים). ראה `WORKER_IDENTITY_ISOLATION_HE.md`.
 
 2. **site_feedback + audit_logs**: הוחלטו כ-Platform-level. אם הדרישות יפצלו את הנתונים לפי חברה בעתיד — יידרש SQL Migration נוסף.
 

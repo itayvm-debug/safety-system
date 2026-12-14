@@ -19,7 +19,7 @@ WHERE
 ORDER BY
     indexname;
 
--- Expected current output (problematic — global, not company-scoped):
+-- Expected output BEFORE the migration (applied to production 2026-12-03):
 --
 --   workers_national_id_unique    | CREATE UNIQUE INDEX workers_national_id_unique
 --                                   ON workers (national_id) WHERE national_id IS NOT NULL

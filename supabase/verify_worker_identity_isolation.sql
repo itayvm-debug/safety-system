@@ -1,87 +1,49 @@
--- verify_worker_identity_isolation.sql
--- READ-ONLY verification of Phase 2 worker identity isolation migration.
--- Returns one row with migration_state: 'APPLIED' | 'NOT APPLIED' | 'PARTIAL' | 'BLOCKED'
--- Run after the production migration to confirm the indexes and uniqueness constraints are active.
--- Safe to run at any time; makes no changes.
+-- verify_worker_identity_isolation.sql — READ ONLY. Safe to run at any time.
+-- Verifies supabase/migration_worker_identity_isolation.sql
+-- (applied 2026-12-03 as supabase/proposed/2026-12-03-worker-identity-isolation/02_apply.sql).
+-- Until 2026-12-03 this file checked the OLD global indexes and called a cross-company duplicate
+-- "BLOCKED" — the opposite of the business rule. Rewritten so APPLIED means:
+--   per-company unique indexes present and valid, global indexes gone.
+-- A national ID / passport in several companies is allowed (cross_company_* are informational).
+-- intra_company_dups must always be 0 (the per-company indexes enforce it).
 
 WITH
--- ── Check 1: Unique indexes exist on workers table ──────────────────────────
-index_check AS (
+idx AS (
   SELECT
-    COUNT(*) FILTER (
-      WHERE schemaname = 'public'
-        AND tablename  = 'workers'
-        AND indexname  = 'workers_national_id_unique'
-    ) AS has_national_id_idx,
-    COUNT(*) FILTER (
-      WHERE schemaname = 'public'
-        AND tablename  = 'workers'
-        AND indexname  = 'workers_passport_number_unique'
-    ) AS has_passport_idx
-  FROM pg_indexes
+    count(*) FILTER (WHERE c.relname = 'workers_company_national_id_unique'
+                       AND ix.indisunique AND ix.indisvalid AND ix.indnatts = 2) AS company_national_id_idx,
+    count(*) FILTER (WHERE c.relname = 'workers_company_passport_number_unique'
+                       AND ix.indisunique AND ix.indisvalid AND ix.indnatts = 2) AS company_passport_idx,
+    count(*) FILTER (WHERE c.relname IN ('workers_national_id_unique', 'workers_passport_number_unique')) AS global_idx
+  FROM pg_index ix
+  JOIN pg_class c ON c.oid = ix.indexrelid
+  WHERE ix.indrelid = 'public.workers'::regclass
 ),
-
--- ── Check 2: Cross-company duplicates (national_id) ──────────────────────────
--- A value > 0 means the migration is BLOCKED — duplicate data would violate the
--- unique constraint and must be resolved before applying the migration.
-cross_company_national_id AS (
-  SELECT COUNT(*) AS dup_count
-  FROM (
-    SELECT national_id
-    FROM workers
-    WHERE national_id IS NOT NULL AND national_id <> ''
-    GROUP BY national_id
-    HAVING COUNT(DISTINCT company_id) > 1
-  ) t
-),
-
--- ── Check 3: Cross-company duplicates (passport_number) ─────────────────────
-cross_company_passport AS (
-  SELECT COUNT(*) AS dup_count
-  FROM (
-    SELECT passport_number
-    FROM workers
-    WHERE passport_number IS NOT NULL AND passport_number <> ''
-    GROUP BY passport_number
-    HAVING COUNT(DISTINCT company_id) > 1
-  ) t
-),
-
--- ── Derive migration state ───────────────────────────────────────────────────
-combined AS (
+intra AS (
   SELECT
-    i.has_national_id_idx,
-    i.has_passport_idx,
-    n.dup_count AS national_id_cross_company_dups,
-    p.dup_count AS passport_cross_company_dups,
-    (n.dup_count + p.dup_count) AS total_blocking_dups
-  FROM index_check i, cross_company_national_id n, cross_company_passport p
+    (SELECT count(*) FROM (SELECT 1 FROM public.workers WHERE national_id IS NOT NULL
+                           GROUP BY company_id, national_id HAVING count(*) > 1) t)
+  + (SELECT count(*) FROM (SELECT 1 FROM public.workers WHERE passport_number IS NOT NULL
+                           GROUP BY company_id, passport_number HAVING count(*) > 1) t) AS dups
+),
+cross_company AS (
+  SELECT
+    (SELECT count(*) FROM (SELECT 1 FROM public.workers WHERE national_id IS NOT NULL
+                           GROUP BY national_id HAVING count(DISTINCT company_id) > 1) t) AS national_id_values,
+    (SELECT count(*) FROM (SELECT 1 FROM public.workers WHERE passport_number IS NOT NULL
+                           GROUP BY passport_number HAVING count(DISTINCT company_id) > 1) t) AS passport_values
 )
-
 SELECT
   CASE
-    WHEN total_blocking_dups > 0
-      THEN 'BLOCKED'
-    WHEN has_national_id_idx = 1 AND has_passport_idx = 1
-      THEN 'APPLIED'
-    WHEN has_national_id_idx = 0 AND has_passport_idx = 0
-      THEN 'NOT APPLIED'
-    ELSE
-      'PARTIAL'
-  END                         AS migration_state,
-  has_national_id_idx         AS national_id_index_present,
-  has_passport_idx            AS passport_index_present,
-  national_id_cross_company_dups,
-  passport_cross_company_dups,
-  total_blocking_dups,
-  CASE
-    WHEN total_blocking_dups > 0
-      THEN 'Resolve duplicate national_id / passport_number values across companies before applying migration'
-    WHEN has_national_id_idx = 1 AND has_passport_idx = 1
-      THEN 'Worker identity isolation migration is fully applied and active'
-    WHEN has_national_id_idx = 0 AND has_passport_idx = 0
-      THEN 'Migration not yet applied; run preview_worker_identity_isolation.sql to apply'
-    ELSE
-      'Partial state — one index missing; investigate before proceeding'
-  END                         AS notes
-FROM combined;
+    WHEN i.company_national_id_idx = 1 AND i.company_passport_idx = 1 AND i.global_idx = 0 THEN 'APPLIED'
+    WHEN i.company_national_id_idx = 0 AND i.company_passport_idx = 0 AND i.global_idx = 2 THEN 'NOT APPLIED'
+    ELSE 'PARTIAL'
+  END                       AS migration_state,
+  i.company_national_id_idx,
+  i.company_passport_idx,
+  i.global_idx              AS global_indexes_left,
+  d.dups                    AS intra_company_dups,
+  x.national_id_values      AS cross_company_national_id_values,
+  x.passport_values         AS cross_company_passport_values,
+  (SELECT ok FROM public.safedoc_health_check() WHERE check_name = 'worker identity unique per company') AS health_check_ok
+FROM idx i, intra d, cross_company x;

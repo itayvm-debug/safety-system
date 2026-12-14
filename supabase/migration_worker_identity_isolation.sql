@@ -2,9 +2,9 @@
 -- Migration: Worker Identity Isolation — Composite Unique Indexes
 -- מיגרציה: ייחודיות זהות עובד מבוססת-חברה (אינדקסים קומפוזיטיים)
 --
--- PROPOSAL ONLY — DO NOT EXECUTE WITHOUT REVIEW.
--- הצעה בלבד — אין לבצע ללא בדיקה מוקדמת ואישור.
--- אין לבצע SQL על Supabase Production.
+-- APPLIED to production 2026-12-03, as
+-- supabase/proposed/2026-12-03-worker-identity-isolation/02_apply.sql (same DDL + health check row).
+-- הוחל ב-Production ב-2026-12-03. אין צורך להריץ שוב.
 --
 -- Purpose:
 --   Replace global unique indexes on national_id / passport_number with
