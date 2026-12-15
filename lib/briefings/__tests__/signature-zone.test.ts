@@ -3,7 +3,8 @@
  * from the bottom) hid part of the SafeDoc logo of the template's page footer; the height-ban form
  * had the same pattern over its page number. Both blocks now sit above the page footer, without a
  * background, and scripts/check-briefing-signature-zone.py checks that the area is blank on the
- * last page of every template.
+ * last page of every template. The A4 briefing templates (2026-12-15) are checked per box in
+ * briefing-layout.test.ts.
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -13,7 +14,7 @@ import { placeSignatureBlock, HEIGHT_BAN_BLOCK_AREA } from '@/lib/documents/sign
 import zones from '@/lib/briefings/signature-zone-check.json';
 
 const ROOT = join(__dirname, '..', '..', '..');
-const checks = zones as Record<string, { bytes: number; zoneBottomPt: number; nonWhitePixels: number }>;
+const checks = zones as unknown as Record<string, { bytes: number; zoneBottomPt: number; nonWhitePixels: number }>;
 
 function pdfs(dir: string): string[] {
   return readdirSync(dir).flatMap((f) => {
@@ -23,7 +24,6 @@ function pdfs(dir: string): string[] {
 }
 
 const SETS = [
-  { folder: 'briefing-templates', prefix: '', bottom: SIGNATURE_BLOCK_BOTTOM_PT },
   { folder: 'height-ban-templates', prefix: 'height-ban/', bottom: HEIGHT_BAN_BLOCK_AREA.bottom },
 ];
 const cases = SETS.flatMap(({ folder, prefix, bottom }) => {
@@ -32,9 +32,8 @@ const cases = SETS.flatMap(({ folder, prefix, bottom }) => {
 });
 
 describe('signature block never covers template content', () => {
-  it('covers every template (briefing and height ban)', () => {
-    expect(cases.filter((c) => c.key.startsWith('height-ban/')).length).toBeGreaterThan(0);
-    expect(cases.filter((c) => !c.key.startsWith('height-ban/')).length).toBeGreaterThan(0);
+  it('covers every height-ban template', () => {
+    expect(cases.length).toBeGreaterThan(0);
   });
 
   it.each(cases.map((c) => [c.key, c] as const))('%s: checked, unchanged since, and blank', (_key, c) => {

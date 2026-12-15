@@ -217,5 +217,15 @@
   "declaration_title": "Worker's declaration",
   "declaration": "I confirm that I received a safety briefing in a language I understand, that I read and understood the safety rules in this document, and that I had the opportunity to ask questions. I undertake to follow them, to use the protective equipment and to report every hazard and accident.",
   "validity": "This briefing is valid for one year. It is renewed at least once a year and whenever the work or the risks change.",
-  "footer": "Worker Safety Briefing · Page {n} of {N}"
+  "footer": "Worker Safety Briefing · Page {n} of {N}",
+  "page_sign": "I have read and understood this page. Worker's signature:",
+  "details_title": "Briefing details and worker confirmation",
+  "fields": {
+    "name": "Worker name",
+    "id": "ID / Passport no.",
+    "date": "Briefing date",
+    "expiry": "Valid until",
+    "instructor": "Instructor",
+    "signature": "Worker's signature"
+  }
 }

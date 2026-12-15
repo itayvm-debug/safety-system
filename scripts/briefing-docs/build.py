@@ -12,13 +12,17 @@ Devanagari correctly and measures the text for the page flow) and pywin32 + PyMu
     python -I scripts/briefing-docs/build.py [--lang hebrew,english] [--brand safedoc,natan-valdman]
                                              [--pptx-dir <folder>] [--no-pdf]
 
-The last page keeps the signature zone blank (lib/briefings/system-briefing.ts draws the worker's
-details and signature 105pt..212pt above the bottom). Afterwards run:
+A4 pages. Every page ends with a signature strip ("I have read and understood this page") and the
+last page with a "briefing details" table; the boxes stay blank and lib/briefings/system-briefing.ts
+fills them (the worker's signature on every page; name, ID, date, validity, instructor and signature
+in the table). The geometry is shared: lib/briefings/briefing-layout.json. The PDF carries the
+layout marker in its keywords. Afterwards run:
     python -I scripts/render-template-pages.py
     python -I scripts/check-briefing-signature-zone.py
 """
 import argparse
 import importlib.util
+import fitz  # PyMuPDF
 import json
 import os
 import shutil
@@ -59,17 +63,21 @@ VISUALS = {
     'general': (['p_alcohol', 'p_phone', 'w_general'], None),
 }
 
-# ── page geometry (points) ────────────────────────────────────────────────────
-W, H = 540, 960
-M = 20                       # side margin
+# ── page geometry (points, A4) — lib/briefings/briefing-layout.json ──────────
+with open(os.path.join(ROOT, 'lib', 'briefings', 'briefing-layout.json'), encoding='utf-8') as _fh:
+    LAYOUT = json.load(_fh)
+W, H = LAYOUT['page']['width'], LAYOUT['page']['height']
+M = LAYOUT['margin']         # side margin
 CW = W - 2 * M               # content width
 VIS_W = 116                  # visuals column
 SIGN = 54                    # sign size
 GAP = 6
 BODY_PAD = 7
-FOOTER_TOP = 928
-PAGE_BOTTOM = 918            # cards end above this
-SIGNATURE_ZONE_TOP = 736     # last page: nothing below this except the page footer (zone 748..855)
+STRIP = LAYOUT['strip']
+FOOTER_TOP = STRIP['bottom'] + 5
+PAGE_BOTTOM = LAYOUT['contentBottom']           # cards end above this
+DETAILS = LAYOUT['details']
+DECLARATION_BOTTOM = DETAILS['top'] - 10        # last page: the details table sits below
 
 NAVY, AMBER, RED, GREEN, INK, GREY, LIGHT, LINE = (
     '#1f2f4a', '#f2a516', '#c81e1e', '#15803d', '#1f2937', '#6b7280', '#f6f8fb', '#d7dde6')
@@ -104,6 +112,8 @@ class Deck:
     def __init__(self, app, lang, text, brand, icons_dir):
         self.lang, self.t, self.brand, self.icons = lang, text, brand, icons_dir
         self.rtl = lang in RTL
+        with open(os.path.join(HERE, 'content', 'hebrew.json'), encoding='utf-8') as fh:
+            self.he_fields = json.load(fh)['fields']
         self.font = FONTS.get(lang, 'Arial')
         self.pres = app.Presentations.Add(MSO_FALSE)
         self.pres.PageSetup.SlideWidth = W
@@ -218,6 +228,52 @@ class Deck:
         self.rect(slide, M, 12 + t.Height + 3, CW, 1.5, AMBER)
         return 12 + t.Height + 12
 
+    def page_strip(self, slide):
+        """Every page: "I have read and understood this page" + a blank box for the worker's signature."""
+        top, bottom = STRIP['top'], STRIP['bottom']
+        self.rect(slide, M, top, CW, bottom - top, '#ffffff', line=LINE)
+        sig = LAYOUT['pageSignature']['rtl' if self.rtl else 'ltr']
+        box = slide.Shapes.AddShape(RECT, sig['x'] - 2, sig['top'] - 2, sig['w'] + 4, sig['h'] + 4)
+        box.Fill.Visible = MSO_FALSE
+        box.Line.ForeColor.RGB = bgr('#94a3b8')
+        box.Line.Weight = 0.75
+        box.Line.DashStyle = 4  # msoLineDash
+        lw = CW - sig['w'] - 30
+        lab = self.textbox(slide, self.x_start(M + 10, lw), top, lw, [{'text': self.t['page_sign']}], size=9,
+                           color=NAVY, bold=True)
+        lab.Top = top + (bottom - top - lab.Height) / 2
+
+    def details_table(self, slide):
+        """Last page: the briefing details the app fills in (value cells stay blank)."""
+        top = DETAILS['top']
+        bar = self.rect(slide, M, top, CW, DETAILS['titleHeight'], NAVY)
+        title = self.textbox(slide, self.x_start(M + 8, CW - 16), top, CW - 16, [{'text': self.t['details_title']}],
+                             size=11, color='#ffffff', bold=True)
+        title.Top = top + (DETAILS['titleHeight'] - title.Height) / 2
+        lw = DETAILS['labelWidth']
+        val = DETAILS['value']['rtl' if self.rtl else 'ltr']
+        lx = W - M - lw if self.rtl else M
+        hebrew = self.he_fields
+        for f in DETAILS['fields']:
+            self.rect(slide, lx, f['top'], lw, f['h'], LIGHT, line=LINE)
+            self.rect(slide, val['x'], f['top'], val['w'], f['h'], '#ffffff', line=LINE)
+            paras = [{'text': self.t['fields'][f['key']], 'size': 9, 'bold': True, 'color': NAVY}]
+            if self.lang != 'hebrew':
+                paras.append({'text': hebrew[f['key']], 'size': 7.5, 'color': GREY})
+            box = self.textbox(slide, lx + 4, f['top'], lw - 8, paras, margin=2)
+            if self.lang != 'hebrew' and not self.rtl:
+                # the Hebrew line reads right-to-left, kept on the page's start side
+                hp = box.TextFrame2.TextRange.GetParagraphs(2, 1).ParagraphFormat
+                hp.TextDirection = DIR_RTL
+                hp.Alignment = ALIGN_LEFT
+            shrink = 1.0
+            while box.Height > f['h'] - 2 and shrink > 0.7:  # long labels (Sinhala, Thai) shrink to fit
+                shrink -= 0.05
+                for i, p in enumerate(paras, start=1):
+                    box.TextFrame2.TextRange.GetParagraphs(i, 1).Font.Size = p['size'] * shrink
+            box.Top = f['top'] + (f['h'] - box.Height) / 2
+        return bar
+
     def footer(self, slide, n, total):
         text = self.t['footer'].replace('{n}', str(n)).replace('{N}', str(total))
         self.textbox(slide, M, FOOTER_TOP, CW, [{'text': text}], size=8, color=GREY, align=ALIGN_CENTER)
@@ -285,27 +341,45 @@ class Deck:
         return made, h
 
     # ── document ──────────────────────────────────────────────────────────────
+    @staticmethod
+    def shift(shapes, dy):
+        for s in shapes:
+            s.Top = s.Top + dy
+
     def build(self):
         slide = self.new_slide()
         y = self.page_header(slide)
+        cards = [[]]  # per slide: (shapes, bottom)
         for i, topic in enumerate(self.t['topics'], start=1):
             made, h = self.topic_card(slide, y, i, topic)
             if y + h > PAGE_BOTTOM:
                 for s in made:
                     s.Delete()
                 slide = self.new_slide()
+                cards.append([])
                 y = self.small_header(slide)
                 made, h = self.topic_card(slide, y, i, topic)
+            cards[-1].append((made, y + h))
             y += h + 9
+        # full pages: spread the cards over the page instead of one gap at the bottom
+        for page in cards[:-1]:
+            if len(page) > 1:
+                step = min((PAGE_BOTTOM - page[-1][1]) / (len(page) - 1), 22)
+                for k, (made, _) in enumerate(page):
+                    self.shift(made, k * step)
         made, h = self.declaration(slide, y)
-        if y + h > SIGNATURE_ZONE_TOP:
+        if y + h > DECLARATION_BOTTOM:
             for s in made:
                 s.Delete()
             slide = self.new_slide()
             y = self.small_header(slide)
             made, h = self.declaration(slide, y)
+        # the declaration sits right above the details table, as one signing block
+        self.shift(made, DECLARATION_BOTTOM - (y + h))
+        self.details_table(slide)
         total = len(self.slides)
         for n, s in enumerate(self.slides, start=1):
+            self.page_strip(s)
             self.footer(s, n, total)
         return total
 
@@ -320,8 +394,22 @@ class Deck:
                 copy.SaveAs(os.path.normpath(pdf_path), PP_SAVE_PDF)
             finally:
                 copy.Close()
+            mark_layout(pdf_path)
         if not pptx_path:
             shutil.rmtree(os.path.dirname(target), ignore_errors=True)
+
+
+def mark_layout(pdf_path):
+    """The app fills the signature boxes only in templates that carry this marker."""
+    doc = fitz.open(pdf_path)
+    meta = dict(doc.metadata or {})
+    meta['keywords'] = LAYOUT['marker']
+    doc.set_metadata({k: v for k, v in meta.items() if k in (
+        'author', 'producer', 'creator', 'title', 'subject', 'keywords', 'creationDate', 'modDate') and v is not None})
+    tmp = pdf_path + '.tmp'
+    doc.save(tmp, deflate=True)
+    doc.close()
+    os.replace(tmp, pdf_path)
 
 
 def main():

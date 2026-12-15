@@ -1,0 +1,29 @@
+{
+  "_comment": "A4 briefing template layout (2026-12-15). Shared by scripts/briefing-docs/build.py (draws the frames), lib/briefings/system-briefing.ts (fills the signature and details) and scripts/check-briefing-signature-zone.py (checks the boxes are blank). Points, origin top-left.",
+  "marker": "safedoc-briefing-layout-v2",
+  "page": { "width": 595.28, "height": 841.89 },
+  "margin": 28,
+  "contentBottom": 760,
+  "strip": { "top": 768, "bottom": 810 },
+  "pageSignature": {
+    "rtl": { "x": 38, "top": 771, "w": 200, "h": 34 },
+    "ltr": { "x": 357.28, "top": 771, "w": 200, "h": 34 }
+  },
+  "details": {
+    "top": 534,
+    "titleHeight": 22,
+    "labelWidth": 195,
+    "value": {
+      "rtl": { "x": 28, "w": 344.28 },
+      "ltr": { "x": 223, "w": 344.28 }
+    },
+    "fields": [
+      { "key": "name", "top": 556, "h": 28 },
+      { "key": "id", "top": 584, "h": 28 },
+      { "key": "date", "top": 612, "h": 28 },
+      { "key": "expiry", "top": 640, "h": 28 },
+      { "key": "instructor", "top": 668, "h": 28 },
+      { "key": "signature", "top": 696, "h": 64 }
+    ]
+  }
+}

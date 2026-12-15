@@ -1,6 +1,11 @@
 /**
- * "Briefing from the system": the company's template PDF + a footer with the worker's details,
- * the instructor and the worker's signature → uploaded to briefings/ → safety_briefings row.
+ * "Briefing from the system": the company's template PDF + the worker's signature and the briefing
+ * details → uploaded to briefings/ → safety_briefings row.
+ *
+ * A4 templates (owner request 2026-12-15, layout in briefing-layout.json, marked in the PDF
+ * keywords): the worker's signature goes into the signature box of every page, and the details
+ * (name, ID, date, validity, instructor) and the signature into the table on the last page.
+ * Older templates without the marker keep the footer block on the last page.
  *
  * Browser only (canvas, pdf-lib). Shared by the single-worker flow (SafetyBriefingCard) and the
  * group briefing (2026-11-20) so both produce exactly the same signed document.
@@ -13,6 +18,124 @@ import { uploadGeneratedPdf, UploadError } from '@/lib/uploads/client-upload';
 import { formatDateIL } from '@/lib/utils/date';
 import { briefingExpiryDate } from './expiry';
 import { instructorLine } from './instructors';
+import layout from './briefing-layout.json';
+import type { PDFDocument as PDFDocumentType } from 'pdf-lib';
+
+/** Box in template points, origin top-left (as in briefing-layout.json). */
+export interface LayoutBox { x: number; top: number; w: number; h: number }
+export type DetailField = 'name' | 'id' | 'date' | 'expiry' | 'instructor';
+
+export const BRIEFING_LAYOUT = layout;
+const RTL_LANGUAGES: readonly BriefingLanguage[] = ['hebrew', 'arabic'];
+
+/** The template was built with the A4 layout (signature box on every page + details table). */
+export function hasBriefingLayout(keywords: string | undefined): boolean {
+  return (keywords ?? '').split(/[\s,;]+/).includes(layout.marker);
+}
+
+/** Layout box → pdf-lib rectangle (origin bottom-left) on a page of the given height. */
+export function toPdfRect(box: LayoutBox, pageHeight: number): { x: number; y: number; width: number; height: number } {
+  return { x: box.x, y: pageHeight - box.top - box.h, width: box.w, height: box.h };
+}
+
+const CELL_PAD = 3;
+
+/** Where the worker's signature goes on every page, and the details on the last page. */
+export function briefingBoxes(language: BriefingLanguage): {
+  pageSignature: LayoutBox;
+  details: Record<DetailField, LayoutBox>;
+  detailsSignature: LayoutBox;
+} {
+  const dir = RTL_LANGUAGES.includes(language) ? 'rtl' : 'ltr';
+  const value = layout.details.value[dir];
+  const cell = (f: { top: number; h: number }): LayoutBox => ({
+    x: value.x + CELL_PAD, top: f.top + CELL_PAD, w: value.w - 2 * CELL_PAD, h: f.h - 2 * CELL_PAD,
+  });
+  const byKey = Object.fromEntries(layout.details.fields.map((f) => [f.key, cell(f)]));
+  return {
+    pageSignature: layout.pageSignature[dir],
+    details: {
+      name: byKey.name, id: byKey.id, date: byKey.date, expiry: byKey.expiry, instructor: byKey.instructor,
+    },
+    detailsSignature: byKey.signature,
+  };
+}
+
+/** The values printed in the details table. */
+export function briefingDetailValues(worker: BriefingWorker, conductedBy: string, briefedAt: string): Record<DetailField, string> {
+  const dates = briefingFooterDates(briefedAt);
+  return { name: worker.full_name, id: footerIdText(worker), date: dates.date, expiry: dates.expiry, instructor: conductedBy };
+}
+
+/**
+ * Draws the signature (PNG) into the signature box of every page and into the details table, and
+ * the detail values (one PNG per field, already rendered) into their cells on the last page.
+ * Pure pdf-lib, so it is tested without a browser.
+ */
+export async function stampBriefingLayout(
+  pdfDoc: PDFDocumentType,
+  { language, signaturePng, signatureSize, valuePngs }: {
+    language: BriefingLanguage;
+    signaturePng: Uint8Array | null;
+    signatureSize: { w: number; h: number };
+    valuePngs: Partial<Record<DetailField, Uint8Array>>;
+  },
+): Promise<void> {
+  const boxes = briefingBoxes(language);
+  const pages = pdfDoc.getPages();
+  const last = pages[pages.length - 1];
+  const sig = signaturePng ? await pdfDoc.embedPng(signaturePng) : null;
+  const drawSignature = (page: typeof last, box: LayoutBox) => {
+    if (!sig) return;
+    const r = toPdfRect(box, page.getSize().height);
+    const fit = fitInBox(signatureSize.w, signatureSize.h, { x: r.x, y: r.y, w: r.width, h: r.height });
+    page.drawImage(sig, { x: fit.x, y: fit.y, width: fit.w, height: fit.h });
+  };
+  for (const page of pages) drawSignature(page, boxes.pageSignature);
+  drawSignature(last, boxes.detailsSignature);
+  for (const key of Object.keys(boxes.details) as DetailField[]) {
+    const png = valuePngs[key];
+    if (!png) continue;
+    const img = await pdfDoc.embedPng(png);
+    last.drawImage(img, toPdfRect(boxes.details[key], last.getSize().height));
+  }
+}
+
+/** One detail value as a transparent PNG the size of its cell (the browser shapes RTL text). */
+function renderValuePng(text: string, box: LayoutBox, rtl: boolean): Uint8Array {
+  const SCALE = 4; // px per point — sharp when printed
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(box.w * SCALE);
+  canvas.height = Math.round(box.h * SCALE);
+  const ctx = canvas.getContext('2d')!;
+  ctx.scale(SCALE, SCALE);
+  let size = 11;
+  ctx.font = `${size}px Arial`;
+  while (size > 6 && ctx.measureText(text).width > box.w - 6) {
+    size -= 0.5;
+    ctx.font = `${size}px Arial`;
+  }
+  ctx.fillStyle = '#111827';
+  ctx.direction = rtl ? 'rtl' : 'ltr';
+  ctx.textAlign = rtl ? 'right' : 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, rtl ? box.w - 3 : 3, box.h / 2);
+  return dataUrlBytes(canvas.toDataURL('image/png'));
+}
+
+function dataUrlBytes(dataUrl: string): Uint8Array {
+  return Uint8Array.from(atob(dataUrl.slice(dataUrl.indexOf(',') + 1)), (c) => c.charCodeAt(0));
+}
+
+async function imageSize(dataUrl: string): Promise<{ w: number; h: number }> {
+  const img = new Image();
+  await new Promise<void>((res, rej) => {
+    img.onload = () => res();
+    img.onerror = rej;
+    img.src = dataUrl;
+  });
+  return { w: img.naturalWidth, h: img.naturalHeight };
+}
 
 type BriefingWorker = Pick<WorkerWithDocuments, 'id' | 'full_name' | 'id_number'>
   & Partial<Pick<WorkerWithDocuments, 'national_id' | 'passport_number'>>;
@@ -139,6 +262,25 @@ export async function generateBriefingPDF({
   const templateBytes = await templateRes.arrayBuffer();
 
   const pdfDoc = await PDFDocument.load(templateBytes);
+
+  if (hasBriefingLayout(pdfDoc.getKeywords())) {
+    const rtl = RTL_LANGUAGES.includes(language);
+    const { details } = briefingBoxes(language);
+    const values = briefingDetailValues(worker, conductedBy, briefedAt);
+    const valuePngs = Object.fromEntries(
+      (Object.keys(details) as DetailField[]).map((k) => [k, renderValuePng(values[k], details[k], rtl)]),
+    );
+    await stampBriefingLayout(pdfDoc, {
+      language,
+      signaturePng: signatureDataUrl ? dataUrlBytes(signatureDataUrl) : null,
+      signatureSize: signatureDataUrl ? await imageSize(signatureDataUrl) : { w: 1, h: 1 },
+      valuePngs,
+    });
+    const bytes = await pdfDoc.save();
+    return new Blob([bytes.buffer as ArrayBuffer], { type: 'application/pdf' });
+  }
+
+  // Older template (no layout marker): details + signature block on the last page.
   const lastPage = pdfDoc.getPages().at(-1)!;
   const { width } = lastPage.getSize();
 

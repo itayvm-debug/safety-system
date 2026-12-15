@@ -1,101 +1,245 @@
 {
   "arabic.pdf": {
-    "bytes": 411558,
-    "zoneBottomPt": 105,
-    "zoneTopPt": 211.7,
-    "zoneWidthPt": 480.0,
-    "nonWhitePixels": 0
+    "bytes": 473170,
+    "layout": true,
+    "pageSize": [
+      595,
+      842
+    ],
+    "pages": 5,
+    "pageSignatureNonWhite": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "detailsNonWhite": 0
   },
   "english.pdf": {
-    "bytes": 367755,
-    "zoneBottomPt": 105,
-    "zoneTopPt": 211.7,
-    "zoneWidthPt": 480.0,
-    "nonWhitePixels": 0
+    "bytes": 421303,
+    "layout": true,
+    "pageSize": [
+      595,
+      842
+    ],
+    "pages": 5,
+    "pageSignatureNonWhite": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "detailsNonWhite": 0
   },
   "hebrew.pdf": {
-    "bytes": 335960,
-    "zoneBottomPt": 105,
-    "zoneTopPt": 211.7,
-    "zoneWidthPt": 480.0,
-    "nonWhitePixels": 0
+    "bytes": 374822,
+    "layout": true,
+    "pageSize": [
+      595,
+      842
+    ],
+    "pages": 5,
+    "pageSignatureNonWhite": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "detailsNonWhite": 0
   },
   "nepali.pdf": {
-    "bytes": 440030,
-    "zoneBottomPt": 105,
-    "zoneTopPt": 211.7,
-    "zoneWidthPt": 480.0,
-    "nonWhitePixels": 0
+    "bytes": 514975,
+    "layout": true,
+    "pageSize": [
+      595,
+      842
+    ],
+    "pages": 5,
+    "pageSignatureNonWhite": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "detailsNonWhite": 0
   },
   "overrides/natan-valdman/arabic.pdf": {
-    "bytes": 400495,
-    "zoneBottomPt": 105,
-    "zoneTopPt": 211.7,
-    "zoneWidthPt": 480.0,
-    "nonWhitePixels": 0
+    "bytes": 462079,
+    "layout": true,
+    "pageSize": [
+      595,
+      842
+    ],
+    "pages": 5,
+    "pageSignatureNonWhite": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "detailsNonWhite": 0
   },
   "overrides/natan-valdman/english.pdf": {
-    "bytes": 359352,
-    "zoneBottomPt": 105,
-    "zoneTopPt": 211.7,
-    "zoneWidthPt": 480.0,
-    "nonWhitePixels": 0
+    "bytes": 418177,
+    "layout": true,
+    "pageSize": [
+      595,
+      842
+    ],
+    "pages": 5,
+    "pageSignatureNonWhite": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "detailsNonWhite": 0
   },
   "overrides/natan-valdman/hebrew.pdf": {
-    "bytes": 327537,
-    "zoneBottomPt": 105,
-    "zoneTopPt": 211.7,
-    "zoneWidthPt": 480.0,
-    "nonWhitePixels": 0
+    "bytes": 371694,
+    "layout": true,
+    "pageSize": [
+      595,
+      842
+    ],
+    "pages": 5,
+    "pageSignatureNonWhite": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "detailsNonWhite": 0
   },
   "overrides/natan-valdman/nepali.pdf": {
-    "bytes": 449975,
-    "zoneBottomPt": 105,
-    "zoneTopPt": 211.7,
-    "zoneWidthPt": 480.0,
-    "nonWhitePixels": 0
+    "bytes": 511869,
+    "layout": true,
+    "pageSize": [
+      595,
+      842
+    ],
+    "pages": 5,
+    "pageSignatureNonWhite": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "detailsNonWhite": 0
   },
   "overrides/natan-valdman/russian.pdf": {
-    "bytes": 362248,
-    "zoneBottomPt": 105,
-    "zoneTopPt": 211.7,
-    "zoneWidthPt": 480.0,
-    "nonWhitePixels": 0
+    "bytes": 424224,
+    "layout": true,
+    "pageSize": [
+      595,
+      842
+    ],
+    "pages": 6,
+    "pageSignatureNonWhite": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "detailsNonWhite": 0
   },
   "overrides/natan-valdman/sinhala.pdf": {
-    "bytes": 421046,
-    "zoneBottomPt": 105,
-    "zoneTopPt": 211.7,
-    "zoneWidthPt": 480.0,
-    "nonWhitePixels": 0
+    "bytes": 510529,
+    "layout": true,
+    "pageSize": [
+      595,
+      842
+    ],
+    "pages": 6,
+    "pageSignatureNonWhite": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "detailsNonWhite": 0
   },
   "overrides/natan-valdman/thai.pdf": {
-    "bytes": 355655,
-    "zoneBottomPt": 105,
-    "zoneTopPt": 211.7,
-    "zoneWidthPt": 480.0,
-    "nonWhitePixels": 0
+    "bytes": 431257,
+    "layout": true,
+    "pageSize": [
+      595,
+      842
+    ],
+    "pages": 5,
+    "pageSignatureNonWhite": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "detailsNonWhite": 0
   },
   "russian.pdf": {
-    "bytes": 365392,
-    "zoneBottomPt": 105,
-    "zoneTopPt": 211.7,
-    "zoneWidthPt": 480.0,
-    "nonWhitePixels": 0
+    "bytes": 427353,
+    "layout": true,
+    "pageSize": [
+      595,
+      842
+    ],
+    "pages": 6,
+    "pageSignatureNonWhite": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "detailsNonWhite": 0
   },
   "sinhala.pdf": {
-    "bytes": 424119,
-    "zoneBottomPt": 105,
-    "zoneTopPt": 211.7,
-    "zoneWidthPt": 480.0,
-    "nonWhitePixels": 0
+    "bytes": 507900,
+    "layout": true,
+    "pageSize": [
+      595,
+      842
+    ],
+    "pages": 6,
+    "pageSignatureNonWhite": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "detailsNonWhite": 0
   },
   "thai.pdf": {
-    "bytes": 358756,
-    "zoneBottomPt": 105,
-    "zoneTopPt": 211.7,
-    "zoneWidthPt": 480.0,
-    "nonWhitePixels": 0
+    "bytes": 434364,
+    "layout": true,
+    "pageSize": [
+      595,
+      842
+    ],
+    "pages": 5,
+    "pageSignatureNonWhite": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "detailsNonWhite": 0
   },
   "height-ban/arabic.pdf": {
     "bytes": 291491,

@@ -1,8 +1,9 @@
 """
-Checks that the signature block of signed documents lands on blank space on the last page of
-every template, and records the result for lib/briefings/__tests__/signature-zone.test.ts:
-  - safety briefing:  lib/briefings/system-briefing.ts (SIGNATURE_BLOCK_BOTTOM_PT)
-  - height ban:       lib/documents/signature-block.ts (HEIGHT_BAN_BLOCK_AREA)
+Checks that what the app draws on signed documents lands on blank space in every template, and
+records the result for lib/briefings/__tests__/signature-zone.test.ts:
+  - safety briefing (A4, lib/briefings/briefing-layout.json): the signature box of every page and
+    the value cells of the details table on the last page; the PDF must carry the layout marker
+  - height ban:       lib/documents/signature-block.ts (HEIGHT_BAN_BLOCK_AREA) on the last page
 
 Owner report 2026-11-20: on the Russian briefing the signature block hid part of the SafeDoc logo;
 the height-ban form had the same pattern over its page number.
@@ -27,15 +28,33 @@ def read(path):
     return open(os.path.join(ROOT, path), encoding='utf-8').read()
 
 
-briefing_bottom = int(re.search(r'SIGNATURE_BLOCK_BOTTOM_PT = (\d+)', read('lib/briefings/system-briefing.ts')).group(1))
+LAYOUT = json.loads(read('lib/briefings/briefing-layout.json'))
+CELL_PAD = int(re.search(r'const CELL_PAD = (\d+);', read('lib/briefings/system-briefing.ts')).group(1))
 hb = re.search(r'HEIGHT_BAN_BLOCK_AREA: BlockArea = \{ bottom: (\d+), maxHeight: (\d+) \}', read('lib/documents/signature-block.ts'))
 hb_bottom, hb_max = int(hb.group(1)), int(hb.group(2))
 
 # (folder, key prefix, canvas size, bottom, max height or None)
 SETS = [
-    ('briefing-templates', '', (900, 200), briefing_bottom, None),
     ('height-ban-templates', 'height-ban/', (900, 270), hb_bottom, hb_max),
 ]
+
+
+def non_white(page, rect):
+    pix = page.get_pixmap(matrix=fitz.Matrix(2, 2), clip=rect)
+    img = Image.frombytes('RGB', (pix.width, pix.height), pix.samples)
+    return sum(1 for yy in range(img.height) for xx in range(img.width) if min(img.getpixel((xx, yy))) < 235)
+
+
+def box(b):
+    return fitz.Rect(b['x'], b['top'], b['x'] + b['w'], b['top'] + b['h'])
+
+
+def briefing_boxes(direction):
+    """Same as briefingBoxes in lib/briefings/system-briefing.ts."""
+    value = LAYOUT['details']['value'][direction]
+    cells = [fitz.Rect(value['x'] + CELL_PAD, f['top'] + CELL_PAD, value['x'] + value['w'] - CELL_PAD,
+                       f['top'] + f['h'] - CELL_PAD) for f in LAYOUT['details']['fields']]
+    return box(LAYOUT['pageSignature'][direction]), cells
 
 
 def place(page_w, img_w, img_h, bottom, max_h):
@@ -49,6 +68,26 @@ def place(page_w, img_w, img_h, bottom, max_h):
 
 
 result = {}
+base = os.path.join(ROOT, 'public', 'briefing-templates')
+for f in sorted(glob.glob(os.path.join(base, '**', '*.pdf'), recursive=True)):
+    name = os.path.relpath(f, base).replace(os.sep, '/')
+    doc = fitz.open(f)
+    lang = os.path.splitext(os.path.basename(f))[0]
+    page_sig, cells = briefing_boxes('rtl' if lang in ('hebrew', 'arabic') else 'ltr')
+    per_page = [non_white(p, page_sig) for p in doc]
+    details = sum(non_white(doc[-1], c) for c in cells)
+    w, h = doc[0].rect.width, doc[0].rect.height
+    result[name] = {
+        'bytes': os.path.getsize(f),
+        'layout': LAYOUT['marker'] in (doc.metadata.get('keywords') or ''),
+        'pageSize': [round(w), round(h)],
+        'pages': len(doc),
+        'pageSignatureNonWhite': per_page,
+        'detailsNonWhite': details,
+    }
+    ok = result[name]['layout'] and not any(per_page) and details == 0
+    print(f'{name:40s} {len(doc)} pages {w:.0f}x{h:.0f}: {"blank" if ok else f"PROBLEM {result[name]}"}')
+
 for folder, prefix, (cw, ch), bottom, max_h in SETS:
     base = os.path.join(ROOT, 'public', folder)
     for f in sorted(glob.glob(os.path.join(base, '**', '*.pdf'), recursive=True)):
