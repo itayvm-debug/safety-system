@@ -138,6 +138,10 @@ async function nameParts(db: Db, companyId: string, path: string, entityType: st
       const t = await one(db.from('foreign_worker_trainings').select(`training_date, workers!inner(${WORKER}, company_id)`).eq('company_id', companyId).eq('file_url', path).limit(1).maybeSingle());
       return [...workerParts(t?.workers as Row), 'הדרכה נוספת לעובד זר', formatNameDate(t?.training_date)];
     }
+    case 'occupational_health_exams': {
+      const e = await one(db.from('occupational_health_exams').select(`exam_date, workers!inner(${WORKER}, company_id)`).eq('company_id', companyId).eq('file_url', path).limit(1).maybeSingle());
+      return [...workerParts(e?.workers as Row), 'בדיקת רופא תעסוקתי', formatNameDate(e?.exam_date)];
+    }
     case 'site_checks': {
       const c = await one(db.from('site_checks').select('check_type, performed_at, sites!inner(name, company_id)').eq('company_id', companyId).eq('file_url', path).limit(1).maybeSingle());
       const site = c?.sites as Row | undefined;

@@ -46,7 +46,7 @@ const REG: ManagerLicense = {
 function worker(extra: Partial<WorkerWithDocuments>): WorkerWithDocuments {
   const managerLicenses = extra.is_responsible_site_manager ? [REG, ...(extra.manager_licenses ?? [])] : extra.manager_licenses ?? [];
   return {
-    id: 'w1', full_name: 'עובד', is_foreign_worker: false,
+    id: 'w1', full_name: 'עובד', is_foreign_worker: false, birth_year: 1990,
     is_crane_operator: false, is_responsible_site_manager: false, subcontractor_id: null,
     documents: [
       { id: 'd1', doc_type: 'id_document', file_url: 'id.pdf', expiry_date: null, is_required: true },

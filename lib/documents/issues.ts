@@ -24,6 +24,7 @@ import {
   STATUS_SEVERITY,
 } from '@/lib/documents/status';
 import { getForeignTrainingState, foreignTrainingProblem } from '@/lib/compliance/foreign-training';
+import { getOccupationalHealthState, occupationalHealthProblem } from '@/lib/compliance/occupational-health';
 import { FOREMAN_REGISTRY_TYPE } from '@/lib/compliance/foreman';
 import { inspectionClass, inspectionRequired } from '@/lib/compliance/inspection-classes';
 import { siteCheckStates } from '@/lib/compliance/site-checks';
@@ -106,6 +107,11 @@ export function buildWorkerIssues(worker: WorkerWithDocuments): Issue[] {
   const ft = getForeignTrainingState(worker);
   const fts = toIssue(ft.status);
   if (fts) issues.push({ ...base, id: `worker-${worker.id}-foreign-training`, status: fts, problem: foreignTrainingProblem(ft, formatDateIL) });
+
+  // בדיקת רופא תעסוקתי — אותה פונקציה כמו getWorkerStatus
+  const oh = getOccupationalHealthState(worker);
+  const ohs = toIssue(oh.status);
+  if (ohs) issues.push({ ...base, id: `worker-${worker.id}-occupational-health`, status: ohs, problem: occupationalHealthProblem(oh, formatDateIL) });
 
   // רישיונות מקצועיים
   for (const lic of worker.professional_licenses ?? []) {

@@ -4,7 +4,7 @@ import { createServiceClient } from '@/lib/supabase/server';
 import { isAuthorizedCronRequest } from '@/lib/auth/cron';
 import { requireCompanyAdminRole } from '@/lib/auth/company-context';
 import { buildAllIssues } from '@/lib/documents/issues';
-import { FOREIGN_TRAINING_EMBED, SITE_SELECT, withCompanyCompliance } from '@/lib/compliance/annotate';
+import { WORKER_COMPLIANCE_EMBED, SITE_SELECT, withCompanyCompliance } from '@/lib/compliance/annotate';
 import { buildWeeklyReportHtml, buildWeeklyReportSubject } from '@/lib/email/weekly-report';
 
 async function fetchCompanyData(companyId: string) {
@@ -12,7 +12,7 @@ async function fetchCompanyData(companyId: string) {
   const [workersRes, vehiclesRes, heavyRes, liftingRes, sitesRes] = await Promise.all([
     supabase
       .from('workers')
-      .select(`*, documents(*), safety_briefings(*), height_restrictions(*), lifting_machine_appointments(id), professional_licenses(*), manager_licenses(*), vehicles(*, vehicle_licenses(*), vehicle_insurances(*)), ${FOREIGN_TRAINING_EMBED}, subcontractor:subcontractors!workers_subcontractor_id_fkey(id, name)`)
+      .select(`*, documents(*), safety_briefings(*), height_restrictions(*), lifting_machine_appointments(id), professional_licenses(*), manager_licenses(*), vehicles(*, vehicle_licenses(*), vehicle_insurances(*)), ${WORKER_COMPLIANCE_EMBED}, subcontractor:subcontractors!workers_subcontractor_id_fkey(id, name)`)
       .eq('company_id', companyId)
       .eq('is_active', true)
       .eq('is_archived', false)

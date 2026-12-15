@@ -85,6 +85,8 @@ export interface Worker {
   first_entry_date?: string | null;
   /** אזרחות — לעובד זר (נספח פנקס ההדרכה). */
   citizenship?: string | null;
+  /** חשוף לרעש: null = לפי המקצוע (lib/compliance/occupational-health.ts); true/false = סימון ידני. */
+  noise_exposed?: boolean | null;
 }
 
 export interface Document {
@@ -245,6 +247,7 @@ export interface WorkerWithDocuments extends Worker {
   manager_licenses?: ManagerLicense[];
   vehicles?: Vehicle[];
   foreign_worker_trainings?: ForeignWorkerTraining[];
+  occupational_health_exams?: OccupationalHealthExam[];
   /**
    * Set by the server for every loaded worker (lib/compliance/annotate.ts): the company is temporarily
    * exempt from the 3א foreign-worker training. Missing = not exempt (the issue is shown, never hidden).
@@ -263,6 +266,18 @@ export interface ForeignWorkerTraining {
   hours: number;
   language: string | null;
   file_url: string;
+  created_at: string;
+  updated_at: string;
+}
+
+/** בדיקת רופא תעסוקתי — עובד מעל 50 החשוף לרעש (מדיניות חברה 2026-12-15). תוקף שנה, מחושב בקוד. */
+export interface OccupationalHealthExam {
+  id: string;
+  company_id: string;
+  worker_id: string;
+  exam_date: string;
+  file_url: string;
+  notes: string | null;
   created_at: string;
   updated_at: string;
 }

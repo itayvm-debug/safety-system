@@ -73,7 +73,7 @@ function makeWorkerIsraeli(docs: Partial<Document>[] = []): WorkerWithDocuments 
     is_active: true, is_crane_operator: false, is_responsible_site_manager: false,
     responsible_manager_id: null, project_name: null,
     subcontractor_id: null, subcontractor: null,
-    father_name: null, birth_year: null, profession: null, address: null,
+    father_name: null, birth_year: 1990, profession: null, address: null,
     is_archived: false, archived_at: null, archived_by: null,
     created_at: '', updated_at: '',
     documents: [base, ...docs as Document[]],

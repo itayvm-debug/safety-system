@@ -112,7 +112,7 @@ export async function authorizeStorageObjectAccess(
   const [
     workersRes, docsRes, vehiclesRes, vehicleLicensesRes, vehicleInsurancesRes,
     heavyEquipmentRes, heavyEquipmentInsurancesRes, liftingEquipmentRes,
-    lmaRes, instructorsRes, foreignTrainingRes, siteCheckRes,
+    lmaRes, instructorsRes, foreignTrainingRes, siteCheckRes, occExamRes,
   ] = await Promise.all([
     supabase.from('workers').select('id, photo_url').eq('company_id', companyId),
     supabase
@@ -152,6 +152,8 @@ export async function authorizeStorageObjectAccess(
     // Compliance 2026 (2026-12-08): foreign-worker training certificates and site documents
     supabase.from('foreign_worker_trainings').select('id').eq('file_url', path).eq('company_id', companyId).limit(1).maybeSingle(),
     supabase.from('site_checks').select('id').eq('file_url', path).eq('company_id', companyId).limit(1).maybeSingle(),
+    // Occupational physician exams (2026-12-15)
+    supabase.from('occupational_health_exams').select('id').eq('file_url', path).eq('company_id', companyId).limit(1).maybeSingle(),
   ]);
 
   const companyWorkers: Array<{ id: string; photo_url: string | null }> =
@@ -195,6 +197,7 @@ export async function authorizeStorageObjectAccess(
   }
   if ((foreignTrainingRes as { data: unknown }).data) return { allowed: true, entityType: 'foreign_worker_trainings' };
   if ((siteCheckRes as { data: unknown }).data) return { allowed: true, entityType: 'site_checks' };
+  if ((occExamRes as { data: unknown }).data) return { allowed: true, entityType: 'occupational_health_exams' };
 
   // ── Mode B: Worker-linked legacy ─────────────────────────────────────────
   // Phase 2 Batch 6: lifting_machine_appointments moved to Mode A.

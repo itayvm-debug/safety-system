@@ -165,6 +165,7 @@ export const FILE_REFERENCE_COLUMNS: ReadonlyArray<{ table: string; column: stri
   { table: 'briefing_instructors', column: 'signature_url' },
   { table: 'foreign_worker_trainings', column: 'file_url' },
   { table: 'site_checks', column: 'file_url' },
+  { table: 'occupational_health_exams', column: 'file_url' },
 ];
 
 /**

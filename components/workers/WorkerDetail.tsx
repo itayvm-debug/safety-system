@@ -38,9 +38,10 @@ import { uploadFile as uploadToStorage, UploadError } from '@/lib/uploads/client
 import { toUserMessage } from '@/lib/http/user-messages';
 import DownloadFileButton from '@/components/DownloadFileButton';
 import ForeignTrainingCard from '@/components/workers/ForeignTrainingCard';
+import OccupationalHealthCard, { type OccupationalFields } from '@/components/workers/OccupationalHealthCard';
 import { cameraErrorMessage } from '@/lib/camera/camera-error';
 import { heightPermitMaxExpiry } from '@/lib/compliance/height-permit';
-import type { ForeignWorkerTraining } from '@/types';
+import type { ForeignWorkerTraining, OccupationalHealthExam } from '@/types';
 
 interface WorkerDetailProps {
   worker: WorkerWithDocuments;
@@ -158,6 +159,12 @@ export default function WorkerDetail({ worker, canManage = true }: WorkerDetailP
   const [localManagerLicenses, setLocalManagerLicenses] = useState<ManagerLicense[]>(worker.manager_licenses ?? []);
   const [localVehicles, setLocalVehicles] = useState<Vehicle[]>(worker.vehicles ?? []);
   const [localTrainings, setLocalTrainings] = useState<ForeignWorkerTraining[]>(worker.foreign_worker_trainings ?? []);
+  const [localExams, setLocalExams] = useState<OccupationalHealthExam[]>(worker.occupational_health_exams ?? []);
+  const [localOccupational, setLocalOccupational] = useState<OccupationalFields>({
+    birth_year: worker.birth_year ?? null,
+    profession: worker.profession ?? null,
+    noise_exposed: worker.noise_exposed ?? null,
+  });
   const [localEntry, setLocalEntry] = useState({
     first_entry_date: worker.first_entry_date ?? null,
     citizenship: worker.citizenship ?? null,
@@ -186,6 +193,8 @@ export default function WorkerDetail({ worker, canManage = true }: WorkerDetailP
     manager_licenses: localManagerLicenses,
     vehicles: localVehicles,
     foreign_worker_trainings: localTrainings,
+    occupational_health_exams: localExams,
+    ...localOccupational,
     first_entry_date: localEntry.first_entry_date,
     citizenship: localEntry.citizenship,
     is_crane_operator: isCraneOperator,
@@ -197,9 +206,10 @@ export default function WorkerDetail({ worker, canManage = true }: WorkerDetailP
   const workerIssues = buildWorkerIssues(workerWithLocalData);
 
   const docIssues = workerIssues.filter(
-    (i) => !i.id.match(/-(height|briefing|crane|proflicense|manlicense|vehlicense|vehins|foreign-training|foreman-registry)/)
+    (i) => !i.id.match(/-(height|briefing|crane|proflicense|manlicense|vehlicense|vehins|foreign-training|foreman-registry|occupational-health)/)
   );
   const foreignTrainingIssues = workerIssues.filter((i) => i.id.endsWith('-foreign-training'));
+  const occupationalIssues = workerIssues.filter((i) => i.id.endsWith('-occupational-health'));
   const briefingIssues = workerIssues.filter((i) => i.id.includes('-briefing'));
   const heightIssues = workerIssues.filter((i) => i.id.includes('-height'));
   const licenseIssues = workerIssues.filter((i) => i.id.includes('-proflicense'));
@@ -398,6 +408,21 @@ export default function WorkerDetail({ worker, canManage = true }: WorkerDetailP
           />
         </Section>
       )}
+
+      {/* רופא תעסוקתי — מעל 50 וחשוף לרעש (מדיניות חברה) */}
+      <Section
+        title="רופא תעסוקתי"
+        defaultOpen={occupationalIssues.length > 0}
+        issueCount={occupationalIssues.length}
+      >
+        <OccupationalHealthCard
+          worker={workerWithLocalData}
+          fields={localOccupational}
+          onFieldsChange={setLocalOccupational}
+          exams={localExams}
+          onExamsChange={setLocalExams}
+        />
+      </Section>
 
       {/* עבודה בגובה — אישור + איסור באותו סקשן */}
       <Section

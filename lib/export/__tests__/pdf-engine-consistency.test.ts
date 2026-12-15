@@ -130,7 +130,7 @@ function worker(overrides: Partial<WorkerWithDocuments> = {}): WorkerWithDocumen
     subcontractor_id: null,
     subcontractor: null,
     father_name: null,
-    birth_year: null,
+    birth_year: 1990,
     profession: null,
     address: null,
     is_archived: false,

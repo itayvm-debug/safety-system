@@ -30,7 +30,7 @@ function worker(over: Partial<WorkerWithDocuments> = {}): WorkerWithDocuments {
     id: 'w', company_id: 'c', full_name: 'משה כהן', is_foreign_worker: false, national_id: '012345678', passport_number: null,
     id_number: null, phone: '050-1234567', notes: null, photo_url: null, is_active: true, is_crane_operator: false,
     is_responsible_site_manager: false, responsible_manager_id: null, project_name: null, subcontractor_id: null,
-    father_name: null, birth_year: null, profession: null, address: null, is_archived: false, archived_at: null,
+    father_name: null, birth_year: 1990, profession: null, address: null, is_archived: false, archived_at: null,
     archived_by: null, created_at: '', updated_at: '',
     documents: [doc('id_document', { expiry_date: null }), doc('height_permit')],
     safety_briefings: [briefing(inDays(355))], height_restrictions: [], lifting_machine_appointments: [],

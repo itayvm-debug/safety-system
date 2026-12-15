@@ -15,6 +15,7 @@ import {
   REQUIRED_DOCUMENT_TYPES_FOR_ISRAELI,
 } from '@/types';
 import { getForeignTrainingState } from '@/lib/compliance/foreign-training';
+import { getOccupationalHealthState } from '@/lib/compliance/occupational-health';
 import { FOREMAN_REGISTRY_TYPE, foremanRegistry } from '@/lib/compliance/foreman';
 import { inspectionOverrunStatus, inspectionRequired } from '@/lib/compliance/inspection-classes';
 import { siteCheckStates } from '@/lib/compliance/site-checks';
@@ -250,6 +251,10 @@ export function getWorkerStatus(worker: WorkerWithDocuments): DocumentStatus {
   // הדרכה נוספת לעובד זר (תקנה 3א) — לא נדרש לישראלי / בחברה פטורה
   const ftStatus = getForeignTrainingState(worker).status;
   if (STATUS_SEVERITY[ftStatus] > STATUS_SEVERITY[worstStatus]) worstStatus = ftStatus;
+
+  // בדיקת רופא תעסוקתי — מעל 50 וחשוף לרעש; בלי שנת לידה / מקצוע — אזהרה צהובה
+  const ohStatus = getOccupationalHealthState(worker).status;
+  if (STATUS_SEVERITY[ohStatus] > STATUS_SEVERITY[worstStatus]) worstStatus = ohStatus;
 
   return worstStatus;
 }

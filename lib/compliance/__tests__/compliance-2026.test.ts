@@ -48,7 +48,7 @@ function worker(over: Partial<WorkerWithDocuments> = {}): WorkerWithDocuments {
     id: 'w', company_id: 'c', full_name: 'עובד בדיקה', is_foreign_worker: false, national_id: '000000018', passport_number: null,
     id_number: null, phone: null, notes: null, photo_url: null, is_active: true, is_crane_operator: false,
     is_responsible_site_manager: false, responsible_manager_id: null, project_name: null, subcontractor_id: null,
-    father_name: null, birth_year: null, profession: null, address: null, is_archived: false, archived_at: null,
+    father_name: null, birth_year: 1990, profession: null, address: null, is_archived: false, archived_at: null,
     archived_by: null, created_at: inDays(-400), updated_at: '',
     documents: [doc('id_document'), doc('height_permit')],
     safety_briefings: [briefing], height_restrictions: [], lifting_machine_appointments: [],
@@ -279,15 +279,15 @@ describe('every server loader of full workers annotates the company exemption', 
   it('selects of workers with safety_briefings(...) go through annotateWorkers / withCompanyCompliance', () => {
     const offenders = [...files(join(ROOT, 'app')), ...files(join(ROOT, 'lib'))].filter((f) => {
       const src = readFileSync(f, 'utf8');
-      if (!/safety_briefings\(/.test(src) || !/FOREIGN_TRAINING_EMBED/.test(src)) return false;
+      if (!/safety_briefings\(/.test(src) || !/WORKER_COMPLIANCE_EMBED/.test(src)) return false;
       return !/annotateWorkers|withCompanyCompliance/.test(src);
     });
     expect(offenders).toEqual([]);
   });
-  it('every select of workers with safety_briefings(...) also embeds the foreign trainings', () => {
+  it('every select of workers with safety_briefings(...) also embeds the foreign trainings and occupational exams', () => {
     const offenders = [...files(join(ROOT, 'app')), ...files(join(ROOT, 'lib'))].filter((f) => {
       const src = readFileSync(f, 'utf8');
-      return /\.from\('workers'\)/.test(src) && /safety_briefings\(\*|safety_briefings\(id/.test(src) && !/FOREIGN_TRAINING_EMBED/.test(src);
+      return /\.from\('workers'\)/.test(src) && /safety_briefings\(\*|safety_briefings\(id/.test(src) && !/WORKER_COMPLIANCE_EMBED/.test(src);
     });
     expect(offenders).toEqual([]);
   });

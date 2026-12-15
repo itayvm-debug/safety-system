@@ -19,6 +19,11 @@ export interface CompanyCompliance {
 /** PostgREST embeds for the status engine (workers → trainings, sites → checks + manager). */
 export const FOREIGN_TRAINING_EMBED =
   'foreign_worker_trainings(id,company_id,worker_id,training_date,institution,hours,language,file_url,created_at,updated_at)';
+/** בדיקות רופא תעסוקתי (2026-12-15). */
+export const OCCUPATIONAL_EXAM_EMBED =
+  'occupational_health_exams(id,company_id,worker_id,exam_date,file_url,notes,created_at,updated_at)';
+/** Everything the worker status engine reads beyond the base embeds — use this in every full-worker loader. */
+export const WORKER_COMPLIANCE_EMBED = `${FOREIGN_TRAINING_EMBED}, ${OCCUPATIONAL_EXAM_EMBED}`;
 export const SITE_SELECT =
   '*, site_checks(id,company_id,site_id,check_type,performed_at,expiry_date,file_url,notes,created_at), manager:workers!sites_manager_id_fkey(id,full_name)';
 

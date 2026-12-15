@@ -4,7 +4,7 @@ import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
 import { WorkerWithDocuments } from '@/types';
 import WorkerDetail from '@/components/workers/WorkerDetail';
-import { FOREIGN_TRAINING_EMBED, withCompanyCompliance } from '@/lib/compliance/annotate';
+import { WORKER_COMPLIANCE_EMBED, withCompanyCompliance } from '@/lib/compliance/annotate';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,7 +20,7 @@ export default async function WorkerPage({ params }: { params: Promise<{ id: str
 
   const { data, error: fetchError } = await supabase
     .from('workers')
-    .select(`*, documents(*), safety_briefings(*), ${FOREIGN_TRAINING_EMBED}, subcontractor:subcontractors!workers_subcontractor_id_fkey(id, name)`)
+    .select(`*, documents(*), safety_briefings(*), ${WORKER_COMPLIANCE_EMBED}, subcontractor:subcontractors!workers_subcontractor_id_fkey(id, name)`)
     .eq('id', id)
     .eq('company_id', companyId)
     .single();
