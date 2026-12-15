@@ -23,7 +23,9 @@ import {
   resolveBriefingTemplatePath,
   SAFEDOC_DEFAULT_TEMPLATE_PATHS,
 } from '../template-resolver';
-import type { BriefingLanguage } from '@/types';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { BRIEFING_LANGUAGE_LABELS, HEIGHT_BAN_LANGUAGES, type BriefingLanguage } from '@/types';
 
 // ─── Fixtures ────────────────────────────────────────────────────────────────
 
@@ -231,5 +233,24 @@ describe('TR15: resolver is a pure function (same inputs → same output)', () =
     const a = resolveBriefingTemplatePath(settings, 'arabic');
     const b = resolveBriefingTemplatePath(settings, 'arabic');
     expect(a).toBe(b);
+  });
+});
+
+describe('every briefing language has its templates (Sinhala and Nepali added 2026-12-15)', () => {
+  const langs = Object.keys(BRIEFING_LANGUAGE_LABELS) as BriefingLanguage[];
+  const pub = (rel: string) => join(__dirname, '..', '..', '..', 'public', rel);
+
+  it('includes Sinhala and Nepali', () => {
+    expect(langs).toEqual(expect.arrayContaining(['sinhala', 'nepali']));
+  });
+
+  it.each(langs)('%s: SafeDoc default and the company override exist as PDF files', (lang) => {
+    expect(existsSync(pub(SAFEDOC_DEFAULT_TEMPLATE_PATHS[lang]))).toBe(true);
+    expect(existsSync(pub(`briefing-templates/overrides/natan-valdman/${lang}.pdf`))).toBe(true);
+  });
+
+  it('height ban stays on the languages that have a form', () => {
+    for (const lang of HEIGHT_BAN_LANGUAGES) expect(existsSync(pub(`height-ban-templates/${lang}.pdf`))).toBe(true);
+    expect(HEIGHT_BAN_LANGUAGES).not.toContain('sinhala');
   });
 });

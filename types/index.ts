@@ -51,7 +51,7 @@ export type DocumentType =
 
 export type DocumentStatus = 'valid' | 'expiring_soon' | 'expired' | 'missing' | 'not_required';
 
-export type BriefingLanguage = 'hebrew' | 'arabic' | 'english' | 'russian' | 'thai';
+export type BriefingLanguage = 'hebrew' | 'arabic' | 'english' | 'russian' | 'thai' | 'sinhala' | 'nepali';
 
 export interface Worker {
   id: string;
@@ -445,7 +445,12 @@ export const BRIEFING_LANGUAGE_LABELS: Record<BriefingLanguage, string> = {
   english: 'אנגלית',
   russian: 'רוסית',
   thai: 'תאילנדית',
+  sinhala: 'סינהלית (סרי לנקה)',
+  nepali: 'נפאלית',
 };
+
+/** Height-ban form templates exist only in these languages (public/height-ban-templates). */
+export const HEIGHT_BAN_LANGUAGES: BriefingLanguage[] = ['hebrew', 'arabic', 'english', 'russian', 'thai'];
 
 // נוסח אישור העובד בשפת האם
 // ──────────────────────────────────────────────────────────────────
@@ -486,4 +491,6 @@ export const BRIEFING_ACKNOWLEDGMENT: Record<BriefingLanguage, string> = {
   english: 'I have read and understood the safety instructions. I commit to act accordingly and report any hazardous situation.',
   russian: 'Я прочитал(а) и понял(а) инструкции по технике безопасности. Обязуюсь соблюдать их и сообщать об опасных ситуациях.',
   thai: 'ฉันได้อ่านและเข้าใจคำแนะนำด้านความปลอดภัยแล้ว ฉันให้คำมั่นสัญญาว่าจะปฏิบัติตามและรายงานสถานการณ์อันตรายใดๆ',
+  sinhala: 'මම ආරක්ෂක උපදෙස් කියවා තේරුම් ගත්තෙමි. ඒ අනුව ක්‍රියා කිරීමටත් ඕනෑම අනතුරුදායක තත්ත්වයක් දැනුම් දීමටත් මම පොරොන්දු වෙමි.',
+  nepali: 'मैले सुरक्षा निर्देशनहरू पढेँ र बुझेँ। म तिनको पालना गर्ने र कुनै पनि खतरनाक अवस्थाको जानकारी दिने वचन दिन्छु।',
 };

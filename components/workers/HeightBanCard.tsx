@@ -9,6 +9,7 @@ import {
   HeightRestriction,
   BriefingLanguage,
   BRIEFING_LANGUAGE_LABELS,
+  HEIGHT_BAN_LANGUAGES,
   WorkerWithDocuments,
 } from '@/types';
 import StatusBadge from '@/components/StatusBadge';
@@ -208,7 +209,7 @@ function HeightBanForm({
         <>
           <p className="text-sm font-medium text-gray-700">שפת האם של העובד:</p>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {(Object.entries(BRIEFING_LANGUAGE_LABELS) as [BriefingLanguage, string][]).map(([lang, label]) => (
+            {HEIGHT_BAN_LANGUAGES.map((lang) => [lang, BRIEFING_LANGUAGE_LABELS[lang]] as const).map(([lang, label]) => (
               <button key={lang} type="button" onClick={() => setLanguage(lang)}
                 className={`py-2 rounded-lg border text-sm font-medium transition-colors ${
                   language === lang

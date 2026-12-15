@@ -180,7 +180,7 @@ describe("BT-INDC: resolver is called with THIS company's settings, not another"
 describe('All valid language values are accepted (BT-DEF variants)', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  const validLanguages = ['hebrew', 'arabic', 'english', 'russian', 'thai'] as const;
+  const validLanguages = ['hebrew', 'arabic', 'english', 'russian', 'thai', 'sinhala', 'nepali'] as const;
   validLanguages.forEach(lang => {
     it(`accepts language="${lang}"`, async () => {
       mockGetCurrentCompanyContext.mockResolvedValue(makeContext({}));

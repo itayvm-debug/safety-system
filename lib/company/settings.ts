@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { DEFAULT_COMPANY_SETTINGS } from './default-settings';
 import type { BriefingLanguage } from '@/types';
 
-const BRIEFING_LANGUAGES = ['hebrew', 'arabic', 'english', 'russian', 'thai'] as const;
+const BRIEFING_LANGUAGES = ['hebrew', 'arabic', 'english', 'russian', 'thai', 'sinhala', 'nepali'] as const;
 
 const CompanyBriefingTemplatesSchema = z.record(
   z.enum(BRIEFING_LANGUAGES),

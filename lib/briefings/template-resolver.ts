@@ -8,6 +8,8 @@ export const SAFEDOC_DEFAULT_TEMPLATE_PATHS: Record<BriefingLanguage, string> = 
   english: '/briefing-templates/english.pdf',
   russian: '/briefing-templates/russian.pdf',
   thai:    '/briefing-templates/thai.pdf',
+  sinhala: '/briefing-templates/sinhala.pdf',
+  nepali:  '/briefing-templates/nepali.pdf',
 };
 
 /**

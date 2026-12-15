@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentCompanyContext } from '@/lib/auth/company-context';
 import { resolveBriefingTemplatePath } from '@/lib/briefings/template-resolver';
-import type { BriefingLanguage } from '@/types';
+import { BRIEFING_LANGUAGE_LABELS, type BriefingLanguage } from '@/types';
 
-const VALID_LANGUAGES: BriefingLanguage[] = ['hebrew', 'arabic', 'english', 'russian', 'thai'];
+const VALID_LANGUAGES = Object.keys(BRIEFING_LANGUAGE_LABELS) as BriefingLanguage[];
 
 export async function GET(request: NextRequest) {
   const { context, error } = await getCurrentCompanyContext();

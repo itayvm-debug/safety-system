@@ -1,0 +1,221 @@
+{
+  "title": "Worker Safety Briefing — Construction Site",
+  "subtitle": "These safety rules are mandatory. Read them, understand them and follow them. Not clear? Ask the site foreman before you start work.",
+  "basis": "Under the Israeli Work Safety Ordinance, the Work Safety (Construction Work) Regulations and the Information and Worker Training Regulations",
+  "emergency_title": "Emergency",
+  "emergency": "Ambulance 101 · Fire 102 · Police 100 · and tell the foreman at once",
+  "risk_label": "Danger:",
+  "topics": [
+    {
+      "key": "ppe",
+      "title": "Personal protective equipment",
+      "risks": "Injuries to the head, eyes, hands and feet; being hit by a vehicle.",
+      "do": [
+        "Safety shoes, a helmet with chin strap and a high-visibility vest: required everywhere on site.",
+        "Safety glasses, gloves, hearing protection and a mask: as the job and the signs require.",
+        "Check your equipment before work. Damaged equipment is replaced at once by the foreman."
+      ],
+      "dont": [
+        "Never enter the site or work without protective equipment.",
+        "Never remove or modify protective equipment."
+      ]
+    },
+    {
+      "key": "plant",
+      "title": "Heavy machinery and traffic on site",
+      "risks": "Being run over, hit by a reversing machine, machine overturning.",
+      "do": [
+        "Only a licensed operator authorized in writing may operate a machine.",
+        "Walk only on marked paths. Make eye contact with the operator before you come near.",
+        "Reversing only with a signaller in a high-visibility vest. Site speed: up to 10 km/h."
+      ],
+      "dont": [
+        "Never stand within the swing area of a machine or behind it.",
+        "Never ride on a machine that is not made to carry people."
+      ]
+    },
+    {
+      "key": "height",
+      "title": "Work at height, scaffolds and ladders",
+      "risks": "Falling from height — the leading cause of death on construction sites.",
+      "do": [
+        "Work above 2 m: only with a valid work-at-height permit.",
+        "Work only from a complete scaffold or platform with guardrails. No guardrail? A harness clipped to an anchor point.",
+        "Openings and edges: fenced, or covered with a fixed and marked cover.",
+        "Ladder: in good condition, at 65°–76°, 1 m above the landing, one person on the ladder."
+      ],
+      "dont": [
+        "Never remove a guardrail, an opening cover or a scaffold part.",
+        "Never work at height in strong wind, in rain or when you feel unwell."
+      ]
+    },
+    {
+      "key": "electric",
+      "title": "Electricity and power tools",
+      "risks": "Electric shock, burns, fire.",
+      "do": [
+        "Plug tools only into a standard site board with a residual-current breaker, through an industrial extension cord in good condition.",
+        "Check the tool and cable before use. Damaged tool or cable: take it out of use and report it.",
+        "Cables hung up or protected: not in water and not across vehicle paths.",
+        "Overhead power line: keep at least 3.25 m from a line up to 33 kV and 5 m from a line above 33 kV — people and every part of equipment."
+      ],
+      "dont": [
+        "Never open an electrical board or repair electricity. Only a licensed electrician.",
+        "Never use makeshift connections or a household extension cord."
+      ]
+    },
+    {
+      "key": "excavation",
+      "title": "Excavations and trenches",
+      "risks": "Wall collapse and burial, falling into the trench, hitting a cable or pipe.",
+      "do": [
+        "Excavation deeper than 1.20 m: only with shoring or a safe slope, as the foreman instructs.",
+        "Soil and materials: at least 0.5 m from the edge.",
+        "Go in and out only by ladder, stairs or ramp.",
+        "The excavation is fenced and marked. Before digging: locate cables and pipes."
+      ],
+      "dont": [
+        "Never enter an excavation that is not shored or is flooded.",
+        "Never stand near a digging machine while it works."
+      ]
+    },
+    {
+      "key": "hot_work",
+      "title": "Hot work: welding, cutting, grinding",
+      "risks": "Fire, burns, eye injury, welding fumes.",
+      "do": [
+        "Hot work only with a hot-work permit and the foreman's approval.",
+        "Remove flammable materials around you. A fire extinguisher next to you and a fire watch during and after the work.",
+        "Welding mask, leather gloves and flame-resistant clothing. Gas cylinders: upright, tied, with a good regulator."
+      ],
+      "dont": [
+        "Never weld near flammable materials, solvents or gas cylinders.",
+        "Never leave a hot-work area without checking it at the end."
+      ]
+    },
+    {
+      "key": "lifting",
+      "title": "Lifting work",
+      "risks": "Falling load, being hit by a swinging load, crane collapse.",
+      "do": [
+        "Lifting only by a certified crane operator, guided by a certified signaller.",
+        "Lifting gear in good condition, marked and with a valid inspection. Correct, balanced rigging.",
+        "Guide the load with tag lines — not by hand."
+      ],
+      "dont": [
+        "Never stand or walk under a suspended load.",
+        "Never ride on a load or on the hook."
+      ]
+    },
+    {
+      "key": "hazmat",
+      "title": "Hazardous materials",
+      "risks": "Poisoning, chemical burns, skin and eye injury, fire.",
+      "do": [
+        "Read the label and the safety data sheet before use, and follow them.",
+        "Suitable gloves, glasses and mask. Work in a ventilated place.",
+        "Keep materials in the original container — closed and labelled, away from heat."
+      ],
+      "dont": [
+        "Never pour a material into a drinking bottle or an unlabelled container.",
+        "Never eat, drink or smoke while working with materials."
+      ]
+    },
+    {
+      "key": "noise",
+      "title": "Noise exposure",
+      "risks": "Permanent hearing loss, ringing in the ears, accidents because a warning was not heard.",
+      "do": [
+        "In a noise area (above 85 dB) and with noisy tools — hearing protection all the time.",
+        "Noisy tools: breaker hammer, saw, grinder, concrete drill, compressor, rock breaker.",
+        "Must you shout to be heard 1 m away? The noise is harmful — put on hearing protection.",
+        "Hearing tests and periodic medical checks (including an occupational physician for workers over 50) — you must attend."
+      ],
+      "dont": [
+        "Never remove hearing protection inside the noise area, even for a moment.",
+        "Never use a tool whose silencer or guard was removed."
+      ]
+    },
+    {
+      "key": "dust",
+      "title": "Dust exposure",
+      "risks": "Severe lung disease (silicosis) from dust when cutting and drilling concrete, stone and blocks; eye irritation.",
+      "do": [
+        "Cutting, drilling, grinding and breaking: with water or with dust extraction on the tool.",
+        "An FFP3 respirator fitted to the face — in every dusty job.",
+        "Clean dust by vacuum or by wetting. Work with your back to the wind.",
+        "Workers exposed to harmful dust: medical checks as the employer instructs and training every year."
+      ],
+      "dont": [
+        "Never clean dust with a dry broom or compressed air.",
+        "Never eat or smoke in a dusty area. Wash hands and face before eating."
+      ]
+    },
+    {
+      "key": "hygiene",
+      "title": "Occupational hygiene and welfare: heat, water, personal hygiene, lifting",
+      "risks": "Heat stroke and dehydration, illness from contamination, back injuries.",
+      "do": [
+        "Drink water often: a cup every 15–20 minutes on hot days, even if you are not thirsty.",
+        "Breaks in the shade. Long, light-coloured clothing, neck cover and sunscreen.",
+        "Dizziness, nausea, headache or confusion? Stop, move to the shade and report at once.",
+        "Eat only in the eating area. Wash hands before eating and after the toilet.",
+        "A load over 15 kg — not alone: two people or a lifting aid. Bend your knees, keep your back straight."
+      ],
+      "dont": [
+        "Never drink water that is not marked as drinking water.",
+        "Never work under the influence of alcohol, drugs or drowsy medicine."
+      ]
+    },
+    {
+      "key": "waste",
+      "title": "Order, cleanliness and the waste area",
+      "risks": "Tripping and falling, puncture from nails or rebar, fire, blocked escape routes.",
+      "do": [
+        "Waste only into the container or the marked waste area on site — after every job and at the end of every day.",
+        "Waste from more than 2 m high: only through a closed chute or trough, into a fenced area.",
+        "Hazardous waste (oil, paint, solvents, chemical packaging) — into a separate, labelled container.",
+        "Protruding nails — pull out or bend over. Rebar ends — with protective caps.",
+        "Passages, stairs and emergency exits — always clear."
+      ],
+      "dont": [
+        "Never throw materials or waste from height.",
+        "Never burn waste on site."
+      ]
+    },
+    {
+      "key": "emergency",
+      "title": "Emergency and first aid",
+      "risks": "Accident, fire, a worker injured or feeling unwell.",
+      "do": [
+        "Know where the first-aid box, the fire extinguishers and the assembly point are on site.",
+        "In an incident: move away from the danger, call for help (ambulance 101) and tell the foreman at once.",
+        "Do not move an injured person — unless they are in immediate danger.",
+        "Report every accident, even a minor one, and every near miss."
+      ],
+      "dont": [
+        "Never block fire extinguishers, the first-aid box or escape routes."
+      ]
+    },
+    {
+      "key": "general",
+      "title": "Conduct on site",
+      "risks": "Most accidents happen because of shortcuts or lack of attention.",
+      "do": [
+        "Work only after a safety briefing, and only on the job you were given and trained for.",
+        "Follow the foreman's instructions and the signs on site.",
+        "Saw a danger? Stop, keep people away and tell the foreman at once."
+      ],
+      "dont": [
+        "Never work under the influence of alcohol or drugs.",
+        "Never use a phone while operating a machine or working at height.",
+        "Never work alone in a dangerous area.",
+        "Never bring unauthorized people or children onto the site."
+      ]
+    }
+  ],
+  "declaration_title": "Worker's declaration",
+  "declaration": "I confirm that I received a safety briefing in a language I understand, that I read and understood the safety rules in this document, and that I had the opportunity to ask questions. I undertake to follow them, to use the protective equipment and to report every hazard and accident.",
+  "validity": "This briefing is valid for one year. It is renewed at least once a year and whenever the work or the risks change.",
+  "footer": "Worker Safety Briefing · Page {n} of {N}"
+}
