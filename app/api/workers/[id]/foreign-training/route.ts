@@ -36,7 +36,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     if (c.value && c.value.length < 2) return NextResponse.json({ error: 'אזרחות קצרה מדי' }, { status: 400 });
     patch.citizenship = c.value;
   }
-  if (Object.keys(patch).length === 0) return NextResponse.json({ error: 'אין שדות לעדכון' }, { status: 400 });
+  if (Object.keys(patch).length === 0) return NextResponse.json({ error: 'לא שונה אף פרט — אין מה לשמור.' }, { status: 400 });
 
   const supabase = createServiceClient();
   const worker = await loadForeignWorker(supabase, id, context.companyId);

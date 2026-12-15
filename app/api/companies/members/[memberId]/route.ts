@@ -24,7 +24,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 
     if ('role' in body) {
       if (!['admin', 'member'].includes(body.role)) {
-        return NextResponse.json({ error: 'role לא חוקי — חייב להיות admin או member' }, { status: 400 });
+        return NextResponse.json({ error: 'יש לבחור הרשאה: מנהל או משתמש' }, { status: 400 });
       }
       updates.role = body.role;
     }
@@ -34,7 +34,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     }
 
     if (Object.keys(updates).length === 0) {
-      return NextResponse.json({ error: 'לא נשלח שום שדה לעדכון' }, { status: 400 });
+      return NextResponse.json({ error: 'לא שונה אף פרט — אין מה לשמור.' }, { status: 400 });
     }
 
     const supabase = createServiceClient();
@@ -85,7 +85,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     if (patchError) return serverErrorResponse(patchError, '/api/companies/members/[memberId]');
     return NextResponse.json(updated);
   } catch {
-    return NextResponse.json({ error: 'שגיאת שרת' }, { status: 500 });
+    return NextResponse.json({ error: 'אירעה תקלה בשרת והפעולה לא בוצעה. נסה שוב בעוד רגע.' }, { status: 500 });
   }
 }
 

@@ -255,7 +255,7 @@ function CreateCompanyWizard({
         }),
       });
       const data = await res.json() as Company & { error?: string };
-      if (!res.ok) { setError(toUserMessage(data.error, 'שגיאה ביצירה')); return; }
+      if (!res.ok) { setError(toUserMessage(data.error, 'היצירה לא בוצעה — נסה שוב בעוד רגע.')); return; }
 
       setUploadedLogoPath(null); // logo belongs to company now — skip cleanup on close
       setCreatedCompany(data);

@@ -83,7 +83,7 @@ export default function InstructorsClient({ canManage }: { canManage: boolean })
   }
 
   if (loading) return <p className="text-sm text-gray-500">טוען...</p>;
-  if (loadError) return <p className="text-sm text-red-600">{loadError}</p>;
+  if (loadError) return <p role="alert" className="text-sm text-red-600">{loadError}</p>;
 
   const companyMissing = company && (!company.address?.trim() || !company.registration?.trim());
 
@@ -197,7 +197,7 @@ function InstructorCard({ instructor: i, canManage, onEdit, onSign, onChanged, o
           </button>
         )}
       </div>
-      {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
+      {error && <p role="alert" className="mt-2 text-xs text-red-600">{error}</p>}
     </li>
   );
 }
@@ -268,7 +268,7 @@ function InstructorForm({ initial, instructorId, onCancel, onSaved }: {
         </div>
       </fieldset>
       {field('other_topics', 'נושאים נוספים', { placeholder: 'אם יש נושא שלא מופיע ברשימה' })}
-      {error && <p className="text-xs text-red-600">{error}</p>}
+      {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
       <div className="flex gap-2">
         <button type="button" onClick={() => void save()} disabled={saving} className={BTN}>
           {saving ? 'שומר...' : instructorId ? 'שמור' : 'שמור והמשך לחתימה'}
@@ -334,7 +334,7 @@ function SignDeclaration({ instructor, company, onCancel, onSigned }: {
         <p className="mb-1 text-sm font-medium text-gray-700">חתימה</p>
         <SignaturePad onCapture={setSignature} />
       </div>
-      {error && <p className="text-xs text-red-600">{error}</p>}
+      {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
       <div className="flex gap-2">
         <button type="button" onClick={() => void sign()} disabled={saving || !signature} className={BTN}>
           {saving ? 'שומר...' : 'אני מצהיר — חתום ושמור'}

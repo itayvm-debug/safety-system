@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
   const entityId   = searchParams.get('entity_id');
 
   if (!entityType || !entityId)
-    return NextResponse.json({ error: 'entity_type ו-entity_id נדרשים' }, { status: 400 });
+    return NextResponse.json({ error: 'לא צוין לאיזה פריט שייכת ההערה — רענן את הדף ונסה שוב.' }, { status: 400 });
 
   if (!VALID_TYPES.includes(entityType))
     return NextResponse.json({ error: 'סוג ישות לא תקין' }, { status: 400 });
@@ -52,7 +52,7 @@ export async function POST(request: NextRequest) {
   const body = jsonIn.body;
   const { entity_type, entity_id, content, status } = body;
 
-  if (!entity_type || !entity_id) return NextResponse.json({ error: 'entity_type ו-entity_id נדרשים' }, { status: 400 });
+  if (!entity_type || !entity_id) return NextResponse.json({ error: 'לא צוין לאיזה פריט שייכת ההערה — רענן את הדף ונסה שוב.' }, { status: 400 });
   if (!content?.trim()) return NextResponse.json({ error: 'תוכן ההערה נדרש' }, { status: 400 });
 
   if (!VALID_TYPES.includes(entity_type as EntityType))

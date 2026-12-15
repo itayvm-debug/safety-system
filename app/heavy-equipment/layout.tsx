@@ -4,7 +4,7 @@ export default function HeavyEquipmentLayout({ children }: { children: React.Rea
   return (
     <div className="min-h-screen bg-gray-50">
       <NavBar />
-      <main className="max-w-5xl mx-auto px-4 py-6">{children}</main>
+      <main id="main-content" className="max-w-5xl mx-auto px-4 py-6">{children}</main>
     </div>
   );
 }

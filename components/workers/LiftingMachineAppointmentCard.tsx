@@ -452,7 +452,7 @@ export default function LiftingMachineAppointmentCard({
       });
 
       const data = await res.json();
-      if (!res.ok) { setError(toUserMessage(data.error, 'שגיאה בשמירה')); return; }
+      if (!res.ok) { setError(toUserMessage(data.error, 'השמירה לא בוצעה — נסה שוב בעוד רגע.')); return; }
 
       setLocalAppts((prev) => [data, ...prev]);
       onAppointmentAdded(data);
@@ -739,7 +739,7 @@ export default function LiftingMachineAppointmentCard({
               )}
 
               {error && (
-                <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-sm text-red-700">
+                <div role="alert" className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-sm text-red-700">
                   {error}
                 </div>
               )}

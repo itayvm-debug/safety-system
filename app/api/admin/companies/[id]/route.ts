@@ -59,13 +59,13 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     ) ? (body.settings as Record<string, unknown>) : null;
 
     if (Object.keys(updates).length === 0 && !incomingSettings) {
-      return NextResponse.json({ error: 'לא נשלח שום שדה לעדכון' }, { status: 400 });
+      return NextResponse.json({ error: 'לא שונה אף פרט — אין מה לשמור.' }, { status: 400 });
     }
 
     if ('slug' in updates) {
       const slug = String(updates.slug).trim().toLowerCase().replace(/\s+/g, '-');
       if (!/^[a-z0-9-]+$/.test(slug)) {
-        return NextResponse.json({ error: 'slug חייב להכיל רק אותיות אנגלית קטנות, ספרות ומקפים' }, { status: 400 });
+        return NextResponse.json({ error: 'המזהה הקצר של החברה יכול להכיל רק אותיות קטנות באנגלית, ספרות ומקפים' }, { status: 400 });
       }
       updates.slug = slug;
     }
@@ -108,7 +108,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 
     if (patchError) {
       if (patchError.message.includes('unique') || patchError.message.includes('duplicate')) {
-        return NextResponse.json({ error: 'slug כבר קיים במערכת' }, { status: 409 });
+        return NextResponse.json({ error: 'המזהה הקצר הזה כבר בשימוש אצל חברה אחרת — בחר מזהה אחר' }, { status: 409 });
       }
       if (patchError.code === 'PGRST116') {
         return NextResponse.json({ error: 'חברה לא נמצאה' }, { status: 404 });
@@ -118,6 +118,6 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 
     return NextResponse.json(company);
   } catch {
-    return NextResponse.json({ error: 'שגיאת שרת' }, { status: 500 });
+    return NextResponse.json({ error: 'אירעה תקלה בשרת והפעולה לא בוצעה. נסה שוב בעוד רגע.' }, { status: 500 });
   }
 }

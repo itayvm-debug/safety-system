@@ -45,13 +45,13 @@ function LiftingImageUploader({ equipmentId, imageUrl, onUploaded }: { equipment
         method: 'PATCH', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ image_url: ud.path }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (res.ok) {
         onUploaded(ud.path);
         setImgSrc(null);
-        fetch(`/api/signed-url?path=${encodeURIComponent(ud.path)}`).then((r) => r.json()).then((d) => { if (d.url) setImgSrc(d.url); });
+        fetch(`/api/signed-url?path=${encodeURIComponent(ud.path)}`).then((r) => r.json()).then((d) => { if (d.url) setImgSrc(d.url); }).catch(() => {});
       } else {
-        setUploadError(toUserMessage(data.error, 'שגיאה בשמירת התמונה'));
+        setUploadError(toUserMessage(data.error, 'התמונה הועלתה אך לא נשמרה בכלי — נסה שוב.'));
       }
     } catch {
       setUploadError(connectionErrorMessage());
@@ -99,7 +99,7 @@ function LiftingImageUploader({ equipmentId, imageUrl, onUploaded }: { equipment
           </button>
           <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handleUpload} />
         </div>
-        {uploadError && <p className="text-xs text-red-600 mt-1 text-center">{uploadError}</p>}
+        {uploadError && <p role="alert" className="text-xs text-red-600 mt-1 text-center">{uploadError}</p>}
       </div>
 
       {cameraOpen && (
@@ -155,7 +155,7 @@ export default function LiftingEquipmentDetail({ equipment }: { equipment: Lifti
       });
       const data = await res.json();
       if (res.ok) { setEq(data); setHasPending(false); setSaveSuccess(true); setTimeout(() => setSaveSuccess(false), 3000); }
-      else setSaveError(toUserMessage(data.error, 'שגיאה בשמירה — נסה שנית'));
+      else setSaveError(toUserMessage(data.error, 'השמירה לא בוצעה — נסה שוב בעוד רגע.'));
     } catch { setSaveError(connectionErrorMessage()); }
     finally { setSavingExpiry(false); }
   }
@@ -170,7 +170,7 @@ export default function LiftingEquipmentDetail({ equipment }: { equipment: Lifti
       });
       const data = await res.json();
       if (res.ok) setEq(data);
-      else setToggleError(toUserMessage(data.error, 'שגיאה — נסה שנית'));
+      else setToggleError(toUserMessage(data.error, 'הפעולה לא בוצעה בגלל תקלה — נסה שוב בעוד רגע.'));
     } catch { setToggleError(connectionErrorMessage()); }
     finally { setTogglingActive(false); }
   }
@@ -186,7 +186,7 @@ export default function LiftingEquipmentDetail({ equipment }: { equipment: Lifti
         body: JSON.stringify({ is_archived: true }),
       });
       if (res.ok) { router.push('/lifting-equipment'); router.refresh(); }
-      else { const d = await res.json().catch(() => ({})); setArchiveError(toUserMessage(d.error, 'שגיאה בהעברה לארכיון — נסה שנית')); }
+      else { const d = await res.json().catch(() => ({})); setArchiveError(toUserMessage(d.error, 'ההעברה לארכיון לא בוצעה — נסה שוב בעוד רגע.')); }
     } catch { setArchiveError(connectionErrorMessage()); }
     finally { setDeleting(false); }
   }
@@ -200,8 +200,8 @@ export default function LiftingEquipmentDetail({ equipment }: { equipment: Lifti
       });
       const data = await res.json();
       if (res.ok) setEq(data);
-      else setFileError(toUserMessage(data.error, 'שגיאה'));
-    } catch { setFileError('שגיאה'); }
+      else setFileError(toUserMessage(data.error, 'הפעולה לא בוצעה בגלל תקלה — נסה שוב בעוד רגע.'));
+    } catch (e) { setFileError(toUserMessage(e, 'הפעולה לא בוצעה בגלל תקלה — נסה שוב בעוד רגע.')); }
   }
 
   async function handleDeleteFile() {
@@ -213,7 +213,7 @@ export default function LiftingEquipmentDetail({ equipment }: { equipment: Lifti
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok) setEq(data);
-      else setFileError(toUserMessage(data.error, 'שגיאה במחיקת הקובץ'));
+      else setFileError(toUserMessage(data.error, 'מחיקת הקובץ לא בוצעה — נסה שוב בעוד רגע.'));
     } catch { setFileError(connectionErrorMessage()); }
   }
 
@@ -297,7 +297,7 @@ export default function LiftingEquipmentDetail({ equipment }: { equipment: Lifti
               dir="ltr" />
           </div>
 
-          {fileError && <p className="text-xs text-red-600 mb-2">{fileError}</p>}
+          {fileError && <p role="alert" className="text-xs text-red-600 mb-2">{fileError}</p>}
 
           <div className="space-y-2">
             <FileUploadZone
@@ -323,7 +323,7 @@ export default function LiftingEquipmentDetail({ equipment }: { equipment: Lifti
             {saveSuccess
               ? <p className="text-sm text-green-600 font-medium">✓ נשמר בהצלחה</p>
               : saveError
-                ? <p className="text-sm text-red-600">{saveError}</p>
+                ? <p role="alert" className="text-sm text-red-600">{saveError}</p>
                 : <p className="text-sm text-gray-500">שינוי תאריך ממתין לשמירה</p>
             }
             {hasPending && !saveSuccess && (

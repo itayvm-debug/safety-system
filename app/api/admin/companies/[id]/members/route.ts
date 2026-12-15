@@ -36,11 +36,11 @@ export async function POST(request: NextRequest, { params }: Params) {
     const { user_id, role } = body;
 
     if (!user_id?.trim()) {
-      return NextResponse.json({ error: 'שדה חובה חסר: user_id' }, { status: 400 });
+      return NextResponse.json({ error: 'יש לבחור משתמש' }, { status: 400 });
     }
 
     if (!['owner', 'admin', 'member'].includes(role)) {
-      return NextResponse.json({ error: 'role לא חוקי — חייב להיות owner, admin או member' }, { status: 400 });
+      return NextResponse.json({ error: 'יש לבחור הרשאה: בעלים, מנהל או משתמש' }, { status: 400 });
     }
 
     const supabase = createServiceClient();
@@ -105,6 +105,6 @@ export async function POST(request: NextRequest, { params }: Params) {
 
     return NextResponse.json(memberData, { status: 201 });
   } catch {
-    return NextResponse.json({ error: 'שגיאת שרת' }, { status: 500 });
+    return NextResponse.json({ error: 'אירעה תקלה בשרת והפעולה לא בוצעה. נסה שוב בעוד רגע.' }, { status: 500 });
   }
 }

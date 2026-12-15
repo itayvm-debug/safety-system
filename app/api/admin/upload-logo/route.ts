@@ -3,6 +3,7 @@ import { randomBytes } from 'crypto';
 import { createServiceClient } from '@/lib/supabase/server';
 import { requireAdmin } from '@/lib/auth/api';
 import { serverErrorResponse } from '@/lib/http/api-errors';
+import { UPLOAD_MESSAGES, contentMatchesType, extensionMismatchMessage, resolveExtension } from '@/lib/uploads/file-check';
 
 export const runtime = 'nodejs';
 
@@ -22,23 +23,28 @@ export async function POST(request: NextRequest) {
   try {
     formData = await request.formData();
   } catch {
-    return NextResponse.json({ error: 'שגיאה בפרסינג הקובץ' }, { status: 400 });
+    return NextResponse.json({ error: 'הקובץ לא התקבל בשלמותו — ייתכן שהחיבור נקטע. נסה להעלות שוב.' }, { status: 400 });
   }
 
   const file = formData.get('file') as File | null;
-  if (!file) return NextResponse.json({ error: 'קובץ נדרש' }, { status: 400 });
+  if (!file || typeof file === 'string') return NextResponse.json({ error: 'לא צורף קובץ — בחר קובץ ונסה שוב.' }, { status: 400 });
 
   if (file.size > 2 * 1024 * 1024) {
-    return NextResponse.json({ error: 'הקובץ גדול מדי (מקסימום 2MB)' }, { status: 400 });
+    return NextResponse.json({ error: 'קובץ הלוגו גדול מ-2MB. הקטן את התמונה ונסה שוב.' }, { status: 400 });
   }
 
   if (!Object.hasOwn(MIME_TO_EXT, file.type)) {
-    return NextResponse.json({ error: 'סוג קובץ לא מורשה (PNG, JPG, WEBP בלבד)' }, { status: 400 });
+    return NextResponse.json({ error: 'הלוגו חייב להיות תמונה מסוג PNG, JPG או WEBP.' }, { status: 400 });
   }
 
-  const rawExt = (file.name.split('.').pop() ?? '').toLowerCase();
-  if (!MIME_TO_EXT[file.type].includes(rawExt)) {
-    return NextResponse.json({ error: 'אי-התאמה בין סוג הקובץ לסיומת' }, { status: 400 });
+  const rawExt = resolveExtension(file.name, file.type);
+  if (!rawExt) {
+    return NextResponse.json({ error: extensionMismatchMessage((file.name.split('.').pop() ?? '').toLowerCase(), file.type) }, { status: 400 });
+  }
+
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (!contentMatchesType(bytes, file.type)) {
+    return NextResponse.json({ error: UPLOAD_MESSAGES.wrongContent }, { status: 400 });
   }
 
   const fileName = `company-logos/${Date.now()}-${randomBytes(8).toString('hex')}.${rawExt}`;
@@ -46,7 +52,7 @@ export async function POST(request: NextRequest) {
 
   const { error: uploadError } = await supabase.storage
     .from('worker-files')
-    .upload(fileName, file, { upsert: false, contentType: file.type });
+    .upload(fileName, bytes, { upsert: false, contentType: file.type });
 
   if (uploadError) {
     return serverErrorResponse(uploadError, '/api/admin/upload-logo');
@@ -60,7 +66,7 @@ export async function DELETE(request: NextRequest) {
   if (error) return error;
 
   const path = request.nextUrl.searchParams.get('path');
-  if (!path) return NextResponse.json({ error: 'path נדרש' }, { status: 400 });
+  if (!path) return NextResponse.json({ error: 'לא צוין איזה קובץ — רענן את הדף ונסה שוב.' }, { status: 400 });
 
   // Restrict to the company-logos/ prefix to prevent arbitrary storage deletion.
   if (!path.startsWith('company-logos/')) {

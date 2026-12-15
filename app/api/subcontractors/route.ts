@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
   const { companyId } = context;
 
   const body = await request.json().catch(() => null);
-  if (!body || typeof body !== 'object') return NextResponse.json({ error: 'בקשה לא תקינה' }, { status: 400 });
+  if (!body || typeof body !== 'object') return NextResponse.json({ error: 'הבקשה לא תקינה — בדוק את הפרטים ונסה שוב.' }, { status: 400 });
 
   const name = optionalText(body.name, 'שם קבלן', 200);
   if (!name.ok) return NextResponse.json({ error: name.error }, { status: 400 });

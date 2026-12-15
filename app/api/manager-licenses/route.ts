@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
   const { companyId } = context;
 
   const workerId = request.nextUrl.searchParams.get('worker_id');
-  if (!workerId) return NextResponse.json({ error: 'worker_id נדרש' }, { status: 400 });
+  if (!workerId) return NextResponse.json({ error: 'לא צוין איזה עובד — רענן את הדף ונסה שוב.' }, { status: 400 });
 
   const supabase = createServiceClient();
 
@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
   const body = jsonIn.body;
   const { worker_id, license_type, file_url, expiry_date, vehicle_number } = body;
 
-  if (!worker_id) return NextResponse.json({ error: 'worker_id נדרש' }, { status: 400 });
+  if (!worker_id) return NextResponse.json({ error: 'לא צוין איזה עובד — רענן את הדף ונסה שוב.' }, { status: 400 });
   if (!license_type?.trim()) return NextResponse.json({ error: 'סוג הרישיון נדרש' }, { status: 400 });
   if (license_type.trim() === FOREMAN_REGISTRY_TYPE) {
     const regError = foremanRegistryExpiryError(expiry_date);

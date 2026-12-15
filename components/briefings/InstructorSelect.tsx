@@ -36,7 +36,7 @@ export default function InstructorSelect({ id, value, onChange, label = 'המד�
     return () => { cancelled = true; };
   }, []);
 
-  if (error) return <p className="text-xs text-red-600">{error}</p>;
+  if (error) return <p role="alert" className="text-xs text-red-600">{error}</p>;
   if (options === null) return <p className="text-xs text-gray-500">טוען מדריכים...</p>;
   if (options.length === 0) {
     return (

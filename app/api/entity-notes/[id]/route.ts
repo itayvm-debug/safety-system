@@ -40,7 +40,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   }
 
   if (Object.keys(updates).length === 0) {
-    return NextResponse.json({ error: 'אין שדות לעדכון' }, { status: 400 });
+    return NextResponse.json({ error: 'לא שונה אף פרט — אין מה לשמור.' }, { status: 400 });
   }
 
   const { data, error: dbError } = await supabase

@@ -45,7 +45,7 @@ export default function LiftingForm({ equipment }: Props) {
         }),
       });
       const data = await res.json();
-      if (!res.ok) { setError(toUserMessage(data.error, 'שגיאה')); return; }
+      if (!res.ok) { setError(toUserMessage(data.error, 'הפעולה לא בוצעה בגלל תקלה — נסה שוב בעוד רגע.')); return; }
       router.push(`/lifting-equipment/${data.id}`);
       router.refresh();
     } catch {
@@ -66,7 +66,7 @@ export default function LiftingForm({ equipment }: Props) {
 
       <div>
         <label className="block text-sm font-medium text-gray-700 mb-1">קבלן משנה <span className="text-gray-400 text-xs">(אופציונלי)</span></label>
-        <select value={form.subcontractor_id} onChange={(e) => setForm({ ...form, subcontractor_id: e.target.value })}
+        <select aria-label="קבלן משנה" value={form.subcontractor_id} onChange={(e) => setForm({ ...form, subcontractor_id: e.target.value })}
           className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-400 bg-white">
           <option value="">— ללא קבלן משנה —</option>
           {subcontractors.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
@@ -75,12 +75,12 @@ export default function LiftingForm({ equipment }: Props) {
 
       <div>
         <label className="block text-sm font-medium text-gray-700 mb-1">פרויקט <span className="text-gray-400 text-xs">(אופציונלי)</span></label>
-        <input type="text" value={form.project_name} onChange={(e) => setForm({ ...form, project_name: e.target.value })}
+        <input aria-label="פרויקט" type="text" value={form.project_name} onChange={(e) => setForm({ ...form, project_name: e.target.value })}
           placeholder="שם הפרויקט / האתר"
           className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-400" />
       </div>
 
-      {error && <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-4 py-3">{error}</p>}
+      {error && <p role="alert" className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-4 py-3">{error}</p>}
 
       <div className="flex gap-3 pt-2">
         <button type="submit" disabled={loading}

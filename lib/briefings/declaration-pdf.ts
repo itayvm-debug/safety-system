@@ -9,6 +9,7 @@ import { formatDateIL } from '@/lib/utils/date';
 import { instructorTopicLabels } from './instructor-topics';
 import { toUserMessage } from '@/lib/http/user-messages';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
+import { uploadFile, uploadGeneratedPdf } from '@/lib/uploads/client-upload';
 
 export interface DeclarationCompany {
   name: string;
@@ -288,18 +289,13 @@ export function pngDataUrlToBlob(dataUrl: string): Blob {
 }
 
 async function upload(blob: Blob, name: string, folder: string): Promise<string> {
-  const fd = new FormData();
-  fd.append('file', blob, name);
-  fd.append('folder', folder);
-  let res: Response;
   try {
-    res = await fetch('/api/upload', { method: 'POST', body: fd });
-  } catch {
-    throw new Error(connectionErrorMessage());
+    return blob.type === 'application/pdf'
+      ? await uploadGeneratedPdf(blob, folder, name)
+      : await uploadFile(blob, folder, name);
+  } catch (e) {
+    throw new Error(toUserMessage(e, 'העלאת ההצהרה נכשלה — נסה שוב.'));
   }
-  const d = (await res.json().catch(() => ({}))) as { path?: string; error?: string };
-  if (!res.ok || !d.path) throw new Error(toUserMessage(d.error, `העלאת ההצהרה נכשלה (קוד ${res.status}) — נסה שוב.`));
-  return d.path;
 }
 
 /** PDF + signature → upload → record. Returns the signed instructor row. */

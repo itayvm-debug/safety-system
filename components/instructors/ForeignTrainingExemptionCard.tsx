@@ -56,7 +56,7 @@ export default function ForeignTrainingExemptionCard({ canManage }: { canManage:
     }
   }
 
-  if (loadError) return <p className="text-sm text-red-600">{loadError}</p>;
+  if (loadError) return <p role="alert" className="text-sm text-red-600">{loadError}</p>;
   if (!state) return null;
 
   return (

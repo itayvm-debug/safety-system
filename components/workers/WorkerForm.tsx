@@ -77,7 +77,7 @@ export default function WorkerForm({ worker }: WorkerFormProps) {
       const data = await res.json();
 
       if (!res.ok) {
-        setError(toUserMessage(data.error, 'שגיאה בשמירה'));
+        setError(toUserMessage(data.error, 'השמירה לא בוצעה — נסה שוב בעוד רגע.'));
         return;
       }
 
@@ -162,7 +162,7 @@ export default function WorkerForm({ worker }: WorkerFormProps) {
         <label className="block text-sm font-medium text-gray-700 mb-1">
           טלפון <span className="text-gray-400 text-xs">(אופציונלי)</span>
         </label>
-        <input
+        <input aria-label="טלפון"
           type="tel"
           value={formData.phone}
           onChange={(e) => setFormData((p) => ({ ...p, phone: e.target.value }))}
@@ -177,7 +177,7 @@ export default function WorkerForm({ worker }: WorkerFormProps) {
         <label className="block text-sm font-medium text-gray-700 mb-1">
           פרויקט <span className="text-gray-400 text-xs">(אופציונלי)</span>
         </label>
-        <input
+        <input aria-label="פרויקט"
           type="text"
           value={formData.project_name}
           onChange={(e) => setFormData((p) => ({ ...p, project_name: e.target.value }))}
@@ -191,7 +191,7 @@ export default function WorkerForm({ worker }: WorkerFormProps) {
         <label className="block text-sm font-medium text-gray-700 mb-1">
           הערות <span className="text-gray-400 text-xs">(אופציונלי)</span>
         </label>
-        <textarea
+        <textarea aria-label="הערות"
           value={formData.notes}
           onChange={(e) => setFormData((p) => ({ ...p, notes: e.target.value }))}
           rows={3}
@@ -201,7 +201,7 @@ export default function WorkerForm({ worker }: WorkerFormProps) {
       </div>
 
       {error && (
-        <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg px-4 py-3 text-sm">
+        <div role="alert" className="bg-red-50 border border-red-200 text-red-700 rounded-lg px-4 py-3 text-sm">
           {error}
         </div>
       )}

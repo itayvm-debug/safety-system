@@ -81,7 +81,7 @@ export default function ForeignTrainingCard({ worker, trainings, onTrainingsChan
       <EntryFields workerId={worker.id} firstEntryDate={firstEntryDate} citizenship={citizenship} onSaved={onEntryChange} />
 
       <div>
-        <h3 className="text-sm font-semibold text-gray-700 mb-2">אישור ההדרכה</h3>
+        <h2 className="text-sm font-semibold text-gray-700 mb-2">אישור ההדרכה</h2>
         {trainings.length > 0 ? (
           <div className="space-y-2">
             {trainings.map((t) => (
@@ -195,7 +195,7 @@ function AddTraining({ workerId, onAdded }: { workerId: string; onAdded: (t: For
       </div>
       <FileUploadZone folder="documents" ariaLabel="אישור ההדרכה הנוספת" onUploaded={(p) => setFileUrl(p)}
         currentFileName={fileUrl ? 'הקובץ הועלה' : undefined} />
-      {error && <p className="text-xs text-red-600">{error}</p>}
+      {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
       <div className="flex gap-2">
         <button type="button" onClick={() => setOpen(false)} className="px-3 py-1.5 text-sm border border-gray-300 rounded-lg text-gray-600">ביטול</button>
         <button type="button" onClick={save} disabled={saving}
@@ -227,7 +227,7 @@ function TrainingRow({ training, onDeleted }: { training: ForeignWorkerTraining;
         <StatusBadge status="valid" size="sm" />
       </div>
       <p className="text-xs text-gray-500">{training.hours} שעות{training.language ? ` · ${training.language}` : ''}</p>
-      {error && <p className="text-xs text-red-600">{error}</p>}
+      {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
       <div className="flex items-center gap-3">
         <DownloadFileButton path={training.file_url} className="text-sm text-orange-500 hover:text-orange-600 disabled:opacity-50" />
         {confirm ? (

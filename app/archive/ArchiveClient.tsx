@@ -42,7 +42,7 @@ function ArchiveRow({ item, onRestored, onDeleted }: {
         body: JSON.stringify({ is_archived: false }),
       });
       if (res.ok) onRestored(item.id);
-      else { const d = await res.json(); setRowError(toUserMessage(d.error, 'שגיאה')); }
+      else { const d = await res.json(); setRowError(toUserMessage(d.error, 'הפעולה לא בוצעה בגלל תקלה — נסה שוב בעוד רגע.')); }
     } catch { setRowError(connectionErrorMessage()); } finally { setRestoring(false); }
   }
 
@@ -62,7 +62,7 @@ function ArchiveRow({ item, onRestored, onDeleted }: {
         onDeleted(item.id);
       } else {
         const d = await res.json().catch(() => ({}));
-        setModalError(toUserMessage(d.error, 'שגיאה'));
+        setModalError(toUserMessage(d.error, 'הפעולה לא בוצעה בגלל תקלה — נסה שוב בעוד רגע.'));
       }
     } catch { setModalError(connectionErrorMessage()); } finally { setDeleting(false); }
   }
@@ -83,7 +83,7 @@ function ArchiveRow({ item, onRestored, onDeleted }: {
               {formatDate(item.archived_at)}
             </p>
           )}
-          {rowError && <p className="text-xs text-red-600 mt-0.5">{rowError}</p>}
+          {rowError && <p role="alert" className="text-xs text-red-600 mt-0.5">{rowError}</p>}
         </div>
         <div className="flex gap-2 shrink-0">
           <button
@@ -133,7 +133,7 @@ function ArchiveRow({ item, onRestored, onDeleted }: {
             </label>
 
             {modalError && (
-              <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2 mb-4">
+              <p role="alert" className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2 mb-4">
                 {modalError}
               </p>
             )}

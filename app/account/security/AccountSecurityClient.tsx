@@ -38,7 +38,7 @@ export default function AccountSecurityClient() {
     try {
       const res = await fetch('/api/account/mfa', { method: 'POST' });
       const data = await res.json();
-      if (!res.ok) { setError(toUserMessage(data.error, 'שגיאה')); return; }
+      if (!res.ok) { setError(toUserMessage(data.error, 'הפעולה לא בוצעה בגלל תקלה — נסה שוב בעוד רגע.')); return; }
       setEnrolment({ qrSvg: data.qrSvg, secret: data.secret });
     } catch { setError(connectionErrorMessage()); } finally { setBusy(false); }
   }
@@ -53,7 +53,7 @@ export default function AccountSecurityClient() {
         body: JSON.stringify({ code: code.trim() }),
       });
       const data = await res.json();
-      if (!res.ok) { setError(toUserMessage(data.error, 'קוד שגוי')); setCode(''); return; }
+      if (!res.ok) { setError(toUserMessage(data.error, 'הקוד שגוי. ודא שהשעה בטלפון נכונה והקלד את הקוד העדכני מהאפליקציה.')); setCode(''); return; }
       setDone(true); setEnrolment(null); setCode('');
       await load();
     } catch { setError(connectionErrorMessage()); } finally { setBusy(false); }

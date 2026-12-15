@@ -34,16 +34,16 @@ export async function POST(request: NextRequest) {
     } = body;
 
     if (!name?.trim()) {
-      return NextResponse.json({ error: 'שדה חובה חסר: name' }, { status: 400 });
+      return NextResponse.json({ error: 'יש להזין את שם החברה' }, { status: 400 });
     }
 
     if (!slug?.trim()) {
-      return NextResponse.json({ error: 'שדה חובה חסר: slug' }, { status: 400 });
+      return NextResponse.json({ error: 'יש להזין מזהה קצר לחברה (אותיות באנגלית)' }, { status: 400 });
     }
 
     const normalizedSlug = slug.trim().toLowerCase().replace(/\s+/g, '-');
     if (!/^[a-z0-9-]+$/.test(normalizedSlug)) {
-      return NextResponse.json({ error: 'slug חייב להכיל רק אותיות אנגלית קטנות, ספרות ומקפים' }, { status: 400 });
+      return NextResponse.json({ error: 'המזהה הקצר של החברה יכול להכיל רק אותיות קטנות באנגלית, ספרות ומקפים' }, { status: 400 });
     }
 
     const supabase = createServiceClient();
@@ -55,7 +55,7 @@ export async function POST(request: NextRequest) {
       .maybeSingle();
 
     if (existing) {
-      return NextResponse.json({ error: 'slug כבר קיים במערכת' }, { status: 409 });
+      return NextResponse.json({ error: 'המזהה הקצר הזה כבר בשימוש אצל חברה אחרת — בחר מזהה אחר' }, { status: 409 });
     }
 
     const companyPhone = optionalPhone(phone);
@@ -83,7 +83,7 @@ export async function POST(request: NextRequest) {
 
     if (insertError) {
       if (insertError.message.includes('unique') || insertError.message.includes('duplicate')) {
-        return NextResponse.json({ error: 'slug כבר קיים במערכת' }, { status: 409 });
+        return NextResponse.json({ error: 'המזהה הקצר הזה כבר בשימוש אצל חברה אחרת — בחר מזהה אחר' }, { status: 409 });
       }
       return serverErrorResponse(insertError, '/api/admin/companies');
     }
@@ -127,6 +127,6 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(activatedCompany, { status: 201 });
   } catch {
-    return NextResponse.json({ error: 'שגיאת שרת' }, { status: 500 });
+    return NextResponse.json({ error: 'אירעה תקלה בשרת והפעולה לא בוצעה. נסה שוב בעוד רגע.' }, { status: 500 });
   }
 }

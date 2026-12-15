@@ -9,6 +9,7 @@ import type { BriefingInstructor, BriefingLanguage, SafetyBriefing, WorkerWithDo
 import { fitInBox } from '@/lib/documents/signature-fit';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
 import { toUserMessage } from '@/lib/http/user-messages';
+import { uploadGeneratedPdf, UploadError } from '@/lib/uploads/client-upload';
 import { formatDateIL } from '@/lib/utils/date';
 import { briefingExpiryDate } from './expiry';
 import { instructorLine } from './instructors';
@@ -207,15 +208,13 @@ export async function saveSystemBriefing(
   }
 
   onStatus('מעלה PDF...');
-  const fd = new FormData();
-  fd.append('file', pdfBlob, 'briefing.pdf');
-  fd.append('folder', 'briefings');
-  const uploadRes = await fetch('/api/upload', { method: 'POST', body: fd });
-  const uploadData = (await uploadRes.json().catch(() => ({}))) as { path?: string; error?: string };
-  if (uploadRes.status === 429) {
-    throw new RateLimitedError(Number(uploadRes.headers.get('Retry-After')) || 60, uploadData.error ?? 'יותר מדי העלאות');
+  let filePath: string;
+  try {
+    filePath = await uploadGeneratedPdf(pdfBlob, 'briefings', 'briefing.pdf');
+  } catch (e) {
+    if (e instanceof UploadError && e.status === 429) throw new RateLimitedError(e.retryAfterSeconds || 60, e.message);
+    throw new Error(toUserMessage(e, 'העלאת התדריך נכשלה — נסה שוב.'));
   }
-  if (!uploadRes.ok || !uploadData.path) throw new Error(toUserMessage(uploadData.error, `העלאת התדריך נכשלה (קוד ${uploadRes.status}) — נסה שוב.`));
 
   onStatus('שומר...');
   const res = await fetch('/api/safety-briefings', {
@@ -226,7 +225,7 @@ export async function saveSystemBriefing(
       mode: 'system',
       language,
       instructor_id: instructor.id,
-      file_url: uploadData.path,
+      file_url: filePath,
       briefed_at: briefedAt,
     }),
   });

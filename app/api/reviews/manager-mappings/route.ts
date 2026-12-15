@@ -32,8 +32,8 @@ export async function POST(request: NextRequest) {
   const jsonIn = await readJsonObject(request, ['manager_worker_id', 'user_id']);
   if (!jsonIn.ok) return jsonIn.error;
   const { manager_worker_id, user_id } = jsonIn.body as Record<string, string | undefined>;
-  if (!manager_worker_id?.trim()) return NextResponse.json({ error: 'manager_worker_id נדרש' }, { status: 400 });
-  if (!user_id?.trim())           return NextResponse.json({ error: 'user_id נדרש' }, { status: 400 });
+  if (!manager_worker_id?.trim()) return NextResponse.json({ error: 'יש לבחור מנהל עבודה' }, { status: 400 });
+  if (!user_id?.trim())           return NextResponse.json({ error: 'יש לבחור משתמש' }, { status: 400 });
 
   const supabase = createServiceClient();
 

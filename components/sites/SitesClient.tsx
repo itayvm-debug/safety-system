@@ -35,7 +35,7 @@ export default function SitesClient({ canManage }: { canManage: boolean }) {
   return (
     <div className="space-y-4">
       {canManage && <NewSiteForm onCreated={(s) => setSites((prev) => [...(prev ?? []), s])} />}
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
       {sites === null && <p className="text-sm text-gray-400">טוען...</p>}
       {sites !== null && visible.length === 0 && !error && (
         <p className="text-sm text-gray-500 bg-white border border-gray-200 rounded-xl p-4">
@@ -138,7 +138,7 @@ function NewSiteForm({ onCreated }: { onCreated: (s: Site) => void }) {
         <span className="block text-xs text-gray-500 mb-1">מנהל העבודה באתר</span>
         <ManagerSelect id="site-manager" value={managerId} onChange={setManagerId} />
       </label>
-      {error && <p className="text-xs text-red-600">{error}</p>}
+      {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
       <div className="flex gap-2">
         <button type="button" onClick={() => setOpen(false)} className="px-3 py-1.5 text-sm border border-gray-300 rounded-lg text-gray-600">ביטול</button>
         <button type="button" onClick={save} disabled={saving}

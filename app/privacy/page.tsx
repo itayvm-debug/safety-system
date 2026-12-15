@@ -198,8 +198,8 @@ export default function PrivacyPage() {
       <section id="cookies">
         <h2 className="text-lg font-semibold text-gray-900 mb-3">8. עוגיות (Cookies)</h2>
         <p className="text-gray-700 leading-relaxed mb-3">
-          המערכת משתמשת בשתי עוגיות הכרחיות לפעילותה בלבד. אין שימוש ב-cookies של שיווק, מעקב, analytics,
-          או כל צד שלישי.
+          המערכת משתמשת רק בעוגיות הכרחיות לפעילותה (התחברות, הרשאות, החברה שנבחרה ואישור התנאים).
+          אין שימוש ב-cookies של שיווק, מעקב, analytics, או כל צד שלישי — ולכן לא נדרש אישור עוגיות נפרד.
         </p>
         <div className="overflow-x-auto">
           <table className="w-full text-sm border-collapse">
@@ -221,9 +221,28 @@ export default function PrivacyPage() {
                 <td className="py-2.5 px-3">תיעוד גרסת תנאים שאושרה (HttpOnly, Secure)</td>
                 <td className="py-2.5 px-3">שנה</td>
               </tr>
+              <tr className="border-b border-gray-100">
+                <td className="py-2.5 px-3 font-mono text-xs">safedoc_active_company</td>
+                <td className="py-2.5 px-3">החברה הפעילה למשתמש שחבר ביותר מחברה אחת (HttpOnly, Secure)</td>
+                <td className="py-2.5 px-3">{LEGAL.retentionSessionDays} ימים</td>
+              </tr>
+              <tr className="border-b border-gray-100">
+                <td className="py-2.5 px-3 font-mono text-xs">safedoc_role</td>
+                <td className="py-2.5 px-3">סוג ההרשאה, להצגת התפריט המתאים בלבד — ההרשאה עצמה נבדקת תמיד בשרת (Secure)</td>
+                <td className="py-2.5 px-3">{LEGAL.retentionSessionDays} ימים</td>
+              </tr>
+              <tr className="border-b border-gray-100">
+                <td className="py-2.5 px-3 font-mono text-xs">safedoc_mfa_pending</td>
+                <td className="py-2.5 px-3">שלב ביניים בהתחברות עם אימות דו-שלבי (HttpOnly, Secure)</td>
+                <td className="py-2.5 px-3">5 דקות</td>
+              </tr>
             </tbody>
           </table>
         </div>
+        <p className="text-gray-700 leading-relaxed mt-3">
+          בנוסף, כדי שהמערכת תעבוד גם בקליטה חלשה, הדפדפן שומר במכשיר עותק זמני של הרשימות האחרונות שנצפו
+          (אחסון מקומי, עד 7 ימים) ואת קבצי האפליקציה. העותק נמחק בכל כניסה, יציאה והחלפת חברה.
+        </p>
       </section>
 
       {/* 9 */}

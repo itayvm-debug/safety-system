@@ -11,7 +11,7 @@ export async function GET(request: NextRequest) {
   const { companyId } = context;
 
   const workerId = request.nextUrl.searchParams.get('worker_id');
-  if (!workerId) return NextResponse.json({ error: 'worker_id נדרש' }, { status: 400 });
+  if (!workerId) return NextResponse.json({ error: 'לא צוין איזה עובד — רענן את הדף ונסה שוב.' }, { status: 400 });
 
   const supabase = createServiceClient();
 
@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
   const body = jsonIn.body;
   const { worker_id, license_type, license_number, expiry_date, file_url, notes } = body;
 
-  if (!worker_id) return NextResponse.json({ error: 'worker_id נדרש' }, { status: 400 });
+  if (!worker_id) return NextResponse.json({ error: 'לא צוין איזה עובד — רענן את הדף ונסה שוב.' }, { status: 400 });
   if (!license_type?.trim()) return NextResponse.json({ error: 'סוג הרישיון נדרש' }, { status: 400 });
   if (!expiry_date) return NextResponse.json({ error: 'תאריך תוקף נדרש לרישיון מקצועי' }, { status: 400 });
 
@@ -90,7 +90,7 @@ export async function DELETE(request: NextRequest) {
   const jsonIn = await readJsonObject(request);
   if (!jsonIn.ok) return jsonIn.error;
   const { id } = jsonIn.body;
-  if (!id) return NextResponse.json({ error: 'id נדרש' }, { status: 400 });
+  if (!id) return NextResponse.json({ error: 'לא צוין איזה רישיון — רענן את הדף ונסה שוב.' }, { status: 400 });
 
   const supabase = createServiceClient();
 

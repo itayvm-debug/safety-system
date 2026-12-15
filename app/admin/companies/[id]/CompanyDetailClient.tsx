@@ -186,7 +186,7 @@ function EditCompanyModal({
         body: JSON.stringify(form),
       });
       const data = await res.json();
-      if (!res.ok) { setError(toUserMessage(data.error, 'שגיאה בעדכון')); return; }
+      if (!res.ok) { setError(toUserMessage(data.error, 'העדכון לא נשמר — נסה שוב בעוד רגע.')); return; }
       onUpdated(data);
     } catch {
       setError(connectionErrorMessage());
@@ -242,7 +242,7 @@ function EditCompanyModal({
             </div>
           </div>
           {error && (
-            <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg px-3 py-2.5 text-sm">{error}</div>
+            <div role="alert" className="bg-red-50 border border-red-200 text-red-700 rounded-lg px-3 py-2.5 text-sm">{error}</div>
           )}
           <div className="flex gap-2 pt-1">
             <button type="submit" disabled={loading}

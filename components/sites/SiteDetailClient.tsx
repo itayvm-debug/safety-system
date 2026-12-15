@@ -48,7 +48,7 @@ export default function SiteDetailClient({ siteId, canManage }: { siteId: string
     return () => { alive = false; };
   }, [siteId]);
 
-  if (loadError) return <p className="text-sm text-red-600">{loadError}</p>;
+  if (loadError) return <p role="alert" className="text-sm text-red-600">{loadError}</p>;
   if (!site) return <p className="text-sm text-gray-400">טוען...</p>;
 
   const states = siteCheckStates(site, getDocumentStatus);
@@ -145,7 +145,7 @@ function SiteHeader({ site, overall, canManage, onSaved, onDeleted }: {
           </div>
         </div>
       )}
-      {error && <p className="text-xs text-red-600">{error}</p>}
+      {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
     </div>
   );
 }
@@ -163,7 +163,7 @@ function CheckCard({ siteId, state, canManage, history, onAdded, onRemoved }: {
       <div className="flex items-start justify-between gap-2">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
-            <h3 className="font-medium text-gray-900">{type.label}</h3>
+            <h2 className="font-medium text-gray-900">{type.label}</h2>
             {!type.required && <span className="text-xs text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">לפי הצורך</span>}
           </div>
           <p className="text-xs text-gray-400 mt-0.5">
@@ -234,7 +234,7 @@ function AddCheckForm({ siteId, typeCode, label, onCancel, onAdded }: {
         currentFileName={fileUrl ? 'הקובץ הועלה' : undefined} />
       <input aria-label={`הערות — ${label}`} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={1000} placeholder="הערות (רשות)"
         className="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-sm" />
-      {error && <p className="text-xs text-red-600">{error}</p>}
+      {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
       <div className="flex gap-2">
         <button type="button" onClick={onCancel} className="px-3 py-1.5 text-sm border border-gray-300 rounded-lg text-gray-600">ביטול</button>
         <button type="button" onClick={save} disabled={busy}
@@ -270,7 +270,7 @@ function HistoryRow({ check, canManage, onRemoved }: { check: SiteCheck; canMana
       ) : (
         <button type="button" onClick={() => setConfirm(true)} className="text-xs text-red-400 hover:text-red-600">מחק</button>
       ))}
-      {error && <span className="text-xs text-red-600">{error}</span>}
+      {error && <span role="alert" className="text-xs text-red-600">{error}</span>}
     </li>
   );
 }

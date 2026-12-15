@@ -16,7 +16,7 @@ export async function POST(request: NextRequest) {
   const body = jsonIn.body;
   const { worker_id, language, conducted_by, file_url, signature_url } = body;
 
-  if (!worker_id) return NextResponse.json({ error: 'worker_id נדרש' }, { status: 400 });
+  if (!worker_id) return NextResponse.json({ error: 'לא צוין איזה עובד — רענן את הדף ונסה שוב.' }, { status: 400 });
   if (!language)  return NextResponse.json({ error: 'שפה נדרשת' }, { status: 400 });
 
   const supabase = createServiceClient();
@@ -64,7 +64,7 @@ export async function DELETE(request: NextRequest) {
   const jsonIn = await readJsonObject(request);
   if (!jsonIn.ok) return jsonIn.error;
   const { restriction_id } = jsonIn.body;
-  if (!restriction_id) return NextResponse.json({ error: 'restriction_id נדרש' }, { status: 400 });
+  if (!restriction_id) return NextResponse.json({ error: 'לא צוין איזה איסור עבודה בגובה — רענן את הדף ונסה שוב.' }, { status: 400 });
 
   const supabase = createServiceClient();
 

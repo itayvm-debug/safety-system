@@ -1,4 +1,4 @@
-﻿import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/server';
 import { requireCompanyAdminRole } from '@/lib/auth/company-context';
 import { rateLimitUploadDb } from '@/lib/rate-limit/db';
@@ -6,6 +6,9 @@ import { authorizeStorageObjectAccess, normalizeStoragePath } from '@/lib/storag
 import { issueUploadPath, isUploadIssuedFor, isStoragePathReferenced } from '@/lib/storage/file-paths';
 import { storeThumbnail, wantsThumbnail } from '@/lib/images/thumbnail';
 import { serverErrorResponse } from '@/lib/http/api-errors';
+import {
+  MIME_TO_EXT, UPLOAD_MESSAGES, contentMatchesType, extensionMismatchMessage, resolveExtension, unsupportedTypeMessage,
+} from '@/lib/uploads/file-check';
 
 export const runtime = 'nodejs';
 
@@ -33,7 +36,7 @@ export async function POST(request: NextRequest) {
     console.log('[upload] formData parsed ok');
   } catch (err) {
     console.error('[upload] formData parse error:', err);
-    return NextResponse.json({ error: 'שגיאה בפרסינג הקובץ' }, { status: 400 });
+    return NextResponse.json({ error: UPLOAD_MESSAGES.brokenForm }, { status: 400 });
   }
 
   const file = formData.get('file') as File | null;
@@ -44,47 +47,39 @@ export async function POST(request: NextRequest) {
     'appointments', 'heavy-equipment', 'lifting-equipment', 'vehicles',
   ];
   if (!ALLOWED_FOLDERS.includes(folderRaw)) {
-    return NextResponse.json({ error: 'תיקייה לא מורשית' }, { status: 400 });
+    return NextResponse.json({ error: 'יעד ההעלאה לא תקין — רענן את הדף ונסה שוב.' }, { status: 400 });
   }
   const folder = folderRaw;
 
-  console.log('[upload] folder:', folder);
-  console.log('[upload] file present:', !!file);
-
-  if (!file) {
-    console.log('[upload] no file in formData');
-    return NextResponse.json({ error: 'קובץ נדרש' }, { status: 400 });
+  if (!file || typeof file === 'string') {
+    return NextResponse.json({ error: UPLOAD_MESSAGES.noFile }, { status: 400 });
   }
 
-  console.log('[upload] file name:', file.name);
-  console.log('[upload] file size:', file.size, 'bytes', `(${(file.size / 1024 / 1024).toFixed(2)} MB)`);
-  console.log('[upload] file type:', file.type);
+  console.log('[upload] folder:', folder, 'name:', file.name, 'size:', file.size, 'type:', file.type);
 
   // Vercel refuses bodies over 4.5MB before this runs; the client shrinks photos and checks too.
   if (file.size > 4.5 * 1024 * 1024) {
-    console.log('[upload] file too large:', file.size);
-    return NextResponse.json({ error: 'הקובץ גדול מדי (מקסימום 4MB)' }, { status: 400 });
+    return NextResponse.json({ error: UPLOAD_MESSAGES.tooLarge }, { status: 400 });
   }
 
-  const MIME_TO_EXT: Record<string, string[]> = {
-    'image/jpeg': ['jpg', 'jpeg'],
-    'image/png':  ['png'],
-    'image/webp': ['webp'],
-    'application/pdf': ['pdf'],
-  };
-  if (!Object.keys(MIME_TO_EXT).includes(file.type)) {
+  if (!Object.hasOwn(MIME_TO_EXT, file.type)) {
     console.log('[upload] invalid mime type:', file.type);
-    return NextResponse.json({ error: 'סוג קובץ לא מורשה (JPG, PNG, WebP, PDF בלבד)' }, { status: 400 });
+    return NextResponse.json({ error: unsupportedTypeMessage(file.type, file.name) }, { status: 400 });
   }
 
-  const rawExt = (file.name.split('.').pop() ?? '').toLowerCase();
-  const validExts = MIME_TO_EXT[file.type];
-  if (!validExts.includes(rawExt)) {
+  const ext = resolveExtension(file.name, file.type);
+  if (!ext) {
+    const rawExt = (file.name.split('.').pop() ?? '').toLowerCase();
     console.log('[upload] ext/mime mismatch:', rawExt, file.type);
-    return NextResponse.json({ error: 'אי-התאמה בין סוג הקובץ לסיומת' }, { status: 400 });
+    return NextResponse.json({ error: extensionMismatchMessage(rawExt, file.type) }, { status: 400 });
   }
 
-  const ext = rawExt;
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (!contentMatchesType(bytes, file.type)) {
+    console.log('[upload] content does not match type:', file.type);
+    return NextResponse.json({ error: UPLOAD_MESSAGES.wrongContent }, { status: 400 });
+  }
+
   // The name embeds a company-bound receipt, verified when the path is attached to a record (P1·1)
   const fileName = issueUploadPath(context.companyId, folder, ext);
   console.log('[upload] uploading to storage path:', fileName);
@@ -93,7 +88,7 @@ export async function POST(request: NextRequest) {
 
   const { error: uploadError } = await supabase.storage
     .from('worker-files')
-    .upload(fileName, file, { upsert: false });
+    .upload(fileName, bytes, { upsert: false, contentType: file.type });
 
   if (uploadError) {
     console.error('[upload] supabase storage error:', uploadError.message, uploadError);
@@ -105,8 +100,8 @@ export async function POST(request: NextRequest) {
   // Small copy for lists (lib/images/thumbnail.ts). A failure only means lists show the original.
   if (wantsThumbnail(folder, file.type)) {
     try {
-      const bytes = await storeThumbnail(supabase, fileName, Buffer.from(await file.arrayBuffer()));
-      console.log('[upload] thumbnail stored:', bytes, 'bytes');
+      const thumbBytes = await storeThumbnail(supabase, fileName, Buffer.from(bytes));
+      console.log('[upload] thumbnail stored:', thumbBytes, 'bytes');
     } catch (e) {
       console.warn('[upload] thumbnail failed (lists will use the original):', e instanceof Error ? e.message : e);
     }
@@ -120,7 +115,7 @@ export async function DELETE(request: NextRequest) {
   if (error) return error;
 
   const rawPath = request.nextUrl.searchParams.get('path');
-  if (!rawPath) return NextResponse.json({ error: 'path נדרש' }, { status: 400 });
+  if (!rawPath) return NextResponse.json({ error: 'לא צוין איזה קובץ — רענן את הדף ונסה שוב.' }, { status: 400 });
 
   const path = normalizeStoragePath(rawPath);
   if (!path) return NextResponse.json({ error: 'אין גישה לקובץ זה' }, { status: 403 });

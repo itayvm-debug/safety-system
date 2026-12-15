@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
     worker_father_name, worker_birth_year, worker_profession, worker_address,
   } = body;
 
-  if (!worker_id) return NextResponse.json({ error: 'worker_id נדרש' }, { status: 400 });
+  if (!worker_id) return NextResponse.json({ error: 'לא צוין איזה עובד — רענן את הדף ונסה שוב.' }, { status: 400 });
   if (!machine_name?.trim()) return NextResponse.json({ error: 'שם המכונה נדרש' }, { status: 400 });
   if (!appointer_name?.trim()) return NextResponse.json({ error: 'שם הממנה נדרש' }, { status: 400 });
   const appointerPhone = optionalPhone(appointer_phone);

@@ -133,7 +133,7 @@ describe('F-06 — admin/users company membership creation', () => {
     const res = await POST(req(bodyWithoutCompany));
     expect(res.status).toBe(400);
     const body = await res.json();
-    expect(body.error).toMatch(/company_id/);
+    expect(body.error).toBe('יש לבחור חברה');
   });
 
   it('returns 400 when company_id does not exist in database', async () => {

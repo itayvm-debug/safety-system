@@ -19,18 +19,18 @@ export async function POST(request: NextRequest) {
   const { worker_id, mode, language, conducted_by, signature_url, file_url, briefed_at } = body;
 
   if (!worker_id || !mode || !briefed_at) {
-    return NextResponse.json({ error: 'שדות חסרים: worker_id, mode, briefed_at' }, { status: 400 });
+    return NextResponse.json({ error: 'חסרים פרטי התדריך (עובד, סוג או תאריך) — רענן את הדף ונסה שוב.' }, { status: 400 });
   }
 
   const validModes = ['system', 'external'];
   if (!validModes.includes(mode)) {
-    return NextResponse.json({ error: 'mode לא תקין' }, { status: 400 });
+    return NextResponse.json({ error: 'סוג התדריך לא תקין — רענן את הדף ונסה שוב.' }, { status: 400 });
   }
 
   // Briefing is valid for one year (calendar date, Feb 29 → Feb 28 of the next year)
   const expiresAt = briefingExpiryDate(briefed_at);
   if (!expiresAt) {
-    return NextResponse.json({ error: 'תאריך התדריך אינו תקין (נדרש פורמט YYYY-MM-DD)' }, { status: 400 });
+    return NextResponse.json({ error: 'תאריך התדריך לא תקין — בחר תאריך מלוח השנה.' }, { status: 400 });
   }
 
   const supabase = createServiceClient();
@@ -96,7 +96,7 @@ export async function DELETE(request: NextRequest) {
   const jsonIn = await readJsonObject(request);
   if (!jsonIn.ok) return jsonIn.error;
   const { briefing_id } = jsonIn.body;
-  if (!briefing_id) return NextResponse.json({ error: 'briefing_id נדרש' }, { status: 400 });
+  if (!briefing_id) return NextResponse.json({ error: 'לא צוין איזה תדריך — רענן את הדף ונסה שוב.' }, { status: 400 });
 
   const supabase = createServiceClient();
 

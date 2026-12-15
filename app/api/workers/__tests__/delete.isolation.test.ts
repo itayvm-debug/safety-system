@@ -196,7 +196,7 @@ describe('WD3: cross-company worker → 404', () => {
     const res = await DELETE(deleteReq(), mockParams);
     expect(res.status).toBe(404);
     const body = await res.json();
-    expect(body.error).toBe('לא נמצא');
+    expect(body.error).toBe('הפריט לא נמצא — ייתכן שנמחק.');
   });
 });
 

@@ -69,7 +69,7 @@ export default function VehicleDetail({ vehicle: initial, imageUrl: initialImage
         router.refresh();
       } else {
         const d = await res.json().catch(() => ({}));
-        setArchiveError(toUserMessage(d.error, 'שגיאה בהעברה לארכיון — נסה שנית'));
+        setArchiveError(toUserMessage(d.error, 'ההעברה לארכיון לא בוצעה — נסה שוב בעוד רגע.'));
       }
     } catch {
       setArchiveError(connectionErrorMessage());
@@ -115,7 +115,7 @@ export default function VehicleDetail({ vehicle: initial, imageUrl: initialImage
           <div className="flex-1 min-w-0">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="text-xl font-bold text-gray-900" dir="ltr">{vehicle.vehicle_number}</p>
+                <h1 className="text-xl font-bold text-gray-900" dir="ltr">{vehicle.vehicle_number}</h1>
                 <p className="text-sm text-gray-500">
                   {vehicle.vehicle_type}
                   {vehicle.model && ` · ${vehicle.model}`}
@@ -154,7 +154,7 @@ export default function VehicleDetail({ vehicle: initial, imageUrl: initialImage
         </div>
         )}
         {archiveError && (
-          <p className="text-xs text-red-600 mt-2">{archiveError}</p>
+          <p role="alert" className="text-xs text-red-600 mt-2">{archiveError}</p>
         )}
       </div>
 
@@ -232,14 +232,22 @@ function VehicleImageUploader({
       try { ud = { path: await uploadToStorage(file, 'vehicles', filename) }; }
       catch (e) { setUploadError(e instanceof UploadError ? e.message : 'שגיאה בהעלאה — נסה שנית.'); return; }
 
-      await fetch(`/api/vehicles/${vehicleId}`, {
+      const res = await fetch(`/api/vehicles/${vehicleId}`, {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ image_url: ud.path }),
       });
+      if (!res.ok) {
+        // Until 2026-12-15 a failed save was ignored: the photo seemed uploaded but was not on the vehicle.
+        const data = await res.json().catch(() => ({}));
+        setUploadError(toUserMessage(data.error, 'התמונה הועלתה אך לא נשמרה ברכב — נסה שוב.'));
+        return;
+      }
 
       const signedRes = await fetch(`/api/signed-url?path=${encodeURIComponent(ud.path)}`);
-      const sd = await signedRes.json();
+      const sd = await signedRes.json().catch(() => ({}));
       if (sd.url) onUploaded(sd.url, ud.path);
+    } catch (e) {
+      setUploadError(toUserMessage(e, 'שמירת התמונה נכשלה — נסה שוב.'));
     } finally { setUploading(false); }
   }
 
@@ -338,8 +346,8 @@ function VehicleDocRow({
         body: JSON.stringify({ file_url: path }),
       });
       const data = await res.json();
-      if (res.ok) onUpdated(data); else setError(toUserMessage(data.error, 'שגיאה'));
-    } catch { setError('שגיאה'); }
+      if (res.ok) onUpdated(data); else setError(toUserMessage(data.error, 'הפעולה לא בוצעה בגלל תקלה — נסה שוב בעוד רגע.'));
+    } catch (e) { setError(toUserMessage(e, 'הפעולה לא בוצעה בגלל תקלה — נסה שוב בעוד רגע.')); }
   }
 
   async function handleView() {
@@ -361,8 +369,8 @@ function VehicleDocRow({
       });
       const data = await res.json();
       if (res.ok) { onUpdated(data); setEditingExpiry(false); }
-      else setError(toUserMessage(data.error, 'שגיאה'));
-    } catch { setError('שגיאה'); } finally { setSavingExpiry(false); }
+      else setError(toUserMessage(data.error, 'הפעולה לא בוצעה בגלל תקלה — נסה שוב בעוד רגע.'));
+    } catch (e) { setError(toUserMessage(e, 'הפעולה לא בוצעה בגלל תקלה — נסה שוב בעוד רגע.')); } finally { setSavingExpiry(false); }
   }
 
   return (
@@ -407,7 +415,7 @@ function VehicleDocRow({
         </button>
       )}
 
-      {error && <p className="text-xs text-red-600 mb-1">{error}</p>}
+      {error && <p role="alert" className="text-xs text-red-600 mb-1">{error}</p>}
       <div className="space-y-2">
         <FileUploadZone
           ariaLabel={label}
@@ -443,7 +451,7 @@ function AddVehicleLicenseButton({ vehicleId, onAdded }: { vehicleId: string; on
         body: JSON.stringify({ vehicle_id: vehicleId, expiry_date: expiryDate || null }),
       });
       const data = await res.json();
-      if (!res.ok) { setError(toUserMessage(data.error, 'שגיאה')); return; }
+      if (!res.ok) { setError(toUserMessage(data.error, 'הפעולה לא בוצעה בגלל תקלה — נסה שוב בעוד רגע.')); return; }
       onAdded(data); setOpen(false);
     } catch { setError(connectionErrorMessage()); } finally { setSaving(false); }
   }
@@ -464,7 +472,7 @@ function AddVehicleLicenseButton({ vehicleId, onAdded }: { vehicleId: string; on
         <input type="date" aria-label="תאריך תוקף רישיון הרכב" value={expiryDate} onChange={(e) => setExpiryDate(e.target.value)} dir="ltr"
           className="flex-1 border border-gray-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
       </div>
-      {error && <p className="text-xs text-red-600">{error}</p>}
+      {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
       <div className="flex gap-2">
         <button onClick={() => setOpen(false)} className="px-3 py-1.5 text-sm border border-gray-300 rounded-lg text-gray-600 hover:bg-gray-50">ביטול</button>
         <button onClick={handleSave} disabled={saving}
@@ -498,7 +506,7 @@ function EmptyVehicleInsuranceRow({
         body: JSON.stringify({ vehicle_id: vehicleId, insurance_type: insuranceType, expiry_date: expiryDate || null }),
       });
       const data = await res.json();
-      if (!res.ok) { setError(toUserMessage(data.error, 'שגיאה')); return; }
+      if (!res.ok) { setError(toUserMessage(data.error, 'הפעולה לא בוצעה בגלל תקלה — נסה שוב בעוד רגע.')); return; }
       onAdded(data); setOpen(false);
     } catch { setError(connectionErrorMessage()); } finally { setSaving(false); }
   }
@@ -523,7 +531,7 @@ function EmptyVehicleInsuranceRow({
             <input type="date" aria-label="תאריך תוקף הביטוח" value={expiryDate} onChange={(e) => setExpiryDate(e.target.value)} dir="ltr"
               className="flex-1 border border-gray-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
           </div>
-          {error && <p className="text-xs text-red-600">{error}</p>}
+          {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
           <div className="flex gap-2">
             <button onClick={() => setOpen(false)} className="px-3 py-1.5 text-sm border border-gray-300 rounded-lg text-gray-600 hover:bg-gray-50">ביטול</button>
             <button onClick={handleCreate} disabled={saving}

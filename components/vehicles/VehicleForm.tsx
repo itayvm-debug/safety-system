@@ -61,7 +61,7 @@ export default function VehicleForm({ vehicle, workers, onSaved, defaultManagerI
         }),
       });
       const data = await res.json();
-      if (!res.ok) { setError(toUserMessage(data.error, 'שגיאה')); return; }
+      if (!res.ok) { setError(toUserMessage(data.error, 'הפעולה לא בוצעה בגלל תקלה — נסה שוב בעוד רגע.')); return; }
 
       if (isEdit && onSaved) {
         setSaved(true);
@@ -126,7 +126,7 @@ export default function VehicleForm({ vehicle, workers, onSaved, defaultManagerI
           <label className="block text-sm font-medium text-gray-700 mb-1">
             צבע <span className="text-gray-400 text-xs">(אופציונלי)</span>
           </label>
-          <input
+          <input aria-label="צבע הרכב"
             type="text"
             value={formData.vehicle_color}
             onChange={(e) => set('vehicle_color', e.target.value)}
@@ -140,7 +140,7 @@ export default function VehicleForm({ vehicle, workers, onSaved, defaultManagerI
         <label className="block text-sm font-medium text-gray-700 mb-1">
           עובד משויך <span className="text-gray-400 text-xs">(אופציונלי)</span>
         </label>
-        <select
+        <select aria-label="עובד משויך"
           value={formData.assigned_manager_id}
           onChange={(e) => set('assigned_manager_id', e.target.value)}
           className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-400 bg-white"
@@ -156,7 +156,7 @@ export default function VehicleForm({ vehicle, workers, onSaved, defaultManagerI
         <label className="block text-sm font-medium text-gray-700 mb-1">
           פרויקט <span className="text-gray-400 text-xs">(אופציונלי)</span>
         </label>
-        <input
+        <input aria-label="פרויקט"
           type="text"
           value={formData.project_name}
           onChange={(e) => set('project_name', e.target.value)}
@@ -169,7 +169,7 @@ export default function VehicleForm({ vehicle, workers, onSaved, defaultManagerI
         <label className="block text-sm font-medium text-gray-700 mb-1">
           הערות <span className="text-gray-400 text-xs">(אופציונלי)</span>
         </label>
-        <textarea
+        <textarea aria-label="הערות"
           value={formData.notes}
           onChange={(e) => set('notes', e.target.value)}
           rows={3}
@@ -182,7 +182,7 @@ export default function VehicleForm({ vehicle, workers, onSaved, defaultManagerI
         <div className="bg-green-50 border border-green-200 text-green-700 rounded-lg px-4 py-3 text-sm">נשמר בהצלחה</div>
       )}
       {error && (
-        <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg px-4 py-3 text-sm">{error}</div>
+        <div role="alert" className="bg-red-50 border border-red-200 text-red-700 rounded-lg px-4 py-3 text-sm">{error}</div>
       )}
 
       <div className="flex gap-3 pt-2">

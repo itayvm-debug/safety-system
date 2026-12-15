@@ -24,7 +24,7 @@ export async function GET(request: NextRequest) {
   }
 
   const path = request.nextUrl.searchParams.get('path');
-  if (!path) return NextResponse.json({ error: 'path נדרש' }, { status: 400 });
+  if (!path) return NextResponse.json({ error: 'לא צוין איזה קובץ — רענן את הדף ונסה שוב.' }, { status: 400 });
 
   const supabase = createServiceClient();
 

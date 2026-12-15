@@ -16,6 +16,7 @@ import { getHeightRestrictionStatus } from '@/lib/documents/status';
 import { format, parseISO, addYears } from 'date-fns';
 import { he } from 'date-fns/locale';
 import { toUserMessage } from '@/lib/http/user-messages';
+import { uploadGeneratedPdf } from '@/lib/uploads/client-upload';
 import DownloadFileButton from '@/components/DownloadFileButton';
 
 interface Props {
@@ -49,7 +50,7 @@ export default function HeightBanCard({ worker, restrictions, onRestrictionAdded
       setConfirmDelete(false);
       onRestrictionDeleted?.(id);
     } else {
-      setDeleteError('שגיאה במחיקה');
+      setDeleteError('המחיקה לא בוצעה — נסה שוב בעוד רגע.');
     }
     setDeleting(false);
   }
@@ -97,7 +98,7 @@ export default function HeightBanCard({ worker, restrictions, onRestrictionAdded
                 מחק
               </button>
             )}
-            {deleteError && <p className="text-xs text-red-600">{deleteError}</p>}
+            {deleteError && <p role="alert" className="text-xs text-red-600">{deleteError}</p>}
           </div>
         </div>
       )}
@@ -167,15 +168,13 @@ function HeightBanForm({
 
       // שלב 2: העלאה
       setSaveStatus('מעלה PDF...');
-      const formData = new FormData();
-      const pdfFile = new File([pdfBlob], `height-ban-${Date.now()}.pdf`, { type: 'application/pdf' });
-      formData.append('file', pdfFile);
-      formData.append('folder', 'briefings');
-      console.log('[upload:heightban] starting', pdfFile.name, pdfFile.size, pdfFile.type);
-      const uploadRes = await fetch('/api/upload', { method: 'POST', body: formData });
-      console.log('[upload:heightban] status:', uploadRes.status, uploadRes.ok);
-      const uploadData = await uploadRes.json().catch(e => { console.error('[upload:heightban] json parse error:', e, 'content-type:', uploadRes.headers.get('content-type')); return {}; });
-      if (!uploadRes.ok) { console.error('[upload:heightban] server error:', uploadRes.status, uploadData); setError(toUserMessage(uploadData.error, 'שגיאה בהעלאת PDF')); return; }
+      let filePath: string;
+      try {
+        filePath = await uploadGeneratedPdf(pdfBlob, 'briefings', `height-ban-${Date.now()}.pdf`);
+      } catch (upErr) {
+        setError(toUserMessage(upErr, 'העלאת קובץ ה-PDF נכשלה — נסה שוב.'));
+        return;
+      }
 
       // שלב 3: שמירה ב-DB
       setSaveStatus('שומר...');
@@ -186,11 +185,11 @@ function HeightBanForm({
           worker_id: worker.id,
           language,
           conducted_by: conductedBy.trim(),
-          file_url: uploadData.path,
+          file_url: filePath,
         }),
       });
-      const savedRestriction = await saveRes.json();
-      if (!saveRes.ok) { setError(toUserMessage(savedRestriction.error, 'שגיאה בשמירה')); return; }
+      const savedRestriction = await saveRes.json().catch(() => ({}));
+      if (!saveRes.ok) { setError(toUserMessage(savedRestriction.error, 'שמירת איסור העבודה בגובה נכשלה — נסה שוב.')); return; }
 
       onDone(savedRestriction);
     } catch (e) {
@@ -226,7 +225,7 @@ function HeightBanForm({
               placeholder="שם מנהל הבטיחות / מנהל העבודה"
               className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
           </div>
-          {error && <p className="text-xs text-red-600">{error}</p>}
+          {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
           <div className="flex gap-2">
             <button onClick={() => {
               if (!conductedBy.trim()) { setError('יש להזין שם מפיק האיסור'); return; }
@@ -255,7 +254,7 @@ function HeightBanForm({
             <p className="text-sm font-medium text-gray-700 mb-1">חתימת העובד</p>
             <SignaturePad onCapture={setSignatureDataUrl} />
           </div>
-          {error && <p className="text-xs text-red-600">{error}</p>}
+          {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
           <div className="space-y-2">
             <div className="flex gap-2">
               <button onClick={handleFinish} disabled={!signatureDataUrl || loading}

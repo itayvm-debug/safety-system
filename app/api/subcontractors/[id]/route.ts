@@ -46,7 +46,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   if (!existing) return NextResponse.json({ error: 'קבלן לא נמצא' }, { status: 404 });
 
   const body = await request.json().catch(() => null);
-  if (!body || typeof body !== 'object') return NextResponse.json({ error: 'בקשה לא תקינה' }, { status: 400 });
+  if (!body || typeof body !== 'object') return NextResponse.json({ error: 'הבקשה לא תקינה — בדוק את הפרטים ונסה שוב.' }, { status: 400 });
   const patch: Partial<Record<PatchField, unknown>> = {};
   for (const field of PATCH_ALLOWED) {
     if (field in body) patch[field] = body[field];
@@ -89,7 +89,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   }
 
   if (Object.keys(patch).length === 0) {
-    return NextResponse.json({ error: 'אין שדות לעדכון' }, { status: 400 });
+    return NextResponse.json({ error: 'לא שונה אף פרט — אין מה לשמור.' }, { status: 400 });
   }
 
   const updates: Record<string, unknown> = { ...patch };

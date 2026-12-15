@@ -67,7 +67,7 @@ export default function InspectionClassSelect<T>({
             : 'בחירת הסוג קובעת אם נדרש תסקיר ובאיזו תדירות.'}
       </p>
       {saving && <p className="text-xs text-gray-400">שומר...</p>}
-      {error && <p className="text-xs text-red-600">{error}</p>}
+      {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
     </div>
   );
 }

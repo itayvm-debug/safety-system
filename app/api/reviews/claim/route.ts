@@ -30,10 +30,10 @@ export async function POST(request: NextRequest) {
   const { companyId, userId, managerWorkerId } = context;
 
   const body = await request.json().catch(() => null);
-  if (!body) return NextResponse.json({ error: 'body נדרש' }, { status: 400 });
+  if (!body) return NextResponse.json({ error: 'הבקשה הגיעה ריקה — רענן את הדף ונסה שוב.' }, { status: 400 });
 
   const { worker_id, week_start } = body as Record<string, string>;
-  if (!worker_id) return NextResponse.json({ error: 'worker_id נדרש' }, { status: 400 });
+  if (!worker_id) return NextResponse.json({ error: 'לא צוין איזה עובד — רענן את הדף ונסה שוב.' }, { status: 400 });
   const auditWeekStart = week_start ?? getWeekStart();
 
   const supabase = createServiceClient();

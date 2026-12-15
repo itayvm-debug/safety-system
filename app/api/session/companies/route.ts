@@ -13,7 +13,7 @@ import { serverErrorResponse } from '@/lib/http/api-errors';
 export async function GET() {
   const session = await getSession();
   if (!session) {
-    return NextResponse.json({ error: 'לא מורשה' }, { status: 401 });
+    return NextResponse.json({ error: 'פג תוקף ההתחברות — התחבר מחדש.' }, { status: 401 });
   }
 
   const supabase = createServiceClient();

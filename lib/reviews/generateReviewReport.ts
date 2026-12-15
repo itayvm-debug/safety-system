@@ -21,7 +21,7 @@ export interface ReviewReportRow {
   avg_rating:           number | null;
 }
 
-const RATING_LABELS: Record<string, string> = {
+export const RATING_LABELS: Record<string, string> = {
   productivity_rating: 'פרודוקטיביות',
   quality_rating:      'איכות עבודה',
   reliability_rating:  'אמינות',

@@ -24,7 +24,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (!['owner', 'admin', 'member'].includes(companyRole ?? 'member')) {
-      return NextResponse.json({ error: 'תפקיד לא חוקי — חייב להיות owner, admin או member' }, { status: 400 });
+      return NextResponse.json({ error: 'יש לבחור הרשאה: בעלים, מנהל או משתמש' }, { status: 400 });
     }
 
     // Only an owner can create another owner
@@ -98,6 +98,6 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ ...membership, profile }, { status: 201 });
   } catch {
-    return NextResponse.json({ error: 'שגיאת שרת' }, { status: 500 });
+    return NextResponse.json({ error: 'אירעה תקלה בשרת והפעולה לא בוצעה. נסה שוב בעוד רגע.' }, { status: 500 });
   }
 }

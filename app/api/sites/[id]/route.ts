@@ -31,7 +31,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   const supabase = createServiceClient();
   const input = await validateSiteInput(supabase, context.companyId, jsonIn.body, false);
   if (!input.ok) return NextResponse.json({ error: input.error }, { status: 400 });
-  if (Object.keys(input.values).length === 0) return NextResponse.json({ error: 'אין שדות לעדכון' }, { status: 400 });
+  if (Object.keys(input.values).length === 0) return NextResponse.json({ error: 'לא שונה אף פרט — אין מה לשמור.' }, { status: 400 });
 
   const { data, error: dbError } = await supabase
     .from('sites')

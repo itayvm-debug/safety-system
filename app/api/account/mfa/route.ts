@@ -28,7 +28,7 @@ async function activeProfile(db: ReturnType<typeof createServiceClient>, userId:
 
 export async function GET() {
   const session = await getSession();
-  if (!session) return NextResponse.json({ error: 'לא מורשה' }, { status: 401 });
+  if (!session) return NextResponse.json({ error: 'פג תוקף ההתחברות — התחבר מחדש.' }, { status: 401 });
   const db = createServiceClient();
   const [profile, factor] = await Promise.all([activeProfile(db, session.userId), getFactor(db, session.userId)]);
   if (!profile) return NextResponse.json({ error: 'המשתמש הושבת' }, { status: 403 });
@@ -43,7 +43,7 @@ export async function GET() {
 
 export async function POST() {
   const session = await getSession();
-  if (!session) return NextResponse.json({ error: 'לא מורשה' }, { status: 401 });
+  if (!session) return NextResponse.json({ error: 'פג תוקף ההתחברות — התחבר מחדש.' }, { status: 401 });
   const db = createServiceClient();
   const profile = await activeProfile(db, session.userId);
   if (!profile) return NextResponse.json({ error: 'המשתמש הושבת' }, { status: 403 });
@@ -70,7 +70,7 @@ export async function POST() {
 
 export async function PUT(request: NextRequest) {
   const session = await getSession();
-  if (!session) return NextResponse.json({ error: 'לא מורשה' }, { status: 401 });
+  if (!session) return NextResponse.json({ error: 'פג תוקף ההתחברות — התחבר מחדש.' }, { status: 401 });
   const db = createServiceClient();
   const profile = await activeProfile(db, session.userId);
   if (!profile) return NextResponse.json({ error: 'המשתמש הושבת' }, { status: 403 });

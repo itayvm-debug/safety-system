@@ -5,6 +5,7 @@
  * Safe for both browser and server: no Next.js or database imports here.
  * Server routes: lib/http/api-errors.ts (logs the real error, returns these messages).
  */
+import { connectionErrorMessage } from './connection-error';
 
 export const ERROR_MESSAGES = {
   sessionExpired: 'פג תוקף ההתחברות — התחבר מחדש.',
@@ -47,7 +48,15 @@ export function toUserMessage(raw: unknown, fallback: string): string {
   const text = raw instanceof Error ? raw.message : raw;
   if (hasHebrew(text)) return text;
   if (raw !== undefined && raw !== null && raw !== '') console.error('[user-message] hidden technical error:', raw);
+  // QA 2026-12-15: a dropped connection, or an answer that is not JSON (Vercel's 413 / 504 pages),
+  // used to fall back to "הפעולה נכשלה" — now the user is told why and what to do.
+  if (isNetworkFailure(raw) || isUnreadableAnswer(raw)) return connectionErrorMessage();
   return fallback;
+}
+
+/** `await res.json()` on an HTML / text answer (host error page, 413, 504). */
+function isUnreadableAnswer(err: unknown): boolean {
+  return err instanceof SyntaxError && /json|unexpected (token|end|character|non-whitespace)|is not valid/i.test(err.message);
 }
 
 export type LoginFailureKind = 'wrong_credentials' | 'auth_unavailable' | 'other';

@@ -51,7 +51,7 @@ export default function LegalPageLayout({
         </div>
       </header>
 
-      <main className="max-w-3xl mx-auto px-4 py-10">
+      <main id="main-content" className="max-w-3xl mx-auto px-4 py-10">
 
         {/* ─── Title ─── */}
         <h1 className="text-2xl font-bold text-gray-900 mb-2">{title}</h1>

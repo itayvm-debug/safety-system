@@ -33,6 +33,8 @@ const csp = [
 export const SELF_FRAMEABLE_SOURCES = ['/briefing-templates/:path*', '/height-ban-templates/:path*'];
 const cspSelfFrame = csp.replace("frame-ancestors 'none'", "frame-ancestors 'self'");
 
+export const PERMISSIONS_POLICY = 'camera=(self), microphone=(), geolocation=()';
+
 const nextConfig: NextConfig = {
   async headers() {
     return [
@@ -43,7 +45,10 @@ const nextConfig: NextConfig = {
           { key: 'X-Frame-Options',            value: 'DENY' },
           { key: 'X-Content-Type-Options',     value: 'nosniff' },
           { key: 'Referrer-Policy',            value: 'strict-origin-when-cross-origin' },
-          { key: 'Permissions-Policy',         value: 'camera=(), microphone=(), geolocation=()' },
+          // camera=(self): the app's own camera screens (worker selfie, vehicle / equipment photo) use
+          // getUserMedia. Until 2026-12-15 this was camera=() — the browser refused the camera on every
+          // page and those screens always said "לא ניתן לגשת למצלמה". Other origins stay blocked.
+          { key: 'Permissions-Policy',         value: PERMISSIONS_POLICY },
           // HSTS only in production (prevents localhost issues during development)
           ...(isProd ? [{ key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' }] : []),
         ],

@@ -11,7 +11,7 @@ export async function GET(request: NextRequest) {
   const { companyId } = context;
 
   const vehicleId = request.nextUrl.searchParams.get('vehicle_id');
-  if (!vehicleId) return NextResponse.json({ error: 'vehicle_id נדרש' }, { status: 400 });
+  if (!vehicleId) return NextResponse.json({ error: 'לא צוין איזה רכב — רענן את הדף ונסה שוב.' }, { status: 400 });
 
   const supabase = createServiceClient();
 
@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
   const body = jsonIn.body;
   const { vehicle_id, file_url, expiry_date } = body;
 
-  if (!vehicle_id) return NextResponse.json({ error: 'vehicle_id נדרש' }, { status: 400 });
+  if (!vehicle_id) return NextResponse.json({ error: 'לא צוין איזה רכב — רענן את הדף ונסה שוב.' }, { status: 400 });
 
   const supabase = createServiceClient();
 

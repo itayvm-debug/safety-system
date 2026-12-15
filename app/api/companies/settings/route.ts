@@ -73,6 +73,6 @@ export async function PATCH(request: NextRequest) {
 
     return NextResponse.json(resolveCompanySettings(updated.settings));
   } catch {
-    return NextResponse.json({ error: 'שגיאת שרת' }, { status: 500 });
+    return NextResponse.json({ error: 'אירעה תקלה בשרת והפעולה לא בוצעה. נסה שוב בעוד רגע.' }, { status: 500 });
   }
 }

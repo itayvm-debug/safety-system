@@ -88,7 +88,7 @@ export default function NavBar() {
       });
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
-        setSwitcherError(toUserMessage(d.error, 'שגיאה בהחלפת חברה'));
+        setSwitcherError(toUserMessage(d.error, 'החלפת החברה לא בוצעה — נסה שוב בעוד רגע.'));
         return;
       }
       clearAllSnapshots(); // offline lists of the previous company must not show in the new one
@@ -189,7 +189,7 @@ export default function NavBar() {
                       ))
                     )}
                     {switcherError && (
-                      <p className="px-3 py-1.5 text-xs text-red-600 border-t border-gray-100 mt-1">{switcherError}</p>
+                      <p role="alert" className="px-3 py-1.5 text-xs text-red-600 border-t border-gray-100 mt-1">{switcherError}</p>
                     )}
                     {!switching && (
                       <div className="border-t border-gray-100 mt-1 pt-1">
@@ -401,7 +401,7 @@ export default function NavBar() {
                   </button>
                 ))}
                 {switcherError && (
-                  <p className="px-3 py-1 text-xs text-red-500">{switcherError}</p>
+                  <p role="alert" className="px-3 py-1 text-xs text-red-500">{switcherError}</p>
                 )}
               </div>
             )}

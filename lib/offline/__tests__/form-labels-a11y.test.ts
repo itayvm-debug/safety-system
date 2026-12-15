@@ -23,7 +23,7 @@ describe('labelled form fields', () => {
     const missing: string[] = [];
     for (const file of [...tsxFiles(join(ROOT, 'components')), ...tsxFiles(join(ROOT, 'app'))]) {
       const src = readFileSync(file, 'utf8');
-      const labelRe = /<label\b[^>]*>([^<{}]+?)(?:<span[^>]*>\s*\*\s*<\/span>|\{[^}]*\}\s*)*\s*<\/label>/g;
+      const labelRe = /<label\b[^>]*>([^<{}]+?)(?:<span[^>]*>[^<]*<\/span>\s*|\{[^}]*\}\s*)*\s*<\/label>/g; // QA 2026-12-15: also labels with an \"(אופציונלי)\" span
       let m: RegExpExecArray | null;
       while ((m = labelRe.exec(src))) {
         const after = src.slice(m.index + m[0].length);

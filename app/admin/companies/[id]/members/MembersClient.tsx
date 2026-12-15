@@ -160,7 +160,7 @@ function MemberRow({
       if (res.ok) onRemoved(m.id);
       else {
         const data = await res.json().catch(() => ({}));
-        setRemoveError(toUserMessage(data.error, 'שגיאה בהסרה'));
+        setRemoveError(toUserMessage(data.error, 'ההסרה לא בוצעה — נסה שוב בעוד רגע.'));
       }
     } finally {
       setLoading(false);
@@ -202,7 +202,7 @@ function MemberRow({
         >
           הסר
         </button>
-        {removeError && <p className="text-xs text-red-500 mt-1 whitespace-nowrap">{removeError}</p>}
+        {removeError && <p role="alert" className="text-xs text-red-500 mt-1 whitespace-nowrap">{removeError}</p>}
       </td>
     </tr>
   );
@@ -232,7 +232,7 @@ function AddMemberModal({
         body: JSON.stringify(form),
       });
       const data = await res.json();
-      if (!res.ok) { setError(toUserMessage(data.error, 'שגיאה בהוספה')); return; }
+      if (!res.ok) { setError(toUserMessage(data.error, 'ההוספה לא בוצעה — נסה שוב בעוד רגע.')); return; }
       onAdded(data);
     } catch {
       setError(connectionErrorMessage());
@@ -266,7 +266,7 @@ function AddMemberModal({
               <option value="owner">בעלים</option>
             </select>
           </div>
-          {error && <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg px-3 py-2.5 text-sm">{error}</div>}
+          {error && <div role="alert" className="bg-red-50 border border-red-200 text-red-700 rounded-lg px-3 py-2.5 text-sm">{error}</div>}
           <div className="flex gap-2 pt-1">
             <button type="submit" disabled={loading}
               className="flex-1 bg-orange-500 text-white py-2.5 rounded-xl text-sm font-medium hover:bg-orange-600 disabled:opacity-50 transition-colors">

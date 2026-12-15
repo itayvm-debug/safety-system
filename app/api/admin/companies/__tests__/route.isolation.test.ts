@@ -99,14 +99,14 @@ describe('POST /api/admin/companies', () => {
     const res = await POST(req('POST', { slug: 'co' }));
     expect(res.status).toBe(400);
     const body = await res.json();
-    expect(body.error).toMatch(/name/);
+    expect(body.error).toMatch(/שם החברה/);
   });
 
   it('returns 400 when slug is missing', async () => {
     const res = await POST(req('POST', { name: 'חברה חדשה' }));
     expect(res.status).toBe(400);
     const body = await res.json();
-    expect(body.error).toMatch(/slug/);
+    expect(body.error).toMatch(/מזהה קצר/);
   });
 
   it('returns 400 when slug contains invalid characters', async () => {

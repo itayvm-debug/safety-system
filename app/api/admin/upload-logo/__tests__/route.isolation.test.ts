@@ -66,7 +66,7 @@ const authDenied = {
 function makePngFile(sizeBytes = 100): File {
   const buf = new Uint8Array(sizeBytes);
   // PNG magic bytes
-  buf[0] = 0x89; buf[1] = 0x50; buf[2] = 0x4e; buf[3] = 0x47;
+  buf.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
   return new File([buf], 'logo.png', { type: 'image/png' });
 }
 
@@ -133,7 +133,7 @@ describe('UL4: POST — disallowed MIME type', () => {
     const res = await POST(postReq(gif));
     expect(res.status).toBe(400);
     const body = await res.json() as { error?: string };
-    expect(body.error).toContain('סוג קובץ');
+    expect(body.error).toContain('PNG, JPG או WEBP');
   });
 });
 

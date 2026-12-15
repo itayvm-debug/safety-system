@@ -118,7 +118,7 @@ export default function EntityNotesButton({ entityType, entityId, disabled }: Pr
       const res = await fetch(`/api/entity-notes?entity_type=${entityType}&entity_id=${entityId}`);
       const data = await res.json();
       if (res.ok) setNotes(data);
-      else setError(toUserMessage(data.error, 'שגיאה בטעינה'));
+      else setError(toUserMessage(data.error, 'הטעינה נכשלה — רענן את הדף ונסה שוב.'));
     } catch { setError(connectionErrorMessage()); }
     finally { setLoading(false); }
   }
@@ -138,7 +138,7 @@ export default function EntityNotesButton({ entityType, entityId, disabled }: Pr
       });
       const data = await res.json();
       if (res.ok) { setNotes((prev) => [data, ...prev]); setAdding(false); }
-      else setError(toUserMessage(data.error, 'שגיאה'));
+      else setError(toUserMessage(data.error, 'הפעולה לא בוצעה בגלל תקלה — נסה שוב בעוד רגע.'));
     } catch { setError(connectionErrorMessage()); }
     finally { setSaving(false); }
   }
@@ -153,7 +153,7 @@ export default function EntityNotesButton({ entityType, entityId, disabled }: Pr
       });
       const data = await res.json();
       if (res.ok) { setNotes((prev) => prev.map((n) => n.id === id ? data : n)); setEditingId(null); }
-      else setError(toUserMessage(data.error, 'שגיאה'));
+      else setError(toUserMessage(data.error, 'הפעולה לא בוצעה בגלל תקלה — נסה שוב בעוד רגע.'));
     } catch { setError(connectionErrorMessage()); }
     finally { setSaving(false); }
   }
@@ -164,7 +164,7 @@ export default function EntityNotesButton({ entityType, entityId, disabled }: Pr
     try {
       const res = await fetch(`/api/entity-notes/${id}`, { method: 'DELETE' });
       if (res.ok) setNotes((prev) => prev.filter((n) => n.id !== id));
-      else setError('שגיאה במחיקה');
+      else setError('המחיקה לא בוצעה — נסה שוב בעוד רגע.');
     } finally { setDeletingId(null); }
   }
 
@@ -205,7 +205,7 @@ export default function EntityNotesButton({ entityType, entityId, disabled }: Pr
             {/* Body */}
             <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3">
               {error && (
-                <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{error}</p>
+                <p role="alert" className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{error}</p>
               )}
 
               {adding && (

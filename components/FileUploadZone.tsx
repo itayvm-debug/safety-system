@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useRef, useCallback } from 'react';
-import { uploadFile as uploadToStorage, UploadError, UPLOAD_MAX_LABEL } from '@/lib/uploads/client-upload';
+import { uploadFile as uploadToStorage, UploadError, UPLOAD_MAX_LABEL, isUploadableFile, UNSUPPORTED_FILE_MESSAGE } from '@/lib/uploads/client-upload';
+import { toUserMessage } from '@/lib/http/user-messages';
 
 interface Props {
   folder: string;
@@ -15,7 +16,6 @@ interface Props {
   ariaLabel?: string;
 }
 
-const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
 /** A photo straight from a phone camera is fine — it is shrunk before upload (lib/uploads). */
 const MAX_RAW_BYTES = 40 * 1024 * 1024;
 
@@ -39,12 +39,13 @@ export default function FileUploadZone({
 
   const processFile = useCallback(async (raw: File) => {
     setError('');
-    if (!ALLOWED_TYPES.includes(raw.type)) {
-      setError('סוג קובץ לא נתמך — יש להעלות JPG, PNG, WEBP או PDF');
+    // Any photo is accepted (HEIC from an iPhone is converted); empty types are read from the extension.
+    if (!isUploadableFile(raw)) {
+      setError(UNSUPPORTED_FILE_MESSAGE);
       return;
     }
     if (raw.size > MAX_RAW_BYTES) {
-      setError('הקובץ גדול מדי');
+      setError('הקובץ גדול מ-40MB ולא ניתן להעלות אותו. צלם את המסמך שוב או סרוק אותו ברזולוציה נמוכה יותר.');
       return;
     }
 
@@ -55,7 +56,7 @@ export default function FileUploadZone({
       setUploadedName(raw.name);
       onUploaded(path, raw.name);
     } catch (e) {
-      setError(e instanceof UploadError ? e.message : 'שגיאה בהעלאה — נסה שנית.');
+      setError(e instanceof UploadError ? e.message : toUserMessage(e, 'שגיאה בהעלאה — נסה שנית.'));
     } finally {
       setUploading(false);
       setProgress('');
@@ -103,7 +104,7 @@ export default function FileUploadZone({
           aria-label={accessibleName}
           tabIndex={-1}
         />
-        {error && <span className="text-xs text-red-600 block mt-1">{error}</span>}
+        {error && <span role="alert" className="text-xs text-red-600 block mt-1">{error}</span>}
       </span>
     );
   }
@@ -178,7 +179,7 @@ export default function FileUploadZone({
       </div>
 
       {error && (
-        <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{error}</p>
+        <p role="alert" className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{error}</p>
       )}
     </div>
   );

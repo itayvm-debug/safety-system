@@ -50,7 +50,7 @@ export default function SubcontractorList({ initialSubcontractors, canManage = t
         body: JSON.stringify(addForm),
       });
       const json = await res.json();
-      if (!res.ok) { setAddError(toUserMessage(json.error, 'שגיאה')); return; }
+      if (!res.ok) { setAddError(toUserMessage(json.error, 'הפעולה לא בוצעה בגלל תקלה — נסה שוב בעוד רגע.')); return; }
       setList((prev) => [...prev, json].sort((a, b) => a.name.localeCompare(b.name, 'he')));
       setAddForm(emptyForm);
       setShowAddForm(false);
@@ -84,7 +84,7 @@ export default function SubcontractorList({ initialSubcontractors, canManage = t
         body: JSON.stringify(editForm),
       });
       const json = await res.json();
-      if (!res.ok) { setEditError(toUserMessage(json.error, 'שגיאה')); return; }
+      if (!res.ok) { setEditError(toUserMessage(json.error, 'הפעולה לא בוצעה בגלל תקלה — נסה שוב בעוד רגע.')); return; }
       setList((prev) =>
         prev
           .map((s) => (s.id === editingId ? { ...json, responsible_worker: s.responsible_worker } : s))
@@ -117,7 +117,7 @@ export default function SubcontractorList({ initialSubcontractors, canManage = t
       if (!res.ok) {
         const json = await res.json().catch(() => ({}));
         // B-UI-02: inline error, not window.alert
-        setArchiveError((prev) => ({ ...prev, [id]: toUserMessage(json.error, 'שגיאה בהעברה לארכיון') }));
+        setArchiveError((prev) => ({ ...prev, [id]: toUserMessage(json.error, 'ההעברה לארכיון לא בוצעה — נסה שוב בעוד רגע.') }));
         return;
       }
       setList((prev) => prev.filter((s) => s.id !== id));
@@ -192,7 +192,7 @@ export default function SubcontractorList({ initialSubcontractors, canManage = t
           <div key={sub.id} className="bg-white rounded-xl border border-gray-200 p-5">
             <div className="flex items-start justify-between">
               <div className="flex-1 min-w-0">
-                <h3 className="font-semibold text-gray-900 text-base">{sub.name}</h3>
+                <h2 className="font-semibold text-gray-900 text-base">{sub.name}</h2>
                 {sub.contact_name && (
                   <p className="text-sm text-gray-600 mt-0.5">איש קשר: {sub.contact_name}</p>
                 )}
@@ -306,7 +306,7 @@ function ResponsibleWorkerSelector({
       if (!res.ok) {
         const json = await res.json().catch(() => ({}));
         setSelectedId(prevId);
-        setWorkerError(toUserMessage(json.error, 'שגיאה בשמירה'));
+        setWorkerError(toUserMessage(json.error, 'השמירה לא בוצעה — נסה שוב בעוד רגע.'));
         return;
       }
       const chosen = workers.find((w) => w.id === newId) ?? null;
@@ -330,7 +330,7 @@ function ResponsibleWorkerSelector({
       <div className="flex items-center gap-2">
         <span className="text-xs text-gray-500 whitespace-nowrap">עובד אחראי:</span>
         {open ? (
-          <select
+          <select aria-label="עובד אחראי"
             autoFocus
             value={selectedId}
             onChange={(e) => handleChange(e.target.value)}
@@ -363,7 +363,7 @@ function ResponsibleWorkerSelector({
         )}
       </div>
       {workerError && (
-        <p className="text-xs text-red-600 mr-16">{workerError}</p>
+        <p role="alert" className="text-xs text-red-600 mr-16">{workerError}</p>
       )}
     </div>
   );
@@ -435,7 +435,7 @@ function SubcontractorForm({
         />
       </div>
 
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
 
       <div className="flex gap-2 pt-1">
         <button

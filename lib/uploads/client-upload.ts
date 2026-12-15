@@ -52,10 +52,51 @@ export const UPLOAD_MAX_LABEL = '4MB';
 const mb = (bytes: number) => `${Math.round(bytes / (1024 * 1024))}MB`;
 
 export class UploadError extends Error {
-  constructor(message: string, public readonly status?: number) {
+  constructor(message: string, public readonly status?: number, public readonly retryAfterSeconds?: number) {
     super(message);
     this.name = 'UploadError';
   }
+}
+
+/** Types the upload routes store as they are. Other images (HEIC from an iPhone, GIF…) are converted to JPEG first. */
+export const UPLOAD_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'] as const;
+
+const EXT_TYPE: Record<string, string> = {
+  jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', pdf: 'application/pdf',
+  heic: 'image/heic', heif: 'image/heif', gif: 'image/gif', bmp: 'image/bmp', avif: 'image/avif',
+};
+const TYPE_EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' };
+
+export const HEIC_MESSAGE =
+  'לא ניתן להמיר את תמונת ה-HEIC (ברירת המחדל באייפון) במכשיר הזה. באייפון: הגדרות ← מצלמה ← פורמטים ← "התאמה מרבית", או צלם צילום מסך של התמונה ונסה שוב.';
+export const UNSUPPORTED_FILE_MESSAGE =
+  'אפשר להעלות רק תמונה (JPG, PNG, WEBP) או קובץ PDF. שמור את הקובץ באחד מהסוגים האלה ונסה שוב.';
+
+/**
+ * The file's real type: some Android pickers (Drive, WhatsApp, file managers) send an empty or
+ * generic type — then the extension decides. Never changes the bytes.
+ */
+export function withKnownType(file: File): File {
+  if (file.type && file.type !== 'application/octet-stream') return file;
+  const ext = (file.name.split('.').pop() ?? '').toLowerCase();
+  const type = EXT_TYPE[ext];
+  return type ? new File([file], file.name, { type, lastModified: file.lastModified }) : file;
+}
+
+/** True for anything the upload screens accept: stored types, plus images the browser converts. */
+export function isUploadableFile(file: File): boolean {
+  const type = withKnownType(file).type;
+  return (UPLOAD_TYPES as readonly string[]).includes(type) || type.startsWith('image/');
+}
+
+/** The name the server will see: its extension always matches the type ("upload" → "upload.jpg"). */
+export function nameForType(name: string, type: string): string {
+  const ext = TYPE_EXT[type];
+  if (!ext) return name;
+  const base = name.replace(/\.[^./]{1,5}$/, '') || 'file';
+  const current = (name.match(/\.([^./]{1,5})$/)?.[1] ?? '').toLowerCase();
+  if (current === ext || (ext === 'jpg' && current === 'jpeg')) return name;
+  return `${base}.${ext}`;
 }
 
 export function tooLargeMessage(isPdf: boolean, maxBytes = UPLOAD_MAX_BYTES): string {
@@ -105,12 +146,19 @@ function encode(img: HTMLImageElement, maxDim: number, type: string, quality: nu
  * Shrinks a photo until it fits the policy (like a messaging app). PDFs and small images are
  * returned as they are. Throws UploadError only when the result still cannot fit.
  */
-export async function prepareUploadFile(file: File, policy: ImagePolicy = DOCUMENT_POLICY): Promise<File> {
-  if (!file.type.startsWith('image/')) return file;
-  if (file.size <= policy.compressFromBytes && file.size <= policy.maxBytes) return file;
+export async function prepareUploadFile(input: File, policy: ImagePolicy = DOCUMENT_POLICY): Promise<File> {
+  const file = withKnownType(input);
+  if (!file.type.startsWith('image/')) {
+    if (file.type !== 'application/pdf') throw new UploadError(UNSUPPORTED_FILE_MESSAGE, 415);
+    return file;
+  }
+  // HEIC (iPhone), GIF, BMP, AVIF: the server stores JPG / PNG / WEBP only — always convert.
+  const mustConvert = !(UPLOAD_TYPES as readonly string[]).includes(file.type);
+  if (!mustConvert && file.size <= policy.compressFromBytes && file.size <= policy.maxBytes) return file;
 
   const img = await loadImage(file);
   if (!img) {
+    if (mustConvert) throw new UploadError(/heic|heif/.test(file.type) ? HEIC_MESSAGE : UNREADABLE_IMAGE_MESSAGE, 415);
     if (file.size <= policy.maxBytes) return file; // send as is — it fits
     throw new UploadError(UNREADABLE_IMAGE_MESSAGE);
   }
@@ -120,11 +168,11 @@ export async function prepareUploadFile(file: File, policy: ImagePolicy = DOCUME
   for (const step of policy.steps) {
     const blob = await encode(img, step.maxDim, type, step.quality);
     if (blob && blob.size <= policy.maxBytes) {
-      if (blob.size >= file.size && file.size <= policy.maxBytes) return file; // no gain
+      if (!mustConvert && blob.size >= file.size && file.size <= policy.maxBytes) return file; // no gain
       return new File([blob], `${file.name.replace(/\.[^.]+$/, '') || 'image'}.${ext}`, { type });
     }
   }
-  if (file.size <= policy.maxBytes) return file;
+  if (!mustConvert && file.size <= policy.maxBytes) return file;
   throw new UploadError(tooLargeMessage(false, policy.maxBytes), 413);
 }
 
@@ -138,7 +186,10 @@ async function send(endpoint: string, fd: FormData, isPdf: boolean, maxBytes: nu
       : 'הקובץ לא נשלח — החיבור לשרת נקטע. נסה שוב בעוד רגע.');
   }
   const body = (await res.json().catch(() => null)) as { path?: string; error?: unknown } | null;
-  if (!res.ok || !body?.path) throw new UploadError(uploadErrorMessage(res.status, body, isPdf, maxBytes), res.status);
+  if (!res.ok || !body?.path) {
+    const retryAfter = Number(res.headers?.get?.('Retry-After')) || undefined;
+    throw new UploadError(uploadErrorMessage(res.status, body, isPdf, maxBytes), res.status, retryAfter);
+  }
   return body.path;
 }
 
@@ -150,9 +201,25 @@ export async function uploadFile(input: File | Blob, folder: string, fileName?: 
   if (file.size > DOCUMENT_POLICY.maxBytes) throw new UploadError(tooLargeMessage(isPdf), 413);
 
   const fd = new FormData();
-  fd.append('file', file, fileName && !(input instanceof File) ? fileName : file.name);
+  fd.append('file', file, nameForType(fileName && !(input instanceof File) ? fileName : file.name, file.type));
   fd.append('folder', folder);
   return send('/api/upload', fd, isPdf, DOCUMENT_POLICY.maxBytes);
+}
+
+/**
+ * Uploads a PDF the app generated itself (briefing, height-ban, signed declaration). Same messages
+ * as every other upload — no connection, too large (413 from Vercel), rate limit (status 429 +
+ * retryAfterSeconds on the UploadError) — instead of "(קוד 413)".
+ */
+export async function uploadGeneratedPdf(pdf: Blob, folder: string, fileName: string): Promise<string> {
+  const file = new File([pdf], nameForType(fileName, 'application/pdf'), { type: 'application/pdf' });
+  if (file.size > DOCUMENT_POLICY.maxBytes) {
+    throw new UploadError(`קובץ ה-PDF שנוצר גדול מ-${mb(DOCUMENT_POLICY.maxBytes)} ולא ניתן לשמור אותו. נסה שוב; אם זה חוזר — פנה לתמיכה.`, 413);
+  }
+  const fd = new FormData();
+  fd.append('file', file, file.name);
+  fd.append('folder', folder);
+  return send('/api/upload', fd, true, DOCUMENT_POLICY.maxBytes);
 }
 
 /** Uploads a company logo (/api/admin/upload-logo, platform admins); returns the stored path. */

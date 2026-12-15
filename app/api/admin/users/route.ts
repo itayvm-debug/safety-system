@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (!['admin', 'user'].includes(role)) {
-      return NextResponse.json({ error: 'הרשאה לא חוקית' }, { status: 400 });
+      return NextResponse.json({ error: 'ההרשאה שנבחרה לא תקינה — בחר מנהל או משתמש.' }, { status: 400 });
     }
 
     if (password.length < 8) {
@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (!company_id?.trim()) {
-      return NextResponse.json({ error: 'שדה חובה חסר: company_id' }, { status: 400 });
+      return NextResponse.json({ error: 'יש לבחור חברה' }, { status: 400 });
     }
 
     const normalizedUsername = username.toLowerCase().trim();
@@ -119,6 +119,6 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(profile, { status: 201 });
   } catch {
-    return NextResponse.json({ error: 'שגיאת שרת' }, { status: 500 });
+    return NextResponse.json({ error: 'אירעה תקלה בשרת והפעולה לא בוצעה. נסה שוב בעוד רגע.' }, { status: 500 });
   }
 }

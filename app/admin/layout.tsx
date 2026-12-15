@@ -13,7 +13,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <NavBar />
       <div className="max-w-5xl mx-auto px-4 py-6">
         <AdminSubNav />
-        <main>{children}</main>
+        <main id="main-content">{children}</main>
       </div>
     </div>
   );

@@ -14,7 +14,7 @@ const isProd = process.env.NODE_ENV === 'production';
 export async function POST(request: NextRequest) {
   const session = await getSession();
   if (!session) {
-    return NextResponse.json({ error: 'לא מורשה' }, { status: 401 });
+    return NextResponse.json({ error: 'פג תוקף ההתחברות — התחבר מחדש.' }, { status: 401 });
   }
 
   let company_id: string | undefined;
@@ -28,7 +28,7 @@ export async function POST(request: NextRequest) {
   }
 
   if (!company_id || typeof company_id !== 'string') {
-    return NextResponse.json({ error: 'company_id חסר' }, { status: 400 });
+    return NextResponse.json({ error: 'יש לבחור חברה' }, { status: 400 });
   }
 
   // Server-side membership verification — never trust company_id from browser alone
@@ -65,7 +65,7 @@ export async function POST(request: NextRequest) {
 export async function DELETE() {
   const session = await getSession();
   if (!session) {
-    return NextResponse.json({ error: 'לא מורשה' }, { status: 401 });
+    return NextResponse.json({ error: 'פג תוקף ההתחברות — התחבר מחדש.' }, { status: 401 });
   }
 
   const response = NextResponse.json({ ok: true });

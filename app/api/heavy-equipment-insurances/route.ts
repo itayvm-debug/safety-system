@@ -10,7 +10,7 @@ export async function GET(request: NextRequest) {
   if (error) return error;
 
   const heavyEquipmentId = request.nextUrl.searchParams.get('heavy_equipment_id');
-  if (!heavyEquipmentId) return NextResponse.json({ error: 'heavy_equipment_id נדרש' }, { status: 400 });
+  if (!heavyEquipmentId) return NextResponse.json({ error: 'לא צוין איזה כלי צמ״ה — רענן את הדף ונסה שוב.' }, { status: 400 });
 
   const supabase = createServiceClient();
 
@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
     .eq('company_id', context.companyId)
     .maybeSingle();
 
-  if (!parent) return NextResponse.json({ error: 'לא נמצא' }, { status: 404 });
+  if (!parent) return NextResponse.json({ error: 'הפריט לא נמצא — ייתכן שנמחק.' }, { status: 404 });
 
   const { data, error: dbError } = await supabase
     .from('heavy_equipment_insurances')
@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
   const body = jsonIn.body;
   const { heavy_equipment_id, insurance_type, file_url, expiry_date } = body;
 
-  if (!heavy_equipment_id) return NextResponse.json({ error: 'heavy_equipment_id נדרש' }, { status: 400 });
+  if (!heavy_equipment_id) return NextResponse.json({ error: 'לא צוין איזה כלי צמ״ה — רענן את הדף ונסה שוב.' }, { status: 400 });
   if (!insurance_type?.trim()) return NextResponse.json({ error: 'סוג ביטוח נדרש' }, { status: 400 });
 
   const supabase = createServiceClient();
@@ -57,7 +57,7 @@ export async function POST(request: NextRequest) {
     .eq('company_id', context.companyId)
     .maybeSingle();
 
-  if (!parent) return NextResponse.json({ error: 'לא נמצא' }, { status: 404 });
+  if (!parent) return NextResponse.json({ error: 'הפריט לא נמצא — ייתכן שנמחק.' }, { status: 404 });
 
   // The upsert replaces the current (equipment, insurance_type) row — its file counts as "unchanged"
   const { data: current } = await supabase

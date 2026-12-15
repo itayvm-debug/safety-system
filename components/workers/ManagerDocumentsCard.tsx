@@ -40,7 +40,7 @@ export default function ManagerDocumentsCard({ workerId, licenses, onLicensesCha
 
       {/* רישום במרשם מנהלי עבודה — חובה, תוקף 5 שנים (תקנות 3, 3א) */}
       <div>
-        <h3 className="text-sm font-semibold text-gray-700 mb-1">{FOREMAN_REGISTRY_TYPE}</h3>
+        <h2 className="text-sm font-semibold text-gray-700 mb-1">{FOREMAN_REGISTRY_TYPE}</h2>
         <p className="text-xs text-gray-400 mb-2">חובה. הרישום בתוקף {FOREMAN_REGISTRY_YEARS} שנים — יש להזין את תאריך התוקף שבתעודה.</p>
         <div className="space-y-2">
           {registry.map((lic) => (
@@ -70,7 +70,7 @@ export default function ManagerDocumentsCard({ workerId, licenses, onLicensesCha
 
       {/* רישיון נהיגה */}
       <div>
-        <h3 className="text-sm font-semibold text-gray-700 mb-2">רישיון נהיגה</h3>
+        <h2 className="text-sm font-semibold text-gray-700 mb-2">רישיון נהיגה</h2>
         <div className="space-y-2">
           {drivingLicenses.map((lic) => (
             <ManagerFileRow
@@ -119,7 +119,7 @@ function AddSingleLicenseButton({
         body: JSON.stringify({ worker_id: workerId, license_type: licenseType, expiry_date: expiryDate || null }),
       });
       const data = await res.json();
-      if (!res.ok) { setError(toUserMessage(data.error, 'שגיאה')); return; }
+      if (!res.ok) { setError(toUserMessage(data.error, 'הפעולה לא בוצעה בגלל תקלה — נסה שוב בעוד רגע.')); return; }
       onAdded(data); setOpen(false);
     } catch { setError(connectionErrorMessage()); } finally { setSaving(false); }
   }
@@ -140,7 +140,7 @@ function AddSingleLicenseButton({
         <input type="date" aria-label="תאריך תוקף הרישיון" value={expiryDate} onChange={(e) => setExpiryDate(e.target.value)}
           className="flex-1 border border-gray-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" dir="ltr" />
       </div>
-      {error && <p className="text-xs text-red-600">{error}</p>}
+      {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
       <div className="flex gap-2">
         <button onClick={() => setOpen(false)} className="px-3 py-1.5 text-sm border border-gray-300 rounded-lg text-gray-600 hover:bg-gray-50">ביטול</button>
         <button onClick={handleSave} disabled={saving}
@@ -177,8 +177,8 @@ function ManagerFileRow({
         body: JSON.stringify({ file_url: path }),
       });
       const data = await res.json();
-      if (res.ok) onUpdated(data); else setError(toUserMessage(data.error, 'שגיאה'));
-    } catch { setError('שגיאה'); }
+      if (res.ok) onUpdated(data); else setError(toUserMessage(data.error, 'הפעולה לא בוצעה בגלל תקלה — נסה שוב בעוד רגע.'));
+    } catch (e) { setError(toUserMessage(e, 'הפעולה לא בוצעה בגלל תקלה — נסה שוב בעוד רגע.')); }
   }
 
   async function handleView() {
@@ -195,7 +195,7 @@ function ManagerFileRow({
     setDeleting(true);
     try {
       const res = await fetch(`/api/${apiPath}/${id}`, { method: 'DELETE' });
-      if (res.ok) onDeleted(id); else setError('שגיאה במחיקה');
+      if (res.ok) onDeleted(id); else setError('המחיקה לא בוצעה — נסה שוב בעוד רגע.');
     } finally { setDeleting(false); }
   }
 
@@ -211,7 +211,7 @@ function ManagerFileRow({
         </div>
         <StatusBadge status={status} size="sm" />
       </div>
-      {error && <p className="text-xs text-red-600 mb-1">{error}</p>}
+      {error && <p role="alert" className="text-xs text-red-600 mb-1">{error}</p>}
       <div className="space-y-2">
         <FileUploadZone
           ariaLabel={label}

@@ -712,7 +712,7 @@ function EditUserModal({
         body: JSON.stringify(form),
       });
       const data = await res.json();
-      if (!res.ok) { setError(toUserMessage(data.error, 'שגיאה בעדכון')); return; }
+      if (!res.ok) { setError(toUserMessage(data.error, 'העדכון לא נשמר — נסה שוב בעוד רגע.')); return; }
       onUpdated(data);
     } catch {
       setError(connectionErrorMessage());
@@ -758,7 +758,7 @@ function EditUserModal({
         <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 text-xs text-blue-700">
           לשינוי תפקיד בחברה ספציפית, נווט לדף החברה → ניהול חברים
         </div>
-        {error && <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg px-3 py-2.5 text-sm">{error}</div>}
+        {error && <div role="alert" className="bg-red-50 border border-red-200 text-red-700 rounded-lg px-3 py-2.5 text-sm">{error}</div>}
         <div className="flex gap-2 pt-1">
           <button type="submit" disabled={loading}
             className="flex-1 bg-orange-500 text-white py-2.5 rounded-xl text-sm font-medium hover:bg-orange-600 disabled:opacity-50 transition-colors">
@@ -795,7 +795,7 @@ function ResetPasswordModal({ user, onClose }: { user: UserWithMemberships; onCl
         body: JSON.stringify(body),
       });
       const data = await res.json();
-      if (!res.ok) { setError(toUserMessage(data.error, 'שגיאה באיפוס')); return; }
+      if (!res.ok) { setError(toUserMessage(data.error, 'האיפוס לא בוצע — נסה שוב בעוד רגע.')); return; }
       setRevealedPwd(data.password);
     } catch {
       setError(connectionErrorMessage());
@@ -861,7 +861,7 @@ function ResetPasswordModal({ user, onClose }: { user: UserWithMemberships; onCl
               placeholder="לפחות 8 תווים" minLength={8} className={inputCls} />
           </div>
         )}
-        {error && <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg px-3 py-2.5 text-sm">{error}</div>}
+        {error && <div role="alert" className="bg-red-50 border border-red-200 text-red-700 rounded-lg px-3 py-2.5 text-sm">{error}</div>}
         <div className="flex gap-2">
           <button onClick={handleReset} disabled={loading || (!generateAuto && manualPwd.length < 8)}
             className="flex-1 bg-orange-500 text-white py-2.5 rounded-xl text-sm font-medium hover:bg-orange-600 disabled:opacity-50 transition-colors">

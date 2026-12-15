@@ -21,10 +21,10 @@ export async function POST(request: NextRequest) {
   if (!jsonIn.ok) return jsonIn.error;
   const { paths, variant = 'full' } = jsonIn.body;
   if (!Array.isArray(paths) || paths.some((p) => typeof p !== 'string')) {
-    return NextResponse.json({ error: 'paths חייב להיות רשימת נתיבים' }, { status: 400 });
+    return NextResponse.json({ error: 'בקשת התמונות לא תקינה — רענן את הדף ונסה שוב.' }, { status: 400 });
   }
   if (variant !== 'full' && variant !== 'thumb') {
-    return NextResponse.json({ error: 'variant חייב להיות full או thumb' }, { status: 400 });
+    return NextResponse.json({ error: 'בקשת התמונות לא תקינה — רענן את הדף ונסה שוב.' }, { status: 400 });
   }
   const unique = [...new Set(paths as string[])];
   if (unique.length > MAX_PHOTO_BATCH) {

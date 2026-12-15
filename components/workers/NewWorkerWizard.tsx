@@ -102,7 +102,7 @@ export default function NewWorkerWizard() {
 
       await runExtraction(path);
     } catch (e) {
-      setUploadError(e instanceof UploadError ? e.message : 'שגיאה בהעלאה — נסה שנית.');
+      setUploadError(e instanceof UploadError ? e.message : toUserMessage(e, 'שגיאה בהעלאה — נסה שנית.'));
     } finally {
       setUploading(false);
     }
@@ -149,7 +149,7 @@ export default function NewWorkerWizard() {
       });
       const workerData = await res.json();
       if (!res.ok) {
-        setSaveError(toUserMessage(workerData.error, 'שגיאה ביצירת העובד'));
+        setSaveError(toUserMessage(workerData.error, 'העובד לא נוצר בגלל תקלה — נסה שוב בעוד רגע.'));
         return;
       }
 
@@ -276,7 +276,7 @@ export default function NewWorkerWizard() {
         </div>
 
         {uploadError && (
-          <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+          <p role="alert" className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
             {uploadError}
           </p>
         )}
@@ -440,7 +440,7 @@ export default function NewWorkerWizard() {
       )}
 
       {saveError && (
-        <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+        <p role="alert" className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
           {saveError}
         </p>
       )}

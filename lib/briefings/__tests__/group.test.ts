@@ -93,7 +93,7 @@ describe('wiring', () => {
   it('the record is created only through POST /api/safety-briefings with mode "system"', () => {
     const lib = read('lib/briefings/system-briefing.ts');
     expect(lib).toMatch(/fetch\('\/api\/safety-briefings'[\s\S]*mode: 'system'/);
-    expect(lib).toContain("fd.append('folder', 'briefings')");
+    expect(lib).toContain("uploadGeneratedPdf(pdfBlob, 'briefings', 'briefing.pdf')");
     expect(lib).toMatch(/status === 429[\s\S]*RateLimitedError/); // the group waits and continues
   });
 

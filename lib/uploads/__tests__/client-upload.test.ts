@@ -106,11 +106,12 @@ describe('wiring', () => {
   const src = [...files(join(ROOT, 'components')), ...files(join(ROOT, 'app'))]
     .filter((f) => !f.includes(`${join('app', 'api')}`));
 
-  it('screens upload user files only through lib/uploads (generated PDFs excepted)', () => {
-    const direct = src.filter((f) => readFileSync(f, 'utf8').includes("fetch('/api/upload', { method: 'POST'"))
+  it('every upload — user files and generated PDFs — goes through lib/uploads (no direct POST)', () => {
+    // QA 2026-12-15: the height-ban / briefing / declaration PDFs posted directly and showed "(קוד 413)".
+    const all = [...src, ...files(join(ROOT, 'lib'))].filter((f) => !f.split('\\').join('/').endsWith('lib/uploads/client-upload.ts'));
+    const direct = all.filter((f) => readFileSync(f, 'utf8').includes("fetch('/api/upload', { method: 'POST'"))
       .map((f) => f.slice(ROOT.length + 1).split('\\').join('/'));
-    // The height-ban PDF is generated in the browser (one page, ~100KB) — not a user's file.
-    expect(direct).toEqual(['components/workers/HeightBanCard.tsx']);
+    expect(direct).toEqual([]);
   });
 
   it('company logos go through uploadLogo (shrunk to fit 2MB), not a direct POST', () => {
@@ -131,5 +132,79 @@ describe('wiring', () => {
 
   it('no screen promises "up to 10MB" any more', () => {
     expect(src.filter((f) => readFileSync(f, 'utf8').includes('עד 10MB'))).toEqual([]);
+  });
+});
+
+// ─── QA round 2026-12-15 ──────────────────────────────────────────────────────
+import { nameForType, withKnownType, isUploadableFile, uploadGeneratedPdf, prepareUploadFile, HEIC_MESSAGE } from '@/lib/uploads/client-upload';
+
+describe('file names and types (QA 2026-12-15)', () => {
+  it('the name sent always carries the extension of its type', () => {
+    expect(nameForType('upload', 'image/jpeg')).toBe('upload.jpg');
+    expect(nameForType('photo.JPEG', 'image/jpeg')).toBe('photo.JPEG');
+    expect(nameForType('scan.png', 'application/pdf')).toBe('scan.pdf');
+    expect(nameForType('a.b.c.pdf', 'application/pdf')).toBe('a.b.c.pdf');
+  });
+
+  it('a blob without a name is sent as "upload.jpg", not "upload" (refused by the server before)', async () => {
+    const f = mockFetch(async () => new Response(JSON.stringify({ path: 'photos/p.jpg' })));
+    await uploadFile(new Blob([new Uint8Array(10)], { type: 'image/jpeg' }), 'photos');
+    expect(((f.mock.calls[0][1]?.body as FormData).get('file') as File).name).toBe('upload.jpg');
+  });
+
+  it('an empty type (some Android pickers) is read from the extension', () => {
+    expect(withKnownType(new File(['x'], 'scan.PDF', { type: '' })).type).toBe('application/pdf');
+    expect(withKnownType(new File(['x'], 'IMG.heic', { type: 'application/octet-stream' })).type).toBe('image/heic');
+    expect(isUploadableFile(new File(['x'], 'scan.pdf', { type: '' }))).toBe(true);
+    expect(isUploadableFile(new File(['x'], 'IMG.heic', { type: 'image/heic' }))).toBe(true); // converted in the browser
+    expect(isUploadableFile(new File(['x'], 'notes.docx', { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }))).toBe(false);
+  });
+
+  it('a HEIC the device cannot open says what to do on the iPhone (no silent upload of HEIC)', async () => {
+    // jsdom/node cannot decode HEIC → the browser fallback path
+    vi.stubGlobal('Image', class { set src(_v: string) { setTimeout(() => (this as unknown as { onerror: () => void }).onerror(), 0); } });
+    vi.stubGlobal('URL', { ...URL, createObjectURL: () => 'blob:x', revokeObjectURL: () => {} });
+    const err = await prepareUploadFile(new File([new Uint8Array(100)], 'IMG_1.heic', { type: 'image/heic' })).catch((e) => e);
+    expect(err).toBeInstanceOf(UploadError);
+    expect(err.message).toBe(HEIC_MESSAGE);
+  });
+
+  it('a Word file is refused before sending, with what is allowed', async () => {
+    const f = mockFetch(async () => new Response('{}'));
+    const err = await uploadFile(new File(['x'], 'a.docx', { type: 'application/msword' }), 'documents').catch((e) => e);
+    expect(err.message).toMatch(/JPG, PNG, WEBP.*PDF/);
+    expect(f).not.toHaveBeenCalled();
+  });
+});
+
+describe('uploadGeneratedPdf (briefing, height ban, declaration)', () => {
+  const pdf = () => new Blob(['%PDF-1.4'], { type: 'application/pdf' });
+
+  it('Vercel 413 → a size message, not "(קוד 413)"', async () => {
+    mockFetch(async () => new Response('Request Entity Too Large', { status: 413 }));
+    const err = await uploadGeneratedPdf(pdf(), 'briefings', 'briefing.pdf').catch((e) => e);
+    expect(err.message).not.toContain('קוד 413');
+    expect(err.message).toContain('PDF');
+  });
+
+  it('429 keeps the status and Retry-After so the group briefing can wait and retry', async () => {
+    mockFetch(async () => new Response(JSON.stringify({ error: 'יותר מדי העלאות. נסה שנית בעוד מספר דקות.' }), { status: 429, headers: { 'Retry-After': '42' } }));
+    const err = await uploadGeneratedPdf(pdf(), 'briefings', 'briefing.pdf').catch((e) => e);
+    expect(err).toBeInstanceOf(UploadError);
+    expect(err.status).toBe(429);
+    expect(err.retryAfterSeconds).toBe(42);
+  });
+
+  it('no connection → says so', async () => {
+    mockFetch(async () => { throw new TypeError('Failed to fetch'); });
+    expect((await uploadGeneratedPdf(pdf(), 'briefings', 'x').catch((e) => e)).message).toContain('הקובץ לא נשלח');
+  });
+
+  it('sends a .pdf name and the folder', async () => {
+    const f = mockFetch(async () => new Response(JSON.stringify({ path: 'briefings/b.pdf' })));
+    expect(await uploadGeneratedPdf(pdf(), 'briefings', 'height-ban-1')).toBe('briefings/b.pdf');
+    const body = f.mock.calls[0][1]?.body as FormData;
+    expect((body.get('file') as File).name).toBe('height-ban-1.pdf');
+    expect(body.get('folder')).toBe('briefings');
   });
 });

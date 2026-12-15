@@ -53,7 +53,7 @@ export default function SafetyBriefingCard({ worker, briefings, onBriefingsChang
       onBriefingsChange(briefings.filter((b) => b.id !== id));
       setConfirmDelete(false);
     } else {
-      setDeleteError('שגיאה במחיקה');
+      setDeleteError('המחיקה לא בוצעה — נסה שוב בעוד רגע.');
     }
     setDeleting(false);
   }
@@ -65,7 +65,7 @@ export default function SafetyBriefingCard({ worker, briefings, onBriefingsChang
     {previewUrl && <DocumentPreviewModal url={previewUrl} onClose={() => setPreviewUrl(null)} />}
     <div className="bg-white rounded-xl border border-gray-200 p-4">
       <div className="flex items-center justify-between mb-3">
-        <h3 className="font-medium text-gray-900">תדריך בטיחות</h3>
+        <h2 className="font-medium text-gray-900">תדריך בטיחות</h2>
         <StatusBadge status={status} size="sm" />
       </div>
 
@@ -96,7 +96,7 @@ export default function SafetyBriefingCard({ worker, briefings, onBriefingsChang
               </button>
             )}
           </div>
-          {deleteError && <p className="text-xs text-red-600 mt-1">{deleteError}</p>}
+          {deleteError && <p role="alert" className="text-xs text-red-600 mt-1">{deleteError}</p>}
         </div>
       ) : (
         <p className="text-sm text-gray-400 mb-3">טרם בוצע תדריך בטיחות</p>
@@ -227,7 +227,7 @@ function SystemBriefingFlow({
             ))}
           </div>
           <InstructorSelect id="sb-instructor" value={instructor} onChange={setInstructor} />
-          {error && <p className="text-xs text-red-600">{error}</p>}
+          {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
           <div className="flex gap-2">
             <button
               onClick={() => void resolveTemplateAndAdvance()}
@@ -257,7 +257,7 @@ function SystemBriefingFlow({
             <p className="text-sm font-medium text-gray-700 mb-1">חתימת העובד</p>
             <SignaturePad onCapture={setSignatureDataUrl} />
           </div>
-          {error && <p className="text-xs text-red-600">{error}</p>}
+          {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
           <div className="space-y-2">
             <div className="flex gap-2">
               <button
@@ -341,7 +341,7 @@ function ExternalModeForm({ workerId, onClose, onSaved }: { workerId: string; on
           currentFileName={fileUrl ? 'קובץ הועלה' : undefined}
         />
       </div>
-      {error && <p className="text-xs text-red-600">{error}</p>}
+      {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
       <div className="flex gap-2">
         <button onClick={handleSave} disabled={saving}
           className="px-4 py-2 bg-orange-500 text-white text-sm rounded-lg hover:bg-orange-600 disabled:opacity-50">

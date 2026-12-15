@@ -219,7 +219,7 @@ describe('WL11: PATCH empty body — returns 400', () => {
     const res = await PATCH(patchReq({}), mockParams);
     expect(res.status).toBe(400);
     const body = await res.json();
-    expect(body.error).toMatch(/אין שדות/);
+    expect(body.error).toMatch(/אין מה לשמור/);
   });
 });
 

@@ -52,7 +52,7 @@ export default function ManagerSetupClient({ siteManagers, members, initialMappi
         body: JSON.stringify({ manager_worker_id: managerId, user_id: userId }),
       });
       const data = await res.json();
-      if (!res.ok) { setError(toUserMessage(data.error, 'שגיאה בשמירה')); return; }
+      if (!res.ok) { setError(toUserMessage(data.error, 'השמירה לא בוצעה — נסה שוב בעוד רגע.')); return; }
       setMappings(prev => [...prev, { id: data.id, manager_worker_id: managerId, user_id: userId }]);
       setPendingSelections(prev => { const n = { ...prev }; delete n[managerId]; return n; });
     } catch {
@@ -69,7 +69,7 @@ export default function ManagerSetupClient({ siteManagers, members, initialMappi
       const res = await fetch(`/api/reviews/manager-mappings/${mappingId}`, { method: 'DELETE' });
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
-        setError(toUserMessage(d.error, 'שגיאה בהסרה'));
+        setError(toUserMessage(d.error, 'ההסרה לא בוצעה — נסה שוב בעוד רגע.'));
         return;
       }
       setMappings(prev => prev.filter(m => m.id !== mappingId));
@@ -94,7 +94,7 @@ export default function ManagerSetupClient({ siteManagers, members, initialMappi
       </p>
 
       {error && (
-        <div className="mb-4 px-4 py-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">
+        <div role="alert" className="mb-4 px-4 py-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">
           {error}
         </div>
       )}
@@ -149,7 +149,7 @@ export default function ManagerSetupClient({ siteManagers, members, initialMappi
                   </div>
                 ) : (
                   <div className="flex items-center gap-2">
-                    <select
+                    <select aria-label="שיוך משתמש למנהל העבודה"
                       value={pendingSelections[manager.id] ?? ''}
                       onChange={(e) => setPendingSelections(prev => ({ ...prev, [manager.id]: e.target.value }))}
                       disabled={isSaving}

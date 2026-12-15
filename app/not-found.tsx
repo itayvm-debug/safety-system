@@ -6,7 +6,7 @@ import Link from 'next/link';
  */
 export default function NotFound() {
   return (
-    <div dir="rtl" className="mx-auto max-w-md px-4 py-16 text-center">
+    <div role="main" id="main-content" dir="rtl" className="mx-auto max-w-md px-4 py-16 text-center">
       <h1 className="mb-2 text-xl font-bold text-gray-900">הדף לא נמצא</h1>
       <p className="mb-6 text-gray-600">ייתכן שהקישור שגוי או שהפריט נמחק.</p>
       <Link

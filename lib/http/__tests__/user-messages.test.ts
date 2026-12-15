@@ -35,11 +35,21 @@ describe('toUserMessage', () => {
   it('keeps our Hebrew, replaces anything else and logs it', () => {
     expect(toUserMessage(new Error('הקובץ גדול מדי'), 'x')).toBe('הקובץ גדול מדי');
     expect(toUserMessage('הקובץ גדול מדי', 'x')).toBe('הקובץ גדול מדי');
-    expect(toUserMessage(new TypeError('Failed to fetch'), 'נכשל')).toBe('נכשל');
     expect(toUserMessage('duplicate key value violates unique constraint', 'נכשל')).toBe('נכשל');
     expect(toUserMessage(undefined, 'נכשל')).toBe('נכשל');
     expect(toUserMessage({ code: 'PGRST' }, 'נכשל')).toBe('נכשל');
     expect(console.error).toHaveBeenCalled();
+  });
+
+  it('a dropped connection or an answer that is not JSON says why, not just the fallback (QA 2026-12-15)', () => {
+    for (const e of [new TypeError('Failed to fetch'), new TypeError('Load failed'),
+      new SyntaxError('Unexpected token \'<\', "<!DOCTYPE "... is not valid JSON'), new SyntaxError('Unexpected end of JSON input')]) {
+      const m = toUserMessage(e, 'נכשל');
+      expect(m, String(e)).not.toBe('נכשל');
+      expect(m).toMatch(/לא התקבלה תשובה תקינה|אין חיבור לאינטרנט/);
+    }
+    // an ordinary programming SyntaxError is not a connection problem
+    expect(toUserMessage(new SyntaxError('x is not defined'), 'נכשל')).toBe('נכשל');
   });
 });
 
@@ -126,6 +136,24 @@ describe('scan', () => {
         if (!m || hasHebrew(m[1])) continue;
         if (MACHINE.test(f.split('\\').join('/')) && /Unauthorized|not configured|Method not allowed|^[a-z_]+$/.test(m[1])) continue;
         offenders.push(`${rel(f)}: ${m[1]}`);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  // QA 2026-12-15: "worker_id נדרש", "path נדרש", "role לא חוקי — חייב להיות admin או member" were
+  // "Hebrew" but told the user nothing. A message names things in Hebrew and says what to do.
+  it('no API message names a code field (worker_id, path, slug, role…)', () => {
+    const ALLOWED = /^(JPG|PNG|PDF|WEBP|WebP|HEIC|MB|SafeDoc)$/;
+    const offenders: string[] = [];
+    for (const f of [...apiRoutes, join(ROOT, 'middleware.ts'), join(ROOT, 'lib', 'validation', 'fields.ts'), join(ROOT, 'lib', 'uploads', 'file-check.ts')]) {
+      for (const l of codeLines(f)) {
+        for (const m of l.matchAll(/error:\s*(['`])((?:(?!\1).)*)\1/g)) {
+          const text = m[2].replace(/\$\{[^}]*\}/g, '');
+          if (!hasHebrew(text)) continue;
+          const words = (text.match(/[A-Za-z_][A-Za-z0-9_]*/g) ?? []).filter((w) => !ALLOWED.test(w));
+          if (words.length) offenders.push(`${rel(f)}: ${m[2]}`);
+        }
       }
     }
     expect(offenders).toEqual([]);

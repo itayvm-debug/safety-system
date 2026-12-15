@@ -6,6 +6,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/server';
 import { requireReviewAccess, requireReviewAuthor } from '@/lib/reviews/auth';
+import { RATING_LABELS } from '@/lib/reviews/generateReviewReport';
 import { serverErrorResponse } from '@/lib/http/api-errors';
 
 type Params = { params: Promise<{ id: string }> };
@@ -72,7 +73,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     if (body[field] === undefined) continue;
     const val = body[field];
     if (val !== null && !(typeof val === 'number' && Number.isInteger(val) && val >= 1 && val <= 5)) {
-      return NextResponse.json({ error: `שדה ${field} לא תקין (1-5 נדרש)` }, { status: 422 });
+      return NextResponse.json({ error: `יש לדרג את "${RATING_LABELS[field] ?? field}" בציון בין 1 ל-5` }, { status: 422 });
     }
     updates[field] = val;
   }
@@ -86,7 +87,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       for (const field of RATING_FIELDS) {
         const val = field in updates ? updates[field] : current[field];
         if (typeof val !== 'number' || val < 1 || val > 5) {
-          return NextResponse.json({ error: `שדה ${field} חסר או לא תקין (1-5 נדרש)` }, { status: 422 });
+          return NextResponse.json({ error: `יש לדרג את "${RATING_LABELS[field] ?? field}" בציון בין 1 ל-5` }, { status: 422 });
         }
       }
     }
@@ -94,7 +95,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   }
 
   if (Object.keys(updates).length === 0) {
-    return NextResponse.json({ error: 'אין שדות לעדכון' }, { status: 400 });
+    return NextResponse.json({ error: 'לא שונה אף פרט — אין מה לשמור.' }, { status: 400 });
   }
 
   const { data, error: dbError } = await supabase

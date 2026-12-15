@@ -50,7 +50,7 @@ export default function LegalConsentPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center px-4 py-8" dir="rtl">
+    <div role="main" id="main-content" className="min-h-screen bg-gray-50 flex flex-col items-center justify-center px-4 py-8" dir="rtl">
       <div className="w-full max-w-lg bg-white rounded-2xl shadow-lg p-8">
         <div className="text-center mb-8">
           <div className="flex justify-center mb-4">

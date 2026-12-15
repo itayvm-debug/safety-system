@@ -25,11 +25,11 @@ export async function POST(request: NextRequest) {
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ error: 'בקשה לא תקינה' }, { status: 400 });
+    return NextResponse.json({ error: 'הבקשה לא תקינה — בדוק את הפרטים ונסה שוב.' }, { status: 400 });
   }
 
   const { path: rawPath, document_type } = body;
-  if (!rawPath) return NextResponse.json({ error: 'path נדרש' }, { status: 400 });
+  if (!rawPath) return NextResponse.json({ error: 'לא צוין איזה קובץ — רענן את הדף ונסה שוב.' }, { status: 400 });
 
   // Step 2: Validate and normalize the path (rejects traversal, control chars, double-encoded)
   // Must run before the API key guard so invalid paths are always rejected, even when

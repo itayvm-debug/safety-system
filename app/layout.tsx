@@ -88,6 +88,13 @@ export default function RootLayout({
         <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
       </head>
       <body className={`${geist.className} bg-gray-50 min-h-screen flex flex-col`}>
+        {/* Accessibility (IS 5568 / WCAG 2.4.1): keyboard users skip the menu. Every page marks #main-content. */}
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:right-2 focus:z-[100] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-orange-700 focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
+        >
+          דלג לתוכן הראשי
+        </a>
         <SessionCompaniesProvider>
           <div className="flex-1">
             {children}

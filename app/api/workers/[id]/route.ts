@@ -26,7 +26,7 @@ export async function GET(_request: NextRequest, { params }: Params) {
     .eq('company_id', companyId)
     .single();
 
-  if (dbError || !data) return NextResponse.json({ error: 'לא נמצא' }, { status: 404 });
+  if (dbError || !data) return NextResponse.json({ error: 'הפריט לא נמצא — ייתכן שנמחק.' }, { status: 404 });
   return NextResponse.json(data);
 }
 
@@ -59,7 +59,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   }
 
   if (Object.keys(patch).length === 0) {
-    return NextResponse.json({ error: 'אין שדות לעדכון' }, { status: 400 });
+    return NextResponse.json({ error: 'לא שונה אף פרט — אין מה לשמור.' }, { status: 400 });
   }
 
   const supabase = createServiceClient();
@@ -78,7 +78,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       .eq('id', workerId)
       .eq('company_id', companyId)
       .maybeSingle();
-    if (!current) return NextResponse.json({ error: 'לא נמצא' }, { status: 404 });
+    if (!current) return NextResponse.json({ error: 'הפריט לא נמצא — ייתכן שנמחק.' }, { status: 404 });
     before = current as { photo_url: string | null };
 
     const fileCheck = await validateFileFields(
@@ -97,7 +97,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     .maybeSingle();
 
   if (dbError) return serverErrorResponse(dbError, '/api/workers/[id]');
-  if (!data) return NextResponse.json({ error: 'לא נמצא' }, { status: 404 });
+  if (!data) return NextResponse.json({ error: 'הפריט לא נמצא — ייתכן שנמחק.' }, { status: 404 });
 
   // P1·6 — retention gate: the file is kept until a retention policy is decided (AUTO_REMOVE_ON)
   if (before) await cleanupAfterChange('file_replaced', supabase, replacedPaths(before, patch));
@@ -176,7 +176,7 @@ export async function PUT(request: NextRequest, { params }: Params) {
     if (dbError.code === '23505') return NextResponse.json({ error: DUPLICATE_WORKER_FALLBACK }, { status: 409 });
     return serverErrorResponse(dbError, '/api/workers/[id]');
   }
-  if (!data) return NextResponse.json({ error: 'לא נמצא' }, { status: 404 });
+  if (!data) return NextResponse.json({ error: 'הפריט לא נמצא — ייתכן שנמחק.' }, { status: 404 });
 
   // P0·4 — a foreign worker's work visa is always required (same rule as POST /api/documents).
   // Only the flag changes; files and expiry dates are left untouched. Idempotent, so a retry repairs it.
@@ -213,7 +213,7 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
     .eq('company_id', companyId)
     .single();
 
-  if (fetchErr || !workerRaw) return NextResponse.json({ error: 'לא נמצא' }, { status: 404 });
+  if (fetchErr || !workerRaw) return NextResponse.json({ error: 'הפריט לא נמצא — ייתכן שנמחק.' }, { status: 404 });
 
   const worker = workerRaw as { id: string; company_id: string; is_archived: boolean; photo_url: string | null };
 

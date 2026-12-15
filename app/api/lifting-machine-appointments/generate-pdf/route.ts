@@ -15,7 +15,7 @@ export async function POST(request: NextRequest) {
   const { appointment_id, overlay_image_b64 } = jsonIn.body;
   if (!appointment_id || !overlay_image_b64) {
     return NextResponse.json(
-      { error: 'appointment_id ו-overlay_image_b64 נדרשים' },
+      { error: 'חסרים פרטי המינוי או החתימה — רענן את הדף ונסה שוב.' },
       { status: 400 }
     );
   }

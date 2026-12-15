@@ -25,7 +25,7 @@ export async function POST(
   const body = await request.json().catch(() => ({}));
   const supplied = body && typeof body === 'object' ? (body as { password?: unknown }).password : undefined;
   if (supplied != null && typeof supplied !== 'string') {
-    return NextResponse.json({ error: 'ערך לא תקין בשדה password' }, { status: 400 });
+    return NextResponse.json({ error: 'יש להזין סיסמה חדשה' }, { status: 400 });
   }
 
   const newPassword: string = (supplied as string | undefined)?.trim() || generatePassword();

@@ -26,7 +26,7 @@ export default function SubmitFeedbackForm() {
         body: JSON.stringify({ full_name: fullName, subject, content }),
       });
       const data = await res.json();
-      if (!res.ok) { setError(toUserMessage(data.error, 'שגיאה בשליחה')); return; }
+      if (!res.ok) { setError(toUserMessage(data.error, 'השליחה לא בוצעה — נסה שוב בעוד רגע.')); return; }
       setSuccess(true);
       setFullName(''); setSubject(''); setContent('');
     } catch { setError(connectionErrorMessage()); } finally { setSaving(false); }
@@ -76,7 +76,7 @@ export default function SubmitFeedbackForm() {
             className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 resize-none"
           />
         </div>
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
         <button
           type="submit"
           disabled={saving}

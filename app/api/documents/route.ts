@@ -17,7 +17,7 @@ export async function POST(request: NextRequest) {
   const body = jsonIn.body;
   const { worker_id, doc_type, license_name, file_url, expiry_date, is_required } = body;
 
-  if (!worker_id || !doc_type) return NextResponse.json({ error: 'worker_id ו-doc_type נדרשים' }, { status: 400 });
+  if (!worker_id || !doc_type) return NextResponse.json({ error: 'חסרים פרטי העובד או סוג המסמך — רענן את הדף ונסה שוב.' }, { status: 400 });
 
   const validDocTypes = ['id_document', 'height_permit', 'work_visa', 'optional_license'];
   if (!validDocTypes.includes(doc_type)) return NextResponse.json({ error: 'סוג מסמך לא תקין' }, { status: 400 });
@@ -126,7 +126,7 @@ export async function DELETE(request: NextRequest) {
   const jsonIn = await readJsonObject(request);
   if (!jsonIn.ok) return jsonIn.error;
   const { doc_id } = jsonIn.body;
-  if (!doc_id) return NextResponse.json({ error: 'doc_id נדרש' }, { status: 400 });
+  if (!doc_id) return NextResponse.json({ error: 'לא צוין איזה מסמך — רענן את הדף ונסה שוב.' }, { status: 400 });
 
   const supabase = createServiceClient();
 

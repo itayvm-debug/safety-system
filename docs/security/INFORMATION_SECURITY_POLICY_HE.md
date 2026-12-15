@@ -45,7 +45,7 @@
 - X-Frame-Options: DENY
 - X-Content-Type-Options: nosniff
 - Referrer-Policy: strict-origin-when-cross-origin
-- Permissions-Policy: camera=(), microphone=(), geolocation=()
+- Permissions-Policy: camera=(self), microphone=(), geolocation=() — המצלמה מותרת רק לאפליקציה עצמה (צילום עובד, רכב או ציוד); לאתרים אחרים חסומה
 - HSTS: max-age=63072000 (production בלבד)
 
 ### 4.2 הצפנה

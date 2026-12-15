@@ -199,7 +199,7 @@ export default function WorkerList({ canManage = true }: { canManage?: boolean }
         <svg className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
         </svg>
-        <input
+        <input aria-label="חיפוש עובד לפי שם או תעודת זהות"
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -212,7 +212,7 @@ export default function WorkerList({ canManage = true }: { canManage?: boolean }
       {(subcontractors.length > 0 || siteManagers.length > 0) && (
         <div className="flex flex-wrap gap-2">
           {subcontractors.length > 0 && (
-            <select
+            <select aria-label="סינון לפי קבלן משנה"
               value={subcontractorFilter}
               onChange={(e) => setSubcontractorFilter(e.target.value)}
               className={`text-sm border rounded-lg px-3 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-orange-400 transition-colors ${
@@ -226,7 +226,7 @@ export default function WorkerList({ canManage = true }: { canManage?: boolean }
             </select>
           )}
           {siteManagers.length > 0 && (
-            <select
+            <select aria-label="סינון לפי מנהל עבודה"
               value={managerFilter}
               onChange={(e) => setManagerFilter(e.target.value)}
               className={`text-sm border rounded-lg px-3 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-blue-400 transition-colors ${

@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
   const weekStart: string = (body as Record<string, string>).week_start ?? getWeekStart();
 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(weekStart)) {
-    return NextResponse.json({ error: 'week_start לא תקין — פורמט YYYY-MM-DD נדרש' }, { status: 400 });
+    return NextResponse.json({ error: 'השבוע שנבחר לא תקין — בחר שבוע מהרשימה.' }, { status: 400 });
   }
 
   const supabase = createServiceClient();

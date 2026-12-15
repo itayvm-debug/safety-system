@@ -55,7 +55,7 @@ export default function LoginPage() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(res.status === 401 || res.status === 400
-          ? toUserMessage(data.error, 'קוד שגוי')
+          ? toUserMessage(data.error, 'הקוד שגוי. ודא שהשעה בטלפון נכונה והקלד את הקוד העדכני מהאפליקציה.')
           : loginScreenMessage({ status: res.status, body: data }));
         setCode('');
         if (res.status === 401 && /פג תוקף/.test(data.error ?? '')) setMfaStep(false);
@@ -79,7 +79,7 @@ export default function LoginPage() {
      * 3. absolute inset-0 lg:hidden — רקע אפור למובייל
      * 4. relative z-10 min-h-screen flex items-center — תוכן מרכזי
      */
-    <div className="relative min-h-screen">
+    <div role="main" id="main-content" className="relative min-h-screen">
 
       {/* ── רקע דסקטופ: תמונה מלאה על כל המסך ─────────────────
           background-image CSS מובטח לכסות 100% width + height.

@@ -46,7 +46,7 @@ export default function ReviewReportsClient({ companyName, currentWeek, previous
 
       const res = await fetch(`/api/reviews/report?${params}`);
       const data = await res.json() as { rows?: ReviewReportRow[]; error?: string };
-      if (!res.ok || !data.rows) { setError(toUserMessage(data.error, 'שגיאה בטעינת הנתונים')); return; }
+      if (!res.ok || !data.rows) { setError(toUserMessage(data.error, 'טעינת הנתונים נכשלה — רענן את הדף ונסה שוב.')); return; }
 
       const html = generateReviewReportHtml(data.rows, { companyName, logoUrl: null }, weekStart, scope, scopeLabel());
       const win = window.open('', '_blank');
@@ -132,7 +132,7 @@ export default function ReviewReportsClient({ companyName, currentWeek, previous
         )}
 
         {error && (
-          <div className="px-4 py-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">{error}</div>
+          <div role="alert" className="px-4 py-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">{error}</div>
         )}
 
         <button

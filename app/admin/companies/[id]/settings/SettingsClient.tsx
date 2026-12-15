@@ -59,7 +59,7 @@ export default function SettingsClient({ companyId, companyName, initialSettings
       });
       if (!patchRes.ok) {
         const patchData = await patchRes.json() as { error?: string };
-        setLogoError(toUserMessage(patchData.error, 'שגיאה בשמירת לוגו'));
+        setLogoError(toUserMessage(patchData.error, 'שמירת הלוגו לא בוצעה — נסה שוב בעוד רגע.'));
         return;
       }
 
@@ -93,7 +93,7 @@ export default function SettingsClient({ companyId, companyName, initialSettings
       });
       if (!patchRes.ok) {
         const patchData = await patchRes.json() as { error?: string };
-        setLogoError(toUserMessage(patchData.error, 'שגיאה בהסרת לוגו'));
+        setLogoError(toUserMessage(patchData.error, 'הסרת הלוגו לא בוצעה — נסה שוב בעוד רגע.'));
         return;
       }
 
@@ -129,7 +129,7 @@ export default function SettingsClient({ companyId, companyName, initialSettings
       });
       if (!res.ok) {
         const data = await res.json() as { error?: string };
-        setError(toUserMessage(data.error, 'שגיאה בשמירה'));
+        setError(toUserMessage(data.error, 'השמירה לא בוצעה — נסה שוב בעוד רגע.'));
         return;
       }
       setSavedMsg('נשמר!');
@@ -152,7 +152,7 @@ export default function SettingsClient({ companyId, companyName, initialSettings
       });
       if (!res.ok) {
         const data = await res.json() as { error?: string };
-        setError(toUserMessage(data.error, 'שגיאה בשמירה'));
+        setError(toUserMessage(data.error, 'השמירה לא בוצעה — נסה שוב בעוד רגע.'));
         return;
       }
       setSettings(prev => ({ ...prev, features: featuresDraft }));
@@ -197,7 +197,7 @@ export default function SettingsClient({ companyId, companyName, initialSettings
         <div className="bg-green-50 border border-green-200 text-green-700 rounded-xl px-4 py-3 text-sm font-medium">{savedMsg}</div>
       )}
       {error && (
-        <div className="bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3 text-sm">{error}</div>
+        <div role="alert" className="bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3 text-sm">{error}</div>
       )}
 
       {/* Branding */}
@@ -258,7 +258,7 @@ export default function SettingsClient({ companyId, companyName, initialSettings
 
             {/* Inline status */}
             <div className="flex flex-col justify-center gap-1">
-              {logoError && <p className="text-sm text-red-600">{logoError}</p>}
+              {logoError && <p role="alert" className="text-sm text-red-600">{logoError}</p>}
               {logoSuccess && <p className="text-sm text-green-600 font-medium">{logoSuccess}</p>}
             </div>
           </div>

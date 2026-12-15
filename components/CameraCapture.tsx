@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useRef, useCallback, useEffect } from 'react';
+import { cameraErrorMessage } from '@/lib/camera/camera-error';
 
 interface Props {
   title: string;
@@ -115,8 +116,9 @@ export default function CameraCapture({ title, shape = 'object', onCapture, onCl
             });
           };
         }
-      } catch {
-        if (!cancelled) setCameraError('לא ניתן לגשת למצלמה. אנא בדוק הרשאות.');
+      } catch (err) {
+        console.error('[camera] getUserMedia failed:', err);
+        if (!cancelled) setCameraError(cameraErrorMessage(err));
       }
     }
     startCamera();

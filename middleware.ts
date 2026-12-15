@@ -77,7 +77,7 @@ export async function middleware(request: NextRequest) {
 
   if (!token) {
     if (pathname.startsWith('/api/')) {
-      return NextResponse.json({ error: 'לא מורשה — יש להתחבר תחילה' }, { status: 401 });
+      return NextResponse.json({ error: 'יש להתחבר כדי לבצע את הפעולה.' }, { status: 401 });
     }
     return NextResponse.redirect(new URL('/login', request.url));
   }
@@ -86,7 +86,7 @@ export async function middleware(request: NextRequest) {
 
   if (!session) {
     if (pathname.startsWith('/api/')) {
-      return NextResponse.json({ error: 'לא מורשה — סשן לא תקף' }, { status: 401 });
+      return NextResponse.json({ error: 'פג תוקף ההתחברות — התחבר מחדש.' }, { status: 401 });
     }
     const response = NextResponse.redirect(new URL('/login', request.url));
     response.cookies.set({ name: SESSION_COOKIE_NAME, value: '', maxAge: 0, path: '/', httpOnly: true, sameSite: 'lax' });
@@ -114,7 +114,7 @@ export async function middleware(request: NextRequest) {
   const isAdminPath = ADMIN_PATHS.some(p => pathname.startsWith(p));
   if (isAdminPath && session.role !== 'admin') {
     if (pathname.startsWith('/api/')) {
-      return NextResponse.json({ error: 'אין הרשאה' }, { status: 403 });
+      return NextResponse.json({ error: 'אין לך הרשאה לבצע את הפעולה הזו.' }, { status: 403 });
     }
     return NextResponse.redirect(new URL('/dashboard', request.url));
   }

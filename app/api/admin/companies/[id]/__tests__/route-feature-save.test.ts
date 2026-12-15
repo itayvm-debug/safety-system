@@ -122,7 +122,7 @@ describe('PATCH /api/admin/companies/:id — feature flag save', () => {
     const res = await PATCH(makeRequest({ features: { employeeReviews: true } }), makeParams());
     expect(res.status).toBe(400);
     const body = await res.json() as { error?: string };
-    expect(body.error).toBe('לא נשלח שום שדה לעדכון');
+    expect(body.error).toBe('לא שונה אף פרט — אין מה לשמור.');
   });
 
   // ── 3. Empty body → 400 ───────────────────────────────────────────────────
@@ -130,7 +130,7 @@ describe('PATCH /api/admin/companies/:id — feature flag save', () => {
     const res = await PATCH(makeRequest({}), makeParams());
     expect(res.status).toBe(400);
     const body = await res.json() as { error?: string };
-    expect(body.error).toBe('לא נשלח שום שדה לעדכון');
+    expect(body.error).toBe('לא שונה אף פרט — אין מה לשמור.');
   });
 
   // ── 4. employeeReviews true persists in DB ────────────────────────────────

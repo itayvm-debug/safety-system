@@ -93,14 +93,14 @@ export default function CompanyMembersClient({
 
       {/* Filters */}
       <div className="flex flex-wrap gap-3">
-        <input
+        <input aria-label="חיפוש חבר לפי שם או מייל"
           type="search"
           placeholder="חיפוש לפי שם, מייל..."
           value={search}
           onChange={e => setSearch(e.target.value)}
           className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent w-56"
         />
-        <select
+        <select aria-label="סינון לפי תפקיד"
           value={roleFilter}
           onChange={e => setRoleFilter(e.target.value as CompanyRole | 'all')}
           className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent"
@@ -218,7 +218,7 @@ function MemberRow({
         broadcastSessionCompaniesChanged();
       } else {
         const d = await res.json().catch(() => ({}));
-        setError(toUserMessage(d.error, 'שגיאה בעדכון'));
+        setError(toUserMessage(d.error, 'העדכון לא נשמר — נסה שוב בעוד רגע.'));
       }
     } finally {
       setLoading(false);
@@ -240,7 +240,7 @@ function MemberRow({
         broadcastSessionCompaniesChanged();
       } else {
         const d = await res.json().catch(() => ({}));
-        setError(toUserMessage(d.error, 'שגיאה בעדכון'));
+        setError(toUserMessage(d.error, 'העדכון לא נשמר — נסה שוב בעוד רגע.'));
       }
     } finally {
       setLoading(false);
@@ -258,7 +258,7 @@ function MemberRow({
         broadcastSessionCompaniesChanged();
       } else {
         const d = await res.json().catch(() => ({}));
-        setError(toUserMessage(d.error, 'שגיאה בהסרה'));
+        setError(toUserMessage(d.error, 'ההסרה לא בוצעה — נסה שוב בעוד רגע.'));
         setShowRemoveModal(false);
       }
     } finally {
@@ -275,7 +275,7 @@ function MemberRow({
             <p className="text-xs text-gray-400 font-mono">{m.profile.username}</p>
           )}
           {isSelf && <p className="text-xs text-orange-500">(אתה)</p>}
-          {error && <p className="text-xs text-red-600 mt-0.5">{error}</p>}
+          {error && <p role="alert" className="text-xs text-red-600 mt-0.5">{error}</p>}
         </td>
         <td className="px-4 py-3 text-gray-500 text-xs hidden md:table-cell">{m.profile?.email ?? '—'}</td>
         <td className="px-4 py-3">
@@ -284,7 +284,7 @@ function MemberRow({
               {ROLE_LABELS[m.role]}
             </span>
           ) : (
-            <select
+            <select aria-label={`תפקיד של ${m.profile?.full_name ?? 'החבר'}`}
               value={m.role}
               disabled={loading}
               onChange={e => handleRoleChange(e.target.value as CompanyRole)}
@@ -414,7 +414,7 @@ function AddExistingModal({
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(toUserMessage(data.error, 'שגיאה בהוספה'));
+        setError(toUserMessage(data.error, 'ההוספה לא בוצעה — נסה שוב בעוד רגע.'));
         return;
       }
       onAdded(data);
@@ -516,7 +516,7 @@ function CreateUserModal({
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(toUserMessage(data.error, 'שגיאה ביצירה'));
+        setError(toUserMessage(data.error, 'היצירה לא בוצעה — נסה שוב בעוד רגע.'));
         return;
       }
       setCreatedData({ member: data, profile: data.profile });

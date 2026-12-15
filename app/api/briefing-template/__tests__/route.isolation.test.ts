@@ -79,7 +79,7 @@ describe('BT-LANG: missing language parameter → 400', () => {
     const res = await GET(makeRequest());
     expect(res.status).toBe(400);
     const body = await res.json() as { error: string };
-    expect(body.error).toMatch(/language/i);
+    expect(body.error).toMatch(/שפת תדריך/);
   });
 });
 

@@ -77,7 +77,7 @@ export default function SelectCompanyClient() {
 
   if (loading || (companies.length <= 1 && !error && !selectError)) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div role="main" id="main-content" className="min-h-screen flex items-center justify-center bg-gray-50">
         <div className="text-center">
           <div className="w-8 h-8 border-2 border-orange-500 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
           <p className="text-sm text-gray-500">טוען...</p>
@@ -90,9 +90,9 @@ export default function SelectCompanyClient() {
 
   if (displayError && companies.length === 0) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div role="main" id="main-content" className="min-h-screen flex items-center justify-center bg-gray-50">
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8 max-w-md w-full text-center">
-          <p className="text-red-600 text-sm mb-4">{displayError}</p>
+          <p role="alert" className="text-red-600 text-sm mb-4">{displayError}</p>
           <button onClick={() => window.location.reload()} className="text-sm text-orange-600 hover:underline">
             נסה שנית
           </button>
@@ -104,7 +104,7 @@ export default function SelectCompanyClient() {
   const selectingName = selecting ? (companies.find(c => c.id === selecting)?.name ?? '') : '';
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 px-4 py-8" dir="rtl">
+    <div role="main" id="main-content" className="min-h-screen flex flex-col items-center justify-center bg-gray-50 px-4 py-8" dir="rtl">
 
       {/* Platform brand header */}
       <div className="text-center mb-6">
@@ -127,7 +127,7 @@ export default function SelectCompanyClient() {
 
         <div className="p-4 space-y-2">
           {displayError && (
-            <p className="text-sm text-red-600 px-1 pb-1">{displayError}</p>
+            <p role="alert" className="text-sm text-red-600 px-1 pb-1">{displayError}</p>
           )}
           {companies.map(company => {
             const isActive    = company.id === activeCompanyId;

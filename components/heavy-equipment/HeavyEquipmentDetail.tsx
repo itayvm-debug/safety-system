@@ -83,7 +83,7 @@ export default function HeavyEquipmentDetail({ equipment }: Props) {
         setSaveSuccess(true);
         setTimeout(() => setSaveSuccess(false), 3000);
       } else {
-        setSaveError(toUserMessage(data.error, 'שגיאה בשמירה — נסה שנית'));
+        setSaveError(toUserMessage(data.error, 'השמירה לא בוצעה — נסה שוב בעוד רגע.'));
       }
     } catch { setSaveError(connectionErrorMessage()); }
     finally { setSavingExpiry(false); }
@@ -103,7 +103,7 @@ export default function HeavyEquipmentDetail({ equipment }: Props) {
         setEq(data);
         setInsurances(data.heavy_equipment_insurances ?? []);
       } else {
-        setToggleError(toUserMessage(data.error, 'שגיאה — נסה שנית'));
+        setToggleError(toUserMessage(data.error, 'הפעולה לא בוצעה בגלל תקלה — נסה שוב בעוד רגע.'));
       }
     } catch { setToggleError(connectionErrorMessage()); }
     finally { setTogglingActive(false); }
@@ -120,7 +120,7 @@ export default function HeavyEquipmentDetail({ equipment }: Props) {
         body: JSON.stringify({ is_archived: true }),
       });
       if (res.ok) { router.push('/heavy-equipment'); router.refresh(); }
-      else { const d = await res.json().catch(() => ({})); setArchiveError(toUserMessage(d.error, 'שגיאה בהעברה לארכיון — נסה שנית')); }
+      else { const d = await res.json().catch(() => ({})); setArchiveError(toUserMessage(d.error, 'ההעברה לארכיון לא בוצעה — נסה שוב בעוד רגע.')); }
     } catch { setArchiveError(connectionErrorMessage()); }
     finally { setDeleting(false); }
   }
@@ -276,7 +276,7 @@ export default function HeavyEquipmentDetail({ equipment }: Props) {
             {saveSuccess
               ? <p className="text-sm text-green-600 font-medium">✓ נשמר בהצלחה</p>
               : saveError
-                ? <p className="text-sm text-red-600">{saveError}</p>
+                ? <p role="alert" className="text-sm text-red-600">{saveError}</p>
                 : <p className="text-sm text-gray-500">{Object.keys(pendingExpiry).length} שינויים ממתינים</p>
             }
             {hasPending && (
@@ -320,8 +320,8 @@ function InsuranceRow({
         body: JSON.stringify({ file_url: path }),
       });
       const data = await res.json();
-      if (res.ok) onUpdated(data); else setError(toUserMessage(data.error, 'שגיאה'));
-    } catch { setError('שגיאה'); }
+      if (res.ok) onUpdated(data); else setError(toUserMessage(data.error, 'הפעולה לא בוצעה בגלל תקלה — נסה שוב בעוד רגע.'));
+    } catch (e) { setError(toUserMessage(e, 'הפעולה לא בוצעה בגלל תקלה — נסה שוב בעוד רגע.')); }
   }
 
   async function handleView() {
@@ -343,8 +343,8 @@ function InsuranceRow({
       });
       const data = await res.json();
       if (res.ok) { onUpdated(data); setEditingExpiry(false); }
-      else setError(toUserMessage(data.error, 'שגיאה'));
-    } catch { setError('שגיאה'); } finally { setSavingExpiry(false); }
+      else setError(toUserMessage(data.error, 'הפעולה לא בוצעה בגלל תקלה — נסה שוב בעוד רגע.'));
+    } catch (e) { setError(toUserMessage(e, 'הפעולה לא בוצעה בגלל תקלה — נסה שוב בעוד רגע.')); } finally { setSavingExpiry(false); }
   }
 
   async function handleDelete() {
@@ -353,8 +353,8 @@ function InsuranceRow({
     try {
       const res = await fetch(`/api/heavy-equipment-insurances/${insurance.id}`, { method: 'DELETE' });
       if (res.ok) onDeleted(insurance.id);
-      else { const d = await res.json(); setError(toUserMessage(d.error, 'שגיאה במחיקה')); }
-    } catch { setError('שגיאה'); } finally { setDeleting(false); }
+      else { const d = await res.json(); setError(toUserMessage(d.error, 'המחיקה לא בוצעה — נסה שוב בעוד רגע.')); }
+    } catch (e) { setError(toUserMessage(e, 'הפעולה לא בוצעה בגלל תקלה — נסה שוב בעוד רגע.')); } finally { setDeleting(false); }
   }
 
   return (
@@ -398,7 +398,7 @@ function InsuranceRow({
         </button>
       )}
 
-      {error && <p className="text-xs text-red-600 mb-1">{error}</p>}
+      {error && <p role="alert" className="text-xs text-red-600 mb-1">{error}</p>}
       <div className="space-y-2">
         <FileUploadZone
           ariaLabel={insurance.insurance_type}
@@ -447,7 +447,7 @@ function EmptyInsuranceRow({
         body: JSON.stringify({ heavy_equipment_id: heavyEquipmentId, insurance_type: insuranceType, expiry_date: expiryDate || null }),
       });
       const data = await res.json();
-      if (!res.ok) { setError(toUserMessage(data.error, 'שגיאה')); return; }
+      if (!res.ok) { setError(toUserMessage(data.error, 'הפעולה לא בוצעה בגלל תקלה — נסה שוב בעוד רגע.')); return; }
       onAdded(data); setOpen(false);
     } catch { setError(connectionErrorMessage()); } finally { setSaving(false); }
   }
@@ -472,7 +472,7 @@ function EmptyInsuranceRow({
             <input type="date" aria-label="תאריך תוקף הביטוח" value={expiryDate} onChange={(e) => setExpiryDate(e.target.value)} dir="ltr"
               className="flex-1 border border-gray-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
           </div>
-          {error && <p className="text-xs text-red-600">{error}</p>}
+          {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
           <div className="flex gap-2">
             <button onClick={() => setOpen(false)} className="px-3 py-1.5 text-sm border border-gray-300 rounded-lg text-gray-600 hover:bg-gray-50">ביטול</button>
             <button onClick={handleCreate} disabled={saving}
@@ -523,14 +523,17 @@ function EquipmentImageUploader({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ image_url: ud.path }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (res.ok) {
         onUploaded(ud.path);
         setImgSrc(null);
         fetch(`/api/signed-url?path=${encodeURIComponent(ud.path)}`)
           .then((r) => r.json())
-          .then((d) => { if (d.url) setImgSrc(d.url); });
-      } else { setUploadError(toUserMessage(data.error, 'שגיאה בשמירת התמונה')); }
+          .then((d) => { if (d.url) setImgSrc(d.url); })
+          .catch(() => {}); // the photo is saved; it shows after a refresh
+      } else { setUploadError(toUserMessage(data.error, 'התמונה הועלתה אך לא נשמרה בכלי — נסה שוב.')); }
+    } catch (e) {
+      setUploadError(toUserMessage(e, 'שמירת התמונה נכשלה — נסה שוב.'));
     } finally { setUploading(false); }
   }
 
@@ -592,7 +595,7 @@ function EquipmentImageUploader({
         </button>
         <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handleUpload} />
         </div>
-        {uploadError && <p className="text-xs text-red-600 mt-1 text-center">{uploadError}</p>}
+        {uploadError && <p role="alert" className="text-xs text-red-600 mt-1 text-center">{uploadError}</p>}
       </div>
 
       {cameraOpen && (
@@ -667,8 +670,8 @@ function EquipmentFileCard({
         body: JSON.stringify({ [fileField]: path }),
       });
       if (res.ok) onFileUploaded(path);
-      else { const d = await res.json().catch(() => ({})); setError(toUserMessage(d.error, 'שגיאה')); }
-    } catch { setError('שגיאה'); }
+      else { const d = await res.json().catch(() => ({})); setError(toUserMessage(d.error, 'הפעולה לא בוצעה בגלל תקלה — נסה שוב בעוד רגע.')); }
+    } catch (e) { setError(toUserMessage(e, 'הפעולה לא בוצעה בגלל תקלה — נסה שוב בעוד רגע.')); }
   }
 
   async function handleDelete() {
@@ -713,7 +716,7 @@ function EquipmentFileCard({
         />
       </div>
 
-      {error && <p className="text-xs text-red-600 mb-2">{error}</p>}
+      {error && <p role="alert" className="text-xs text-red-600 mb-2">{error}</p>}
 
       <div className="space-y-2">
         <FileUploadZone

@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
   const language = request.nextUrl.searchParams.get('language') as BriefingLanguage | null;
   if (!language || !VALID_LANGUAGES.includes(language)) {
     return NextResponse.json(
-      { error: 'פרמטר language חסר או לא חוקי' },
+      { error: 'יש לבחור שפת תדריך מהרשימה' },
       { status: 400 },
     );
   }

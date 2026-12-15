@@ -94,7 +94,7 @@ function LicenseRow({
     try {
       const res = await fetch(`/api/professional-licenses/${license.id}`, { method: 'DELETE' });
       if (res.ok) onDeleted(license.id);
-      else setError('שגיאה במחיקה');
+      else setError('המחיקה לא בוצעה — נסה שוב בעוד רגע.');
     } finally { setDeleting(false); }
   }
 
@@ -108,15 +108,15 @@ function LicenseRow({
       });
       const data = await res.json();
       if (res.ok) onUpdated(data);
-      else setError(toUserMessage(data.error, 'שגיאה'));
-    } catch { setError('שגיאה'); } finally { setUploading(false); }
+      else setError(toUserMessage(data.error, 'הפעולה לא בוצעה בגלל תקלה — נסה שוב בעוד רגע.'));
+    } catch (e) { setError(toUserMessage(e, 'הפעולה לא בוצעה בגלל תקלה — נסה שוב בעוד רגע.')); } finally { setUploading(false); }
   }
 
   return (
     <div className="bg-white rounded-xl border border-gray-200 p-4">
       <div className="flex items-center justify-between mb-2 gap-3">
         <div className="flex items-center gap-2 flex-wrap min-w-0">
-          <h3 className="font-medium text-gray-900 truncate">{license.license_type}</h3>
+          <h2 className="font-medium text-gray-900 truncate">{license.license_type}</h2>
           {license.license_number && (
             <span className="text-xs text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded shrink-0" dir="ltr">{license.license_number}</span>
           )}
@@ -127,7 +127,7 @@ function LicenseRow({
         <StatusBadge status={status} size="sm" />
       </div>
       {license.notes && <p className="text-xs text-gray-400 mb-2">{license.notes}</p>}
-      {error && <p className="text-xs text-red-600 mb-2">{error}</p>}
+      {error && <p role="alert" className="text-xs text-red-600 mb-2">{error}</p>}
       <div className="space-y-2">
         <FileUploadZone
           ariaLabel={`רישיון ${license.license_type}`}
@@ -261,7 +261,7 @@ function AddLicenseForm({
         }),
       });
       const data = await res.json();
-      if (!res.ok) { setError(toUserMessage(data.error, 'שגיאה')); return; }
+      if (!res.ok) { setError(toUserMessage(data.error, 'הפעולה לא בוצעה בגלל תקלה — נסה שוב בעוד רגע.')); return; }
       onAdded(data);
     } catch { setError(connectionErrorMessage()); } finally { setSaving(false); }
   }
@@ -316,7 +316,7 @@ function AddLicenseForm({
         onUploaded={(path) => setFileUrl(path)}
       />
 
-      {error && <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded px-3 py-2">{error}</p>}
+      {error && <p role="alert" className="text-xs text-red-600 bg-red-50 border border-red-200 rounded px-3 py-2">{error}</p>}
 
       <div className="flex gap-2">
         <button onClick={onCancel} className="px-4 py-2 text-sm border border-gray-300 rounded-lg text-gray-600 hover:bg-gray-50">

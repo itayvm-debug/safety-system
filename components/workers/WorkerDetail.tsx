@@ -38,6 +38,7 @@ import { uploadFile as uploadToStorage, UploadError } from '@/lib/uploads/client
 import { toUserMessage } from '@/lib/http/user-messages';
 import DownloadFileButton from '@/components/DownloadFileButton';
 import ForeignTrainingCard from '@/components/workers/ForeignTrainingCard';
+import { cameraErrorMessage } from '@/lib/camera/camera-error';
 import { heightPermitMaxExpiry } from '@/lib/compliance/height-permit';
 import type { ForeignWorkerTraining } from '@/types';
 
@@ -248,7 +249,7 @@ export default function WorkerDetail({ worker, canManage = true }: WorkerDetailP
         body: JSON.stringify({ is_active: !worker.is_active }),
       });
       if (res.ok) router.refresh();
-      else setArchiveError('שגיאה בעדכון סטטוס העובד');
+      else setArchiveError('עדכון סטטוס העובד לא נשמר — נסה שוב בעוד רגע.');
     } finally {
       setTogglingActive(false);
     }
@@ -407,7 +408,7 @@ export default function WorkerDetail({ worker, canManage = true }: WorkerDetailP
       >
         <div className="space-y-4">
           <div>
-            <h3 className="text-sm font-semibold text-gray-700 mb-2">אישור עבודה בגובה</h3>
+            <h2 className="text-sm font-semibold text-gray-700 mb-2">אישור עבודה בגובה</h2>
             <DocumentCard
               workerId={worker.id}
               docType="height_permit"
@@ -418,7 +419,7 @@ export default function WorkerDetail({ worker, canManage = true }: WorkerDetailP
             />
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-gray-700 mb-2">איסור עבודה בגובה</h3>
+            <h2 className="text-sm font-semibold text-gray-700 mb-2">איסור עבודה בגובה</h2>
             <HeightBanCard
               worker={worker}
               restrictions={localHeightRestrictions}
@@ -499,7 +500,7 @@ export default function WorkerDetail({ worker, canManage = true }: WorkerDetailP
             />
             <div>
               <div className="flex items-center gap-2 mb-2">
-                <h3 className="text-sm font-semibold text-gray-700">רכב עבודה</h3>
+                <h2 className="text-sm font-semibold text-gray-700">רכב עבודה</h2>
                 <span className="text-xs text-gray-400">נדרש רק אם מנהל העבודה נוהג ברכב חברה</span>
               </div>
               <WorkerVehicleCard
@@ -549,7 +550,7 @@ export default function WorkerDetail({ worker, canManage = true }: WorkerDetailP
           </button>
         </div>
         {archiveError && (
-          <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2 mt-2">{archiveError}</p>
+          <p role="alert" className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2 mt-2">{archiveError}</p>
         )}
         </>
         )}
@@ -886,8 +887,9 @@ function PhotoUploader({ worker }: { worker: WorkerWithDocuments }) {
     setCameraOpen(true);
     try {
       await startStream(facingMode);
-    } catch {
-      setCameraError('לא ניתן לגשת למצלמה. אנא בדוק הרשאות או השתמש בהעלאת קובץ.');
+    } catch (err) {
+      console.error('[camera] getUserMedia failed:', err);
+      setCameraError(cameraErrorMessage(err));
     }
   }
 
@@ -937,14 +939,10 @@ function PhotoUploader({ worker }: { worker: WorkerWithDocuments }) {
     setUploading(true);
     try {
       const path = await uploadToStorage(capturedBlob, 'photos', `selfie_${Date.now()}.jpg`);
-      await fetch(`/api/workers/${worker.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ photo_url: path }),
-      });
+      await savePhoto(path);
       closeCamera();
       router.refresh();
-    } catch (e) { setCameraError(e instanceof UploadError ? e.message : 'שגיאה בהעלאה — נסה שנית.'); } finally { setUploading(false); }
+    } catch (e) { setCameraError(e instanceof UploadError ? e.message : toUserMessage(e, 'שגיאה בהעלאה — נסה שנית.')); } finally { setUploading(false); }
   }
 
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -954,13 +952,22 @@ function PhotoUploader({ worker }: { worker: WorkerWithDocuments }) {
     setFileUploadError('');
     try {
       const path = await uploadToStorage(file, 'photos');
-      await fetch(`/api/workers/${worker.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ photo_url: path }),
-      });
+      await savePhoto(path);
       router.refresh();
-    } catch (e) { setFileUploadError(e instanceof UploadError ? e.message : 'שגיאה בהעלאה — נסה שנית.'); } finally { setUploading(false); }
+    } catch (e) { setFileUploadError(e instanceof UploadError ? e.message : toUserMessage(e, 'שגיאה בהעלאה — נסה שנית.')); } finally { setUploading(false); }
+  }
+
+  /** Attaches the uploaded photo to the worker. Until 2026-12-15 a failed save was ignored silently. */
+  async function savePhoto(path: string) {
+    const res = await fetch(`/api/workers/${worker.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ photo_url: path }),
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new UploadError(toUserMessage(data.error, 'התמונה הועלתה אך לא נשמרה בכרטיס העובד — נסה שוב.'), res.status);
+    }
   }
 
   return (
@@ -989,7 +996,7 @@ function PhotoUploader({ worker }: { worker: WorkerWithDocuments }) {
         </button>
         <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handleFileChange} />
         {fileUploadError && (
-          <div className="absolute top-full mt-1 right-0 z-10 bg-red-50 border border-red-200 rounded-lg px-2 py-1 text-xs text-red-600 whitespace-nowrap shadow-sm">
+          <div role="alert" className="absolute top-full mt-1 right-0 z-10 bg-red-50 border border-red-200 rounded-lg px-2 py-1 text-xs text-red-600 whitespace-nowrap shadow-sm">
             {fileUploadError}
           </div>
         )}
@@ -1115,12 +1122,12 @@ function DocumentCard({
         }),
       });
       const data = await res.json();
-      if (!res.ok) { setDateError(toUserMessage(data.error, 'שגיאה בשמירה')); return; }
+      if (!res.ok) { setDateError(toUserMessage(data.error, 'השמירה לא בוצעה — נסה שוב בעוד רגע.')); return; }
       onFileUploaded(data);
       setDateSaved(true);
       setTimeout(() => setDateSaved(false), 2500);
     } catch {
-      setDateError('שגיאה בשמירה');
+      setDateError('השמירה לא בוצעה — נסה שוב בעוד רגע.');
     } finally {
       setSavingDate(false);
     }
@@ -1141,9 +1148,9 @@ function DocumentCard({
         }),
       });
       const data = await res.json();
-      if (!res.ok) { setError(toUserMessage(data.error, 'שגיאה בשמירה')); return; }
+      if (!res.ok) { setError(toUserMessage(data.error, 'השמירה לא בוצעה — נסה שוב בעוד רגע.')); return; }
       onFileUploaded(data);
-    } catch { setError('שגיאה'); }
+    } catch (e) { setError(toUserMessage(e, 'הפעולה לא בוצעה בגלל תקלה — נסה שוב בעוד רגע.')); }
   }
 
   async function handleDeleteDocument() {
@@ -1156,9 +1163,9 @@ function DocumentCard({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ doc_id: document.id }),
       });
-      if (!res.ok) { setError('שגיאה במחיקה'); return; }
+      if (!res.ok) { setError('המחיקה לא בוצעה — נסה שוב בעוד רגע.'); return; }
       onDeleted(docType);
-    } catch { setError('שגיאה במחיקה'); } finally { setDeleting(false); }
+    } catch (e) { setError(toUserMessage(e, 'המחיקה לא בוצעה — נסה שוב בעוד רגע.')); } finally { setDeleting(false); }
   }
 
   async function handleToggleRequired() {
@@ -1176,9 +1183,9 @@ function DocumentCard({
         }),
       });
       const toggleData = await res.json();
-      if (!res.ok) { setError(toUserMessage(toggleData.error, 'שגיאה')); return; }
+      if (!res.ok) { setError(toUserMessage(toggleData.error, 'הפעולה לא בוצעה בגלל תקלה — נסה שוב בעוד רגע.')); return; }
       onFileUploaded(toggleData);
-    } catch { setError('שגיאה'); } finally { setTogglingRequired(false); }
+    } catch (e) { setError(toUserMessage(e, 'הפעולה לא בוצעה בגלל תקלה — נסה שוב בעוד רגע.')); } finally { setTogglingRequired(false); }
   }
 
   async function handleViewDocument() {
@@ -1189,7 +1196,7 @@ function DocumentCard({
       const data = await res.json();
       if (!res.ok || !data.url) { setError('לא ניתן לפתוח את המסמך'); return; }
       window.open(data.url, '_blank');
-    } catch { setError('שגיאה בפתיחת המסמך'); } finally { setOpening(false); }
+    } catch (e) { setError(toUserMessage(e, 'פתיחת המסמך נכשלה — נסה שוב בעוד רגע.')); } finally { setOpening(false); }
   }
 
   return (
@@ -1197,9 +1204,9 @@ function DocumentCard({
       {/* כותרת + סטטוס */}
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2 flex-wrap">
-          <h3 className="font-medium text-gray-900">
+          <h2 className="font-medium text-gray-900">
             {documentTypeLabel(docType, !!isForeignWorker)}
-          </h3>
+          </h2>
           {document?.updated_at && (
             <span className="text-xs text-gray-300">
               עודכן: {format(parseISO(document.updated_at), 'dd/MM/yy', { locale: he })}
@@ -1245,11 +1252,11 @@ function DocumentCard({
           {docType === 'height_permit' && (
             <p className="text-xs text-gray-400 mt-1">תוקף אישור עבודה בגובה — עד שנתיים.</p>
           )}
-          {dateError && <p className="text-xs text-red-500 mt-1">{dateError}</p>}
+          {dateError && <p role="alert" className="text-xs text-red-500 mt-1">{dateError}</p>}
         </div>
       )}
 
-      {error && <p className="text-xs text-red-600 mb-2">{error}</p>}
+      {error && <p role="alert" className="text-xs text-red-600 mb-2">{error}</p>}
 
       {/* העלאת קובץ */}
       <div className="space-y-2">

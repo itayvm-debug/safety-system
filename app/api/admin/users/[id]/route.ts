@@ -19,7 +19,7 @@ export async function PATCH(
   const { full_name, role, job_title, is_active, report_email } = body;
 
   if (role !== undefined && !['admin', 'user'].includes(role)) {
-    return NextResponse.json({ error: 'הרשאה לא חוקית' }, { status: 400 });
+    return NextResponse.json({ error: 'ההרשאה שנבחרה לא תקינה — בחר מנהל או משתמש.' }, { status: 400 });
   }
 
   const supabase = createServiceClient();
@@ -72,7 +72,7 @@ export async function PATCH(
   if (report_email !== undefined) update.report_email = report_email?.trim() || null;
 
   if (Object.keys(update).length === 0) {
-    return NextResponse.json({ error: 'אין שדות לעדכון' }, { status: 400 });
+    return NextResponse.json({ error: 'לא שונה אף פרט — אין מה לשמור.' }, { status: 400 });
   }
 
   const { data, error: dbError } = await supabase

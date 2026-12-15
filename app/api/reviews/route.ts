@@ -6,6 +6,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/server';
 import { requireReviewAccess, requireReviewAuthor } from '@/lib/reviews/auth';
 import { getWeekStart } from '@/lib/reviews/week';
+import { RATING_LABELS } from '@/lib/reviews/generateReviewReport';
 import { serverErrorResponse } from '@/lib/http/api-errors';
 
 const RATING_FIELDS = [
@@ -67,14 +68,14 @@ export async function POST(request: NextRequest) {
   const { companyId, userId, managerWorkerId } = context;
 
   const body = await request.json().catch(() => null);
-  if (!body) return NextResponse.json({ error: 'body נדרש' }, { status: 400 });
+  if (!body) return NextResponse.json({ error: 'הבקשה הגיעה ריקה — רענן את הדף ונסה שוב.' }, { status: 400 });
 
   const {
     worker_id, week_start, is_not_evaluable, not_evaluable_reason,
     manager_comment, submit,
   } = body as Record<string, unknown>;
 
-  if (!worker_id) return NextResponse.json({ error: 'worker_id נדרש' }, { status: 400 });
+  if (!worker_id) return NextResponse.json({ error: 'לא צוין איזה עובד — רענן את הדף ונסה שוב.' }, { status: 400 });
 
   const weekStart = (week_start as string) ?? getWeekStart();
 
@@ -121,7 +122,7 @@ export async function POST(request: NextRequest) {
     for (const field of RATING_FIELDS) {
       const val = (body as Record<string, unknown>)[field];
       if (typeof val !== 'number' || val < 1 || val > 5) {
-        return NextResponse.json({ error: `שדה ${field} חסר או לא תקין (1-5 נדרש)` }, { status: 422 });
+        return NextResponse.json({ error: `יש לדרג את "${RATING_LABELS[field] ?? field}" בציון בין 1 ל-5` }, { status: 422 });
       }
     }
   }
