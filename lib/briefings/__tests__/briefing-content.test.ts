@@ -64,6 +64,22 @@ describe('briefing content (all 7 languages)', () => {
     expect(all(heText('confined'))).toContain('אסור להיכנס אחריו');
   });
 
+  it('second review (2026-12-16): wording fixes, in every language', () => {
+    expect(all(heText('tools'))).not.toContain('משקפי מגן או מגן פנים');
+    expect(all(heText('tools'))).toContain('מוציאים את הסוללה');
+    expect(all(heText('confined'))).toContain('כבאות והצלה 102');
+    expect(all(heText('utilities'))).toContain('היעדר סימון אינו מעיד על היעדר תשתית');
+    expect(all(heText('lifting'))).toContain('עגורנאי מוסמך');
+    expect(all(heText('plant'))).not.toContain('הלך רק');
+    // spill and first aid are two separate lines
+    expect(heText('hazmat').do).toHaveLength(5);
+    for (const lang of LANGS) {
+      const t = content(lang).topics.find((x) => x.key === 'confined')!;
+      expect(t.dont[1], lang).toContain('102');
+      expect(content(lang).topics.find((x) => x.key === 'hazmat')!.do[4], lang).toContain('101');
+    }
+  });
+
   it('face-to-face in the worker declaration; renewal before a new risk', () => {
     expect(he.declaration).toContain('פנים אל פנים');
     expect(he.instructor_confirmation).toContain('פנים אל פנים');

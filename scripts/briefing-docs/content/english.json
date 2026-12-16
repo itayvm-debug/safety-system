@@ -105,8 +105,8 @@
       "do": [
         "Work only with a tool you were trained on, in good condition, with its guard in place.",
         "Disc: suited to the tool and the material, undamaged, in the diameter and speed the tool allows.",
-        "Safety glasses or a face shield, hearing protection and gloves. Hold the tool with both hands.",
-        "Unplug the tool before changing a disc or blade."
+        "Safety glasses are a must; when cutting or grinding with a disc, also a face shield over them. Hearing protection, gloves and other gear as the manufacturer requires. Hold the tool with both hands.",
+        "Before changing a disc, blade or accessory, disconnect the power source; on a cordless tool, remove the battery."
       ],
       "dont": [
         "Never remove a guard from a tool or fit a disc larger than the tool allows.",
@@ -136,7 +136,7 @@
       "do": [
         "Before digging, the foreman locates cables and pipes from the plans and with the utility owners.",
         "Near a marked utility dig carefully, by hand or with trial holes — not with a machine bucket.",
-        "Warning tape, a sand layer or a protective board in the trench = a utility below. Stop and report.",
+        "Come across warning tape, a sand layer, a protective board or any other sign of a utility? Stop at once and tell the foreman. No marking does not mean no utility.",
         "Hit a cable or pipe, or smell gas? Move away, keep people away and report at once."
       ],
       "dont": [
@@ -147,7 +147,7 @@
     {
       "key": "confined",
       "title": "Confined spaces: manholes, chambers, tanks and pits",
-      "risks": "Lack of oxygen and toxic or flammable gases — with no smell and no warning. Rescuers who go in get hurt too.",
+      "risks": "Lack of oxygen and toxic or flammable gases — with no smell and no warning. Rescuers who go in can get hurt too.",
       "do": [
         "Enter a manhole, chamber, tank or pit only with approval and special training, after the air was tested.",
         "During the work: ventilation, a gas detector and a watchman outside in constant contact.",
@@ -155,7 +155,7 @@
       ],
       "dont": [
         "Never enter without approval, not even \"just for a moment\". Never rely on your sense of smell.",
-        "A worker collapsed inside? Never go in after him! Call ambulance 101 and report at once."
+        "A worker collapsed inside? Never go in after him — only a trained rescue team with proper equipment. Call Fire and Rescue 102 and ambulance 101 at once and tell the foreman."
       ]
     },
     {
@@ -178,7 +178,7 @@
       "title": "Lifting work",
       "risks": "Falling load, being hit by a swinging load, crushing, crane collapse.",
       "do": [
-        "A crane or lifting machine is operated only by a person certified or lawfully appointed for that equipment, guided by a certified signaller when required.",
+        "A crane is operated only by a crane operator licensed for that crane type and class. Any other lifting machine — only by a person certified or lawfully appointed to operate it. Guided by a certified signaller when required.",
         "Lifting gear in good condition, marked and with a valid inspection. Correct, balanced rigging.",
         "Guide the load with tag lines — not by hand."
       ],
@@ -196,7 +196,8 @@
         "Read the label and the safety data sheet before use, and follow them.",
         "Suitable gloves, glasses and respirator. Work in a ventilated place.",
         "Keep materials in the original container — closed and labelled, away from heat.",
-        "Spill, leak, or contact with skin or eyes? Rinse with water, follow the safety data sheet and report at once."
+        "Spill or leak? Move away, keep others away and tell the foreman at once. Never handle the material without training and proper equipment.",
+        "Contact with skin or eyes? Rinse at once with plenty of water, follow the first-aid instructions on the safety data sheet and call ambulance 101 if needed."
       ],
       "dont": [
         "Never mix materials unless you were explicitly told to.",
