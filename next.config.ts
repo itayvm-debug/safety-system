@@ -36,6 +36,10 @@ const cspSelfFrame = csp.replace("frame-ancestors 'none'", "frame-ancestors 'sel
 export const PERMISSIONS_POLICY = 'camera=(self), microphone=(), geolocation=()';
 
 const nextConfig: NextConfig = {
+  // The commit this bundle was built from. components/pwa/AppUpdateWatcher.tsx compares it with
+  // /api/health's `build` to notice a newer deployment (an installed iPhone app keeps old code in
+  // memory — owner report 2026-12-16).
+  env: { NEXT_PUBLIC_APP_BUILD: process.env.VERCEL_GIT_COMMIT_SHA ?? '' },
   async headers() {
     return [
       {

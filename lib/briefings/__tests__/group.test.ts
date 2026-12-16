@@ -112,7 +112,7 @@ describe('briefing footer ID', () => {
     expect(footerIdText({ id: 'w', full_name: 'x', id_number: null })).toBe('—');
     expect(footerIdText({ id: 'w', full_name: 'x', id_number: null, passport_number: 'P123' })).toBe('P123');
     expect(footerIdText({ id: 'w', full_name: 'x', id_number: '012345678', passport_number: 'P1' })).toBe('012345678');
-  });
+  }, 30_000); // the dynamic import of the PDF module takes more than 5s when the whole suite runs in parallel
 });
 
 describe('Hebrew counts on the group screen', () => {
