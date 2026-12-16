@@ -23,7 +23,7 @@ const csp = [
   // Allow same-origin static PDFs and Supabase Storage signed URLs in iframes.
   // Without an explicit frame-src the browser falls back to default-src 'self',
   // which blocks cross-origin Supabase Storage URLs used in the signed-PDF viewer.
-  "frame-src 'self' https://*.supabase.co",
+  "frame-src 'self' blob: https://*.supabase.co",
 ].join('; ');
 
 // Static PDFs that the app itself shows in an <iframe> (briefing and height-ban templates).

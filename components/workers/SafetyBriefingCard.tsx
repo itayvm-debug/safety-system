@@ -20,6 +20,7 @@ import { toUserMessage } from '@/lib/http/user-messages';
 import DownloadFileButton from '@/components/DownloadFileButton';
 import InstructorSelect, { type SelectedInstructor } from '@/components/briefings/InstructorSelect';
 import { briefingRequiresInstructor } from '@/lib/briefings/instructors';
+import { openStoredFile } from '@/lib/storage/file-viewer';
 
 interface Props {
   worker: WorkerWithDocuments;
@@ -35,7 +36,6 @@ export default function SafetyBriefingCard({ worker, briefings, onBriefingsChang
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
   const latestBriefing = getLatestCompletedSafetyBriefing(briefings);
 
@@ -62,7 +62,6 @@ export default function SafetyBriefingCard({ worker, briefings, onBriefingsChang
 
   return (
     <>
-    {previewUrl && <DocumentPreviewModal url={previewUrl} onClose={() => setPreviewUrl(null)} />}
     <div className="bg-white rounded-xl border border-gray-200 p-4">
       <div className="flex items-center justify-between mb-3">
         <h2 className="font-medium text-gray-900">תדריך בטיחות</h2>
@@ -78,7 +77,7 @@ export default function SafetyBriefingCard({ worker, briefings, onBriefingsChang
           <div className="flex gap-3 mt-1 flex-wrap items-center">
             {latestBriefing.file_url && (
               <>
-                <FileActionButton fileUrl={latestBriefing.file_url} label="צפה ב-PDF" onPreview={setPreviewUrl} />
+                <button onClick={() => openStoredFile(latestBriefing.file_url!)} className="text-xs text-orange-500 hover:text-orange-600">צפה ב-PDF</button>
                 <DownloadFileButton path={latestBriefing.file_url} label="הורד PDF" />
               </>
             )}
@@ -353,98 +352,5 @@ function ExternalModeForm({ workerId, onClose, onSaved }: { workerId: string; on
   );
 }
 
-// ─── מודל תצוגת מסמך מובנה ──────────────────────────────────────
-// Desktop (≥640px): inline iframe.  CSP includes frame-src https://*.supabase.co
-//   so Supabase Storage signed URLs load correctly.
-// Mobile (<640px): iOS Safari cannot render PDFs in iframes, so show a
-//   prominent open-externally button instead of a blank gray rectangle.
-function DocumentPreviewModal({ url, onClose }: { url: string; onClose: () => void }) {
-  return (
-    <div
-      className="fixed inset-0 z-50 flex flex-col bg-black/70"
-      onClick={onClose}
-    >
-      {/* Header — always visible */}
-      <div
-        className="flex items-center justify-between px-4 py-2 bg-gray-900 text-white shrink-0"
-        onClick={e => e.stopPropagation()}
-      >
-        <span className="text-sm font-medium">תצוגת מסמך</span>
-        <div className="flex items-center gap-3">
-          <a
-            href={url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-xs text-gray-300 hover:text-white underline"
-          >
-            פתח בלשונית חדשה ↗
-          </a>
-          <button
-            onClick={onClose}
-            className="text-white hover:text-gray-300 text-xl leading-none px-2"
-            aria-label="סגור"
-          >
-            ✕
-          </button>
-        </div>
-      </div>
 
-      {/* Desktop: inline iframe */}
-      <div
-        className="hidden sm:flex flex-1 overflow-hidden"
-        onClick={e => e.stopPropagation()}
-      >
-        <iframe
-          src={url}
-          className="w-full h-full border-0"
-          title="תצוגת מסמך"
-        />
-      </div>
-
-      {/* Mobile: iOS Safari cannot render PDFs in iframes */}
-      <div
-        className="sm:hidden flex-1 flex flex-col items-center justify-center gap-5 px-6"
-        onClick={e => e.stopPropagation()}
-      >
-        <div className="text-5xl">📄</div>
-        <p className="text-white text-center text-sm">לא ניתן להציג PDF בתוך החלון במכשיר זה</p>
-        <a
-          href={url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="px-6 py-3 bg-orange-500 text-white font-medium rounded-lg hover:bg-orange-600 active:bg-orange-700"
-          onClick={onClose}
-        >
-          פתח את המסמך ←
-        </a>
-      </div>
-    </div>
-  );
-}
-
-// ─── צפייה בקובץ (ההורדה — DownloadFileButton, עם שם ברור) ──────────────
-function FileActionButton({ fileUrl, label, onPreview }: {
-  fileUrl: string;
-  label: string;
-  onPreview: (url: string) => void;
-}) {
-  const [loading, setLoading] = useState(false);
-  async function handleClick() {
-    setLoading(true);
-    try {
-      const res = await fetch(`/api/signed-url?${new URLSearchParams({ path: fileUrl })}`);
-      const d = await res.json();
-      if (d.url) onPreview(d.url);
-    } finally { setLoading(false); }
-  }
-  return (
-    <button
-      onClick={handleClick}
-      disabled={loading}
-      className="text-xs disabled:opacity-50 text-orange-500 hover:text-orange-600"
-    >
-      {loading ? '...' : label}
-    </button>
-  );
-}
 

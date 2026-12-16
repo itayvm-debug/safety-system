@@ -42,6 +42,7 @@ import OccupationalHealthCard, { type OccupationalFields } from '@/components/wo
 import { cameraErrorMessage } from '@/lib/camera/camera-error';
 import { heightPermitMaxExpiry } from '@/lib/compliance/height-permit';
 import type { ForeignWorkerTraining, OccupationalHealthExam } from '@/types';
+import { openStoredFile } from '@/lib/storage/file-viewer';
 
 interface WorkerDetailProps {
   worker: WorkerWithDocuments;
@@ -1105,7 +1106,6 @@ function DocumentCard({
   onFileUploaded: (doc: Document) => void;
   onDeleted: (docType: string) => void;
 }) {
-  const [opening, setOpening] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [togglingRequired, setTogglingRequired] = useState(false);
   const [error, setError] = useState('');
@@ -1213,15 +1213,8 @@ function DocumentCard({
     } catch (e) { setError(toUserMessage(e, 'הפעולה לא בוצעה בגלל תקלה — נסה שוב בעוד רגע.')); } finally { setTogglingRequired(false); }
   }
 
-  async function handleViewDocument() {
-    if (!document?.file_url) return;
-    setOpening(true); setError('');
-    try {
-      const res = await fetch(`/api/signed-url?path=${encodeURIComponent(document.file_url)}`);
-      const data = await res.json();
-      if (!res.ok || !data.url) { setError('לא ניתן לפתוח את המסמך'); return; }
-      window.open(data.url, '_blank');
-    } catch (e) { setError(toUserMessage(e, 'פתיחת המסמך נכשלה — נסה שוב בעוד רגע.')); } finally { setOpening(false); }
+  function handleViewDocument() {
+    if (document?.file_url) openStoredFile(document.file_url);
   }
 
   return (
@@ -1299,14 +1292,12 @@ function DocumentCard({
           {hasFile && isOnline && (
             <button
               onClick={handleViewDocument}
-              disabled={opening}
               className="flex items-center gap-1.5 text-sm text-orange-500 hover:text-orange-600 disabled:opacity-50">
-              {opening ? <span className="w-4 h-4 border-2 border-orange-400 border-t-transparent rounded-full animate-spin" /> :
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                </svg>}
-              {opening ? 'פותח...' : 'צפה'}
+                </svg>
+              צפה
             </button>
           )}
           {hasFile && isOnline && document?.file_url && <DownloadFileButton path={document.file_url} className="text-sm text-gray-500 hover:text-gray-700 disabled:opacity-50" />}

@@ -18,6 +18,7 @@ import { uploadFile as uploadToStorage, UploadError } from '@/lib/uploads/client
 import { connectionErrorMessage } from '@/lib/http/connection-error';
 import { toUserMessage } from '@/lib/http/user-messages';
 import DownloadFileButton from '@/components/DownloadFileButton';
+import { openStoredFile } from '@/lib/storage/file-viewer';
 
 function LiftingImageUploader({ equipmentId, imageUrl, onUploaded }: { equipmentId: string; imageUrl: string | null; onUploaded: (url: string) => void }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -217,11 +218,8 @@ export default function LiftingEquipmentDetail({ equipment }: { equipment: Lifti
     } catch { setFileError(connectionErrorMessage()); }
   }
 
-  async function handleView() {
-    if (!eq.inspection_file_url) return;
-    const res = await fetch(`/api/signed-url?path=${encodeURIComponent(eq.inspection_file_url)}`);
-    const d = await res.json();
-    if (d.url) window.open(d.url, '_blank');
+  function handleView() {
+    if (eq.inspection_file_url) openStoredFile(eq.inspection_file_url);
   }
 
   const displayExpiry = hasPending ? pendingExpiry : (eq.inspection_expiry ?? '');

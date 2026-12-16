@@ -20,6 +20,7 @@ import { uploadFile as uploadToStorage, UploadError } from '@/lib/uploads/client
 import { connectionErrorMessage } from '@/lib/http/connection-error';
 import { toUserMessage } from '@/lib/http/user-messages';
 import DownloadFileButton from '@/components/DownloadFileButton';
+import { openStoredFile } from '@/lib/storage/file-viewer';
 
 interface Props { equipment: HeavyEquipment; }
 
@@ -303,7 +304,6 @@ function InsuranceRow({
   onUpdated: (updated: HeavyEquipmentInsurance) => void;
   onDeleted: (id: string) => void;
 }) {
-  const [opening, setOpening] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState('');
   const [editingExpiry, setEditingExpiry] = useState(false);
@@ -324,14 +324,8 @@ function InsuranceRow({
     } catch (e) { setError(toUserMessage(e, 'הפעולה לא בוצעה בגלל תקלה — נסה שוב בעוד רגע.')); }
   }
 
-  async function handleView() {
-    if (!insurance.file_url) return;
-    setOpening(true);
-    try {
-      const res = await fetch(`/api/signed-url?path=${encodeURIComponent(insurance.file_url)}`);
-      const d = await res.json();
-      if (d.url) window.open(d.url, '_blank');
-    } finally { setOpening(false); }
+  function handleView() {
+    if (insurance.file_url) openStoredFile(insurance.file_url);
   }
 
   async function handleSaveExpiry() {
@@ -408,8 +402,8 @@ function InsuranceRow({
         />
         <div className="flex items-center gap-2">
           {insurance.file_url && (
-            <button onClick={handleView} disabled={opening} className="text-sm text-orange-500 hover:text-orange-600 disabled:opacity-50">
-              {opening ? 'פותח...' : 'צפה'}
+            <button onClick={handleView} className="text-sm text-orange-500 hover:text-orange-600 disabled:opacity-50">
+              צפה
             </button>
           )}
           {insurance.file_url && <DownloadFileButton path={insurance.file_url} className="text-sm text-gray-500 hover:text-gray-700 disabled:opacity-50" />}
@@ -657,7 +651,6 @@ function EquipmentFileCard({
   onFileUploaded: (url: string) => void;
   onFileDeleted: () => void;
 }) {
-  const [opening, setOpening] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState('');
 
@@ -687,14 +680,8 @@ function EquipmentFileCard({
     } finally { setDeleting(false); }
   }
 
-  async function handleView() {
-    if (!fileUrl) return;
-    setOpening(true);
-    try {
-      const res = await fetch(`/api/signed-url?path=${encodeURIComponent(fileUrl)}`);
-      const d = await res.json();
-      if (d.url) window.open(d.url, '_blank');
-    } finally { setOpening(false); }
+  function handleView() {
+    if (fileUrl) openStoredFile(fileUrl);
   }
 
   return (
@@ -727,8 +714,8 @@ function EquipmentFileCard({
         />
         {fileUrl && (
           <div className="flex items-center gap-2">
-            <button onClick={handleView} disabled={opening} className="text-sm text-orange-500 hover:text-orange-600 disabled:opacity-50">
-              {opening ? 'פותח...' : 'צפה'}
+            <button onClick={handleView} className="text-sm text-orange-500 hover:text-orange-600 disabled:opacity-50">
+              צפה
             </button>
             <DownloadFileButton path={fileUrl} className="text-sm text-gray-500 hover:text-gray-700 disabled:opacity-50" />
             <button onClick={handleDelete} disabled={deleting} className="text-sm text-red-400 hover:text-red-600 disabled:opacity-50">

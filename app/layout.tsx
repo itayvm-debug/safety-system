@@ -3,6 +3,7 @@ import { Geist } from 'next/font/google';
 import './globals.css';
 import PwaRegistration from '@/components/pwa/PwaRegistration';
 import OfflineBanner from '@/components/offline/OfflineBanner';
+import StoredFileViewer from '@/components/documents/StoredFileViewer';
 import SiteFooter from '@/components/SiteFooter';
 import { SessionCompaniesProvider } from '@/lib/session/SessionCompaniesProvider';
 
@@ -102,6 +103,7 @@ export default function RootLayout({
           <SiteFooter />
           <PwaRegistration />
           <OfflineBanner />
+          <StoredFileViewer />
         </SessionCompaniesProvider>
       </body>
     </html>

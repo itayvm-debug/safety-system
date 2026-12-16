@@ -1,12 +1,15 @@
 /**
  * Owner report 2026-12-16: a visa sent to WhatsApp from the app arrived as a long storage link with
- * a preview instead of a file. "שתף" now hands only the file to the share sheet, and the signed
- * link lives 5 minutes instead of an hour.
+ * a preview instead of a file. The link came from "צפה": the document opened on its signed storage
+ * link in a new tab, and the phone shared that address. Now documents open in an in-app viewer
+ * from memory (no link to share) whose "שתף" hands only the file to the share sheet, "שתף" sits
+ * next to every "הורד", and the signed link lives 5 minutes instead of an hour.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { canShareFiles, fetchStoredFile, shareFile } from '@/lib/storage/share-file';
+import { openStoredFile, setFileViewerListener } from '@/lib/storage/file-viewer';
 
 const ROOT = join(__dirname, '..', '..', '..');
 
@@ -100,5 +103,57 @@ describe('wiring', () => {
     expect(src).toContain('const SIGNED_URL_TTL_SECONDS = 300;');
     expect(src).toContain('createSignedUrl(path, SIGNED_URL_TTL_SECONDS');
     expect(src).not.toMatch(/createSignedUrl\(path, 3600/);
+  });
+});
+
+describe('viewing a document never exposes its storage link', () => {
+  const sources = () => {
+    const out: [string, string][] = [];
+    const walk = (d: string) => readdirSync(d).forEach((f) => {
+      const p = join(d, f);
+      if (statSync(p).isDirectory()) { if (!['node_modules', '__tests__', 'api'].includes(f)) walk(p); } else if (/\.tsx?$/.test(f)) out.push([p, readFileSync(p, 'utf8')]);
+    });
+    ['app', 'components', 'lib', 'hooks'].forEach((d) => walk(join(ROOT, d)));
+    return out;
+  };
+
+  it('no screen opens a signed link in a new tab or a frame', () => {
+    const offenders = sources()
+      .filter(([, src]) => /window\.open\(\s*(d|data|res|json)\.url/.test(src) || /<iframe[^>]*src=\{url\}/.test(src))
+      .map(([p]) => p);
+    expect(offenders).toEqual([]);
+  });
+
+  it('every "צפה" in the document cards goes through the in-app viewer', () => {
+    for (const f of [
+      'components/workers/WorkerDetail.tsx', 'components/workers/SafetyBriefingCard.tsx', 'components/workers/HeightBanCard.tsx',
+      'components/workers/LiftingMachineAppointmentCard.tsx', 'components/workers/ManagerDocumentsCard.tsx',
+      'components/workers/ProfessionalLicensesCard.tsx', 'components/vehicles/VehicleDetail.tsx',
+      'components/heavy-equipment/HeavyEquipmentDetail.tsx', 'components/lifting-equipment/LiftingEquipmentDetail.tsx',
+    ]) {
+      const src = readFileSync(join(ROOT, f), 'utf8');
+      expect(src, f).toContain('openStoredFile(');
+    }
+    const layout = readFileSync(join(ROOT, 'app', 'layout.tsx'), 'utf8');
+    expect(layout).toContain('<StoredFileViewer />');
+  });
+
+  it('the viewer shows the file from memory and shares the file', () => {
+    const src = readFileSync(join(ROOT, 'components', 'documents', 'StoredFileViewer.tsx'), 'utf8');
+    expect(src).toContain('URL.createObjectURL(f)');
+    expect(src).toContain('shareFile(file)');
+    expect(src).not.toMatch(/href=\{[^}]*signed/i);
+    const csp = readFileSync(join(ROOT, 'next.config.ts'), 'utf8');
+    expect(csp).toMatch(/frame-src 'self' blob:/); // the PDF frame shows the in-memory copy
+  });
+
+  it('openStoredFile hands the path to the mounted viewer', () => {
+    const seen: string[] = [];
+    const off = setFileViewerListener((r) => seen.push(r.path));
+    openStoredFile('documents/a.jpg');
+    openStoredFile('');
+    off();
+    openStoredFile('documents/b.jpg'); // after unmount: nothing
+    expect(seen).toEqual(['documents/a.jpg']);
   });
 });

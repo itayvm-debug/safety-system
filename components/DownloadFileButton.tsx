@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { downloadStoredFile } from '@/lib/storage/download-file';
 import { canShareFiles, fetchStoredFile, shareFile } from '@/lib/storage/share-file';
 import { toUserMessage } from '@/lib/http/user-messages';
@@ -10,6 +10,8 @@ import { toUserMessage } from '@/lib/http/user-messages';
  * "שתף" (2026-12-16, on devices that can share files): sends the file itself to WhatsApp, mail
  * etc. — never a link to it.
  */
+const noSubscribe = () => () => {};
+
 export default function DownloadFileButton({ path, label = 'הורד', className }: {
   path: string;
   label?: string;
@@ -17,11 +19,9 @@ export default function DownloadFileButton({ path, label = 'הורד', className
 }) {
   const [busy, setBusy] = useState(false);
   const [sharing, setSharing] = useState(false);
-  const [canShare, setCanShare] = useState(false);
+  const canShare = useSyncExternalStore(noSubscribe, canShareFiles, () => false);
   const [ready, setReady] = useState<File | null>(null);
   const [error, setError] = useState('');
-
-  useEffect(() => { setCanShare(canShareFiles()); }, []);
 
   async function handleClick(e: React.MouseEvent) {
     e.preventDefault();

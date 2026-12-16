@@ -19,6 +19,7 @@ import { he } from 'date-fns/locale';
 import { toUserMessage } from '@/lib/http/user-messages';
 import { uploadGeneratedPdf } from '@/lib/uploads/client-upload';
 import DownloadFileButton from '@/components/DownloadFileButton';
+import { openStoredFile } from '@/lib/storage/file-viewer';
 
 interface Props {
   worker: WorkerWithDocuments;
@@ -274,24 +275,17 @@ function HeightBanForm({
 
 // ─── כפתור צפייה ──────────────────────────────────────────────
 function ViewFileButton({ fileUrl, label }: { fileUrl: string; label: string }) {
-  const [opening, setOpening] = useState(false);
 
-  async function handleClick() {
-    setOpening(true);
-    try {
-      const res = await fetch(`/api/signed-url?path=${encodeURIComponent(fileUrl)}`);
-      const d = await res.json();
-      if (d.url) window.open(d.url, '_blank');
-    } finally { setOpening(false); }
+  function handleClick() {
+    openStoredFile(fileUrl);
   }
 
   return (
     <button
       onClick={handleClick}
-      disabled={opening}
       className="text-sm text-orange-500 hover:text-orange-600 px-3 py-1.5 border border-orange-200 rounded-lg hover:bg-orange-50 transition-colors disabled:opacity-50"
     >
-      {opening ? 'פותח...' : label}
+      {label}
     </button>
   );
 }

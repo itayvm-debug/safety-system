@@ -9,6 +9,7 @@ import LiftingMachineAppointmentDoc, { AppointmentDocData } from './LiftingMachi
 import { connectionErrorMessage } from '@/lib/http/connection-error';
 import { toUserMessage } from '@/lib/http/user-messages';
 import DownloadFileButton from '@/components/DownloadFileButton';
+import { openStoredFile } from '@/lib/storage/file-viewer';
 
 // ─── לוגו קבוע ────────────────────────────────────────────────────────────────
 const COMPANY_LOGO_SRC = '/company-logo.png';
@@ -494,11 +495,8 @@ export default function LiftingMachineAppointmentCard({
     }
   }
 
-  async function handleViewPdf(appt: LiftingMachineAppointment) {
-    if (!appt.pdf_url) return;
-    const res = await fetch(`/api/signed-url?path=${encodeURIComponent(appt.pdf_url)}`);
-    const data = await res.json();
-    if (data.url) window.open(data.url, '_blank');
+  function handleViewPdf(appt: LiftingMachineAppointment) {
+    if (appt.pdf_url) openStoredFile(appt.pdf_url);
   }
 
   // ── html2canvas PDF generation ────────────────────────────────────────────────

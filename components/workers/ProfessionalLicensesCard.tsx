@@ -9,6 +9,7 @@ import { formatDateSafe } from '@/lib/utils/date';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
 import { toUserMessage } from '@/lib/http/user-messages';
 import DownloadFileButton from '@/components/DownloadFileButton';
+import { openStoredFile } from '@/lib/storage/file-viewer';
 
 const DRIVING_LICENSES = [
   'רישיון נהיגה A', 'רישיון נהיגה A1', 'רישיון נהיגה A2',
@@ -70,7 +71,6 @@ function LicenseRow({
   onDeleted: (id: string) => void;
   onUpdated: (lic: ProfessionalLicense) => void;
 }) {
-  const [opening, setOpening] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
@@ -79,14 +79,8 @@ function LicenseRow({
   // אותו כלל כמו המנוע: קובץ חובה; תאריך תוקף חובה רק אם הוזן
   const status = getProfessionalLicenseStatus(license);
 
-  async function handleView() {
-    if (!license.file_url) return;
-    setOpening(true);
-    try {
-      const res = await fetch(`/api/signed-url?path=${encodeURIComponent(license.file_url)}`);
-      const d = await res.json();
-      if (d.url) window.open(d.url, '_blank');
-    } finally { setOpening(false); }
+  function handleView() {
+    if (license.file_url) openStoredFile(license.file_url);
   }
 
   async function handleDelete() {
@@ -138,8 +132,8 @@ function LicenseRow({
         />
         <div className="flex items-center gap-2 flex-wrap">
           {license.file_url ? (
-            <button onClick={handleView} disabled={opening} className="text-sm text-orange-500 hover:text-orange-600 disabled:opacity-50">
-              {opening ? 'פותח...' : 'צפה במסמך'}
+            <button onClick={handleView} className="text-sm text-orange-500 hover:text-orange-600 disabled:opacity-50">
+              צפה במסמך
             </button>
           ) : (
             <span className="text-sm text-amber-600 font-medium">⚠ חסר מסמך</span>
