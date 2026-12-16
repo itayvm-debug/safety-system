@@ -88,7 +88,7 @@ export default function StoredFileViewer() {
   const btn = 'shrink-0 px-3 py-2 text-sm font-medium rounded-lg disabled:opacity-50';
   return (
     <div role="dialog" aria-modal="true" aria-label={req.title || 'תצוגת מסמך'}
-      className="fixed inset-0 z-[70] flex flex-col bg-gray-900/95" dir="rtl">
+      className="fixed inset-0 z-[70] flex flex-col bg-gray-900" dir="rtl">
       <div className="flex items-center gap-2 bg-white border-b border-gray-200 px-3 py-2"
         style={{ paddingTop: 'max(0.5rem, env(safe-area-inset-top))' }}>
         <p className="flex-1 min-w-0 text-sm font-semibold text-gray-900 truncate">{req.title || file?.name || 'מסמך'}</p>
