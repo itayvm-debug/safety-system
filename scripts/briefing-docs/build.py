@@ -40,15 +40,27 @@ FONTS = {'thai': 'Leelawadee UI', 'sinhala': 'Nirmala UI', 'nepali': 'Nirmala UI
 LINE_SPACING = {'thai': 1.1, 'sinhala': 1.12, 'nepali': 1.15}  # tall vowel marks need air
 BRANDS = {
     'safedoc': {'logo': os.path.join(ROOT, 'public', 'branding', 'safedoc-logo-full.png'),
-                'pdf_dir': os.path.join(ROOT, 'public', 'briefing-templates')},
+                'pdf_dir': os.path.join(ROOT, 'public', 'briefing-templates'),
+                'copy_dir': os.path.join(ROOT, 'public', 'briefing-copies')},
     'natan-valdman': {'logo': os.path.join(HERE, 'assets', 'natan-valdman-logo.jpeg'),
-                      'pdf_dir': os.path.join(ROOT, 'public', 'briefing-templates', 'overrides', 'natan-valdman')},
+                      'pdf_dir': os.path.join(ROOT, 'public', 'briefing-templates', 'overrides', 'natan-valdman'),
+                      'copy_dir': os.path.join(ROOT, 'public', 'briefing-copies', 'overrides', 'natan-valdman')},
 }
+
+# Hebrew copy (regulation 7(b), owner decision 2026-12-16): every briefing in another language also
+# carries the Hebrew text. public/briefing-copies/<brand path>/hebrew.pdf — the Hebrew topics with a
+# banner, no signature boxes; lib/briefings/hebrew-copy.ts appends it to the signed PDF.
+COPY_MARKER = 'safedoc-briefing-hebrew-copy-v1'
 
 # Signs and diagram for each topic (icons.py names).
 VISUALS = {
     'ppe': (['helmet', 'boots', 'vest', 'goggles', 'gloves', 'ear'], None),
     'plant': (['w_vehicle', 'vest'], None),
+    'road': (['w_traffic', 'vest'], None),
+    'formwork': (['w_collapse', 'helmet', 'gloves', 'goggles'], None),
+    'tools': (['w_disc', 'goggles', 'ear', 'gloves'], None),
+    'utilities': (['w_pipe', 'w_electric'], None),
+    'confined': (['w_confined', 'w_toxic'], None),
     'height': (['harness', 'w_fall'], 'd_ladder'),
     'electric': (['w_electric'], 'd_powerline'),
     'excavation': (['w_excavation', 'helmet'], 'd_excavation'),
@@ -109,11 +121,12 @@ def load_icons():
 
 
 class Deck:
-    def __init__(self, app, lang, text, brand, icons_dir):
-        self.lang, self.t, self.brand, self.icons = lang, text, brand, icons_dir
+    def __init__(self, app, lang, text, brand, icons_dir, copy=False):
+        self.lang, self.t, self.brand, self.icons, self.copy = lang, text, brand, icons_dir, copy
         self.rtl = lang in RTL
         with open(os.path.join(HERE, 'content', 'hebrew.json'), encoding='utf-8') as fh:
-            self.he_fields = json.load(fh)['fields']
+            self.he = json.load(fh)
+        self.he_fields = self.he['fields']
         self.font = FONTS.get(lang, 'Arial')
         self.pres = app.Presentations.Add(MSO_FALSE)
         self.pres.PageSetup.SlideWidth = W
@@ -275,7 +288,7 @@ class Deck:
         return bar
 
     def footer(self, slide, n, total):
-        text = self.t['footer'].replace('{n}', str(n)).replace('{N}', str(total))
+        text = self.t['copy_footer' if self.copy else 'footer'].replace('{n}', str(n)).replace('{N}', str(total))
         self.textbox(slide, M, FOOTER_TOP, CW, [{'text': text}], size=8, color=GREY, align=ALIGN_CENTER)
 
     def topic_card(self, slide, y, number, topic):
@@ -330,10 +343,21 @@ class Deck:
         box_w = CW
         head = self.textbox(slide, self.x_start(M + 10, box_w - 20), y + 8, box_w - 20,
                             [{'text': self.t['declaration_title']}], size=13, color=NAVY, bold=True)
-        body = self.textbox(slide, self.x_start(M + 10, box_w - 20), head.Top + head.Height + 2, box_w - 20, [
-            {'text': self.t['declaration'], 'size': 10.5},
-            {'text': self.t['validity'], 'size': 9, 'color': GREY, 'space': 4},
-        ])
+        declaration = self.t['declaration']
+        if self.t.get('hebrew_copy'):  # other languages: the worker also received the Hebrew text
+            declaration += ' ' + self.t['hebrew_copy']
+        paras = [{'text': declaration, 'size': 10.5},
+                 {'text': self.t['instructor_confirmation'], 'size': 9.5, 'bold': True, 'color': NAVY, 'space': 5}]
+        hebrew_line = None
+        if self.lang != 'hebrew':  # the instructor's line also in Hebrew
+            paras.append({'text': self.he['instructor_confirmation'], 'size': 8.5, 'color': NAVY, 'space': 1})
+            hebrew_line = len(paras)
+        paras.append({'text': self.t['validity'], 'size': 9, 'color': GREY, 'space': 5})
+        body = self.textbox(slide, self.x_start(M + 10, box_w - 20), head.Top + head.Height + 2, box_w - 20, paras)
+        if hebrew_line and not self.rtl:
+            hp = body.TextFrame2.TextRange.GetParagraphs(hebrew_line, 1).ParagraphFormat
+            hp.TextDirection = DIR_RTL
+            hp.Alignment = ALIGN_LEFT
         h = body.Top + body.Height + 8 - y
         frame = self.rect(slide, M, y, box_w, h, '#fff8e6', shape=ROUNDED, line=AMBER)
         frame.ZOrder(SEND_TO_BACK)
@@ -346,9 +370,19 @@ class Deck:
         for s in shapes:
             s.Top = s.Top + dy
 
+    def copy_banner(self, slide, y):
+        txt = self.textbox(slide, self.x_start(M + 10, CW - 20), y + 5, CW - 20, [{'text': self.t['copy_banner']}],
+                           size=10.5, color=NAVY, bold=True)
+        h = txt.Height + 10
+        frame = self.rect(slide, M, y, CW, h, '#eef4ff', shape=ROUNDED, line='#9db8e8')
+        frame.ZOrder(SEND_TO_BACK)
+        return y + h + 10
+
     def build(self):
         slide = self.new_slide()
         y = self.page_header(slide)
+        if self.copy:
+            y = self.copy_banner(slide, y)
         cards = [[]]  # per slide: (shapes, bottom)
         for i, topic in enumerate(self.t['topics'], start=1):
             made, h = self.topic_card(slide, y, i, topic)
@@ -367,6 +401,11 @@ class Deck:
                 step = min((PAGE_BOTTOM - page[-1][1]) / (len(page) - 1), 22)
                 for k, (made, _) in enumerate(page):
                     self.shift(made, k * step)
+        if self.copy:  # the Hebrew copy: topics only — the signed document is the worker's language
+            total = len(self.slides)
+            for n, s in enumerate(self.slides, start=1):
+                self.footer(s, n, total)
+            return total
         made, h = self.declaration(slide, y)
         if y + h > DECLARATION_BOTTOM:
             for s in made:
@@ -395,16 +434,16 @@ class Deck:
                 copy.SaveAs(os.path.normpath(pdf_path), PP_SAVE_PDF)
             finally:
                 copy.Close()
-            mark_layout(pdf_path)
+            mark_layout(pdf_path, COPY_MARKER if self.copy else LAYOUT['marker'])
         if not pptx_path:
             shutil.rmtree(os.path.dirname(target), ignore_errors=True)
 
 
-def mark_layout(pdf_path):
-    """The app fills the signature boxes only in templates that carry this marker."""
+def mark_layout(pdf_path, marker):
+    """The app fills the signature boxes only in templates that carry the layout marker."""
     doc = fitz.open(pdf_path)
     meta = dict(doc.metadata or {})
-    meta['keywords'] = LAYOUT['marker']
+    meta['keywords'] = marker
     doc.set_metadata({k: v for k, v in meta.items() if k in (
         'author', 'producer', 'creator', 'title', 'subject', 'keywords', 'creationDate', 'modDate') and v is not None})
     tmp = pdf_path + '.tmp'
@@ -421,6 +460,7 @@ def main():
     ap.add_argument('--pptx-name', default='{brand}-{lang}.pptx')
     ap.add_argument('--no-pdf', action='store_true')
     ap.add_argument('--pdf-dir', help='write the PDFs here instead of public/briefing-templates')
+    ap.add_argument('--no-copy', action='store_true', help='skip the Hebrew copy (public/briefing-copies)')
     args = ap.parse_args()
 
     icons = load_icons()
@@ -447,6 +487,15 @@ def main():
                     pdf = os.path.join(out_dir, f'{lang}.pdf')
                 deck.save(app, pptx, pdf)
                 print(f'{brand_name:14s} {lang:8s} {pages} pages', pdf or '', pptx or '')
+            if not args.no_copy and not args.no_pdf and not args.pdf_dir:
+                with open(os.path.join(HERE, 'content', 'hebrew.json'), encoding='utf-8') as fh:
+                    text = json.load(fh)
+                deck = Deck(app, 'hebrew', text, brand, icons, copy=True)
+                pages = deck.build()
+                os.makedirs(brand['copy_dir'], exist_ok=True)
+                pdf = os.path.join(brand['copy_dir'], 'hebrew.pdf')
+                deck.save(app, None, pdf)
+                print(f'{brand_name:14s} copy     {pages} pages', pdf)
     finally:
         if app.Presentations.Count == 0:
             app.Quit()

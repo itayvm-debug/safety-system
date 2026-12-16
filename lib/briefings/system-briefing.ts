@@ -6,6 +6,7 @@
  * keywords): the worker's signature goes into the signature box of every page but the last, and the details
  * (name, ID, date, validity, instructor) and the signature into the table on the last page.
  * Older templates without the marker keep the footer block on the last page.
+ * Other languages: the Hebrew copy is appended after the signed pages (hebrew-copy.ts, reg. 7(b)).
  *
  * Browser only (canvas, pdf-lib). Shared by the single-worker flow (SafetyBriefingCard) and the
  * group briefing (2026-11-20) so both produce exactly the same signed document.
@@ -18,6 +19,7 @@ import { uploadGeneratedPdf, UploadError } from '@/lib/uploads/client-upload';
 import { formatDateIL } from '@/lib/utils/date';
 import { briefingExpiryDate } from './expiry';
 import { instructorLine } from './instructors';
+import { appendHebrewCopy } from './hebrew-copy';
 import layout from './briefing-layout.json';
 import type { PDFDocument as PDFDocumentType } from 'pdf-lib';
 
@@ -278,6 +280,8 @@ export async function generateBriefingPDF({
       signatureSize: signatureDataUrl ? await imageSize(signatureDataUrl) : { w: 1, h: 1 },
       valuePngs,
     });
+    // Regulation 7(b): a briefing in another language also carries the Hebrew text (2026-12-16).
+    if (language !== 'hebrew') await appendHebrewCopy(pdfDoc, templateUrl);
     const bytes = await pdfDoc.save();
     return new Blob([bytes.buffer as ArrayBuffer], { type: 'application/pdf' });
   }

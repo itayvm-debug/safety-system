@@ -12,7 +12,7 @@
 // database and the worker list were up to date, even across logins and company
 // switches on the same device. Activating v8 deletes the v7 cache.
 
-const CACHE_VERSION = 'safedoc-v8';
+const CACHE_VERSION = 'safedoc-v9';
 const OFFLINE_URL = '/offline.html';
 
 const PRECACHE = [
@@ -71,12 +71,13 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
-  // Pass through: Supabase, API routes, Next.js data, briefing templates
+  // Pass through: Supabase, API routes, Next.js data, briefing templates and their Hebrew copies
   const passThrough =
     url.hostname.includes('supabase.co') ||
     url.pathname.startsWith('/api/') ||
     url.pathname.startsWith('/_next/') ||
     url.pathname.startsWith('/briefing-templates/') ||
+    url.pathname.startsWith('/briefing-copies/') ||
     url.pathname.includes('__nextjs');
 
   if (passThrough) return;

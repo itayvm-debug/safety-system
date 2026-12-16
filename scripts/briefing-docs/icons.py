@@ -115,6 +115,33 @@ ICONS = {
     'w_excavation': warning(
         '<path d="M14 60 H38 L44 84 H56 L62 60 H86 V64 H65 L59 88 H41 L35 64 H14 Z"/>'
         '<circle cx="50" cy="40" r="5"/><path d="M47 46 L53 46 L55 62 L45 62 Z"/><path d="M45 62 L42 74 M55 62 L58 74" stroke="#111" stroke-width="4"/>'),
+    # traffic cone — work next to a public road
+    'w_traffic': warning(
+        '<path d="M45 34 H55 L68 80 H32 Z"/>'
+        f'<path d="M42 46 H58 L60.5 55 H39.5 Z" fill="{YELLOW}"/><path d="M37.5 62 H62.5 L65 71 H35 Z" fill="{YELLOW}"/>'
+        '<rect x="26" y="79" width="48" height="6" rx="1"/>'),
+    # slab on props, one prop broken — formwork / shoring collapse
+    'w_collapse': warning(
+        '<path d="M26 54 L74 49 L74 55 L26 60 Z"/>'
+        '<rect x="32" y="59" width="4" height="24"/><rect x="47" y="57" width="4" height="26"/>'
+        '<path d="M62 55 L67 54 L65 66 Z"/><path d="M61 71 L66 71 L64 83 Z"/>'
+        '<rect x="20" y="82" width="60" height="4"/>'),
+    # grinding disc breaking apart
+    'w_disc': warning(
+        '<circle cx="43" cy="66" r="15"/>'
+        f'<circle cx="43" cy="66" r="4" fill="{YELLOW}"/>'
+        f'<path d="M43 66 L57 59" stroke="{YELLOW}" stroke-width="3"/>'
+        '<path d="M58 50 L66 45 L65 53 Z"/><path d="M62 62 L71 62 L66 68 Z"/><path d="M60 75 L69 79 L61 82 Z"/>'),
+    # spade over a buried pipe — existing utilities
+    'w_pipe': warning(
+        '<rect x="26" y="52" width="48" height="3"/>'
+        '<rect x="22" y="68" width="56" height="11" rx="5.5"/>'
+        '<rect x="48" y="26" width="4" height="22"/><path d="M42 46 H58 L56 60 Q50 65 44 60 Z"/>'),
+    # person going down a manhole, gas rising — confined space
+    'w_confined': warning(
+        '<circle cx="50" cy="44" r="6"/><path d="M43 52 H57 L58 68 H42 Z"/>'
+        '<ellipse cx="50" cy="70" rx="26" ry="8"/>'
+        '<path d="M35 62 Q39 56 35 50 Q31 44 35 38 M65 62 Q69 56 65 50 Q61 44 65 38" fill="none" stroke="#111" stroke-width="3"/>'),
     # ── prohibition (red) ─────────────────────────────────────────────────
     'p_flame': prohibition(
         '<path d="M50 22 Q70 42 64 62 Q60 76 50 78 Q36 78 34 64 Q32 52 44 42 Q44 54 50 56 Q56 44 50 22 Z"/>'),
@@ -215,7 +242,7 @@ DIAGRAMS = {
         '<path d="M116 52 Q118 30 138 30 Q158 30 160 52" fill="none" stroke="#1f5aa6" stroke-width="5"/>'
         '<rect x="108" y="48" width="12" height="24" rx="5" fill="#1f5aa6"/><rect x="156" y="48" width="12" height="24" rx="5" fill="#1f5aa6"/>'
         '<path d="M124 100 L132 108 L150 88" fill="none" stroke="#16924a" stroke-width="5"/>'
-        '<text x="58" y="112" font-size="14">&gt; 85 dB</text>'),
+        '<text x="52" y="112" font-size="14">&gt; 85 dB(A)</text>'),
 }
 
 

@@ -126,9 +126,9 @@ describe('service worker never serves page data from its cache', () => {
 
   it('activating the new version deletes the previous cache', async () => {
     const sw = loadServiceWorker(network);
-    sw.stores.set('safedoc-v7', new Map([[`${ORIGIN}/workers/w1?_rsc=1a2b3`, new Response('stale')]]));
+    sw.stores.set('safedoc-v8', new Map([[`${ORIGIN}/workers/w1?_rsc=1a2b3`, new Response('stale')]]));
     await sw.lifecycle('install');
     await sw.lifecycle('activate');
-    expect([...sw.stores.keys()].filter((k) => k.startsWith('safedoc-'))).toEqual(['safedoc-v8']);
+    expect([...sw.stores.keys()].filter((k) => k.startsWith('safedoc-'))).toEqual(['safedoc-v9']);
   });
 });
