@@ -5,6 +5,12 @@ import { rateLimitSignedUrlDb }          from '@/lib/rate-limit/db';
 import { authorizeStorageObjectAccess, normalizeStoragePath }  from '@/lib/storage/authorize';
 import { resolveDownloadName }        from '@/lib/storage/download-name';
 
+/**
+ * The link is used at once (open, download, share, preview). It was valid for an hour, so a link
+ * shared from an opened document (WhatsApp, 2026-12-16) let anyone open the file for an hour.
+ */
+const SIGNED_URL_TTL_SECONDS = 300;
+
 export async function GET(request: NextRequest) {
   const { context, error } = await getCurrentCompanyContext();
   if (error) return error;
@@ -52,7 +58,7 @@ export async function GET(request: NextRequest) {
     : undefined;
   const { data, error: urlError } = await supabase.storage
     .from('worker-files')
-    .createSignedUrl(path, 3600, filename ? { download: filename } : undefined);
+    .createSignedUrl(path, SIGNED_URL_TTL_SECONDS, filename ? { download: filename } : undefined);
 
   if (urlError || !data) return NextResponse.json({ error: 'לא ניתן ליצור קישור' }, { status: 500 });
   return NextResponse.json(filename ? { url: data.signedUrl, filename } : { url: data.signedUrl });

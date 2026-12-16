@@ -1,17 +1,27 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { downloadStoredFile } from '@/lib/storage/download-file';
+import { canShareFiles, fetchStoredFile, shareFile } from '@/lib/storage/share-file';
 import { toUserMessage } from '@/lib/http/user-messages';
 
-/** "הורד" next to every stored file: saves it as "<name> - <ID> - <document> - <date>.pdf". */
+/**
+ * "הורד" next to every stored file: saves it as "<name> - <ID> - <document> - <date>.pdf".
+ * "שתף" (2026-12-16, on devices that can share files): sends the file itself to WhatsApp, mail
+ * etc. — never a link to it.
+ */
 export default function DownloadFileButton({ path, label = 'הורד', className }: {
   path: string;
   label?: string;
   className?: string;
 }) {
   const [busy, setBusy] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const [canShare, setCanShare] = useState(false);
+  const [ready, setReady] = useState<File | null>(null);
   const [error, setError] = useState('');
+
+  useEffect(() => { setCanShare(canShareFiles()); }, []);
 
   async function handleClick(e: React.MouseEvent) {
     e.preventDefault();
@@ -26,16 +36,41 @@ export default function DownloadFileButton({ path, label = 'הורד', className
     }
   }
 
+  async function handleShare(e: React.MouseEvent) {
+    e.preventDefault();
+    e.stopPropagation();
+    setError('');
+    if (ready) {
+      // second tap: the file is already here, so the share sheet opens straight from the tap
+      const file = ready;
+      setReady(null);
+      try { await shareFile(file); } catch (err) { setError(toUserMessage(err, 'השיתוף נכשל — נסה שוב.')); }
+      return;
+    }
+    setSharing(true);
+    try {
+      const file = await fetchStoredFile(path);
+      if ((await shareFile(file)) === 'needs-tap') setReady(file);
+    } catch (err) {
+      setError(toUserMessage(err, 'השיתוף נכשל — נסה שוב.'));
+    } finally {
+      setSharing(false);
+    }
+  }
+
+  const btnClass = className ?? 'text-xs text-gray-500 hover:text-gray-700 disabled:opacity-50';
   return (
     <span className="inline-flex flex-col">
-      <button
-        type="button"
-        onClick={handleClick}
-        disabled={busy}
-        className={className ?? 'text-xs text-gray-500 hover:text-gray-700 disabled:opacity-50'}
-      >
-        {busy ? 'מוריד...' : label}
-      </button>
+      <span className="inline-flex items-center gap-3">
+        <button type="button" onClick={handleClick} disabled={busy} className={btnClass}>
+          {busy ? 'מוריד...' : label}
+        </button>
+        {canShare && (
+          <button type="button" onClick={handleShare} disabled={sharing} className={btnClass}>
+            {sharing ? 'מכין...' : ready ? 'הקובץ מוכן — לחץ לשליחה' : 'שתף'}
+          </button>
+        )}
+      </span>
       {error && <span role="alert" className="text-xs text-red-600">{error}</span>}
     </span>
   );
