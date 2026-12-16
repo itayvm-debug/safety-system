@@ -20,7 +20,8 @@ export default function AppUpdateWatcher() {
     if (!APP_BUILD) return;
     let stopped = false;
     const check = async (force = false) => {
-      if (stopped || (!force && Date.now() - lastCheck.current < UPDATE_CHECK_INTERVAL_MS)) return;
+      // focus + visibilitychange + mount fire together: at most one check per 15s even when forced
+      if (stopped || Date.now() - lastCheck.current < (force ? 15_000 : UPDATE_CHECK_INTERVAL_MS)) return;
       lastCheck.current = Date.now();
       try {
         const res = await fetch('/api/health', { cache: 'no-store' });
