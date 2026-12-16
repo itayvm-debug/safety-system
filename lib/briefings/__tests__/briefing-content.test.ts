@@ -80,6 +80,20 @@ describe('briefing content (all 7 languages)', () => {
     }
   });
 
+  it('third review (2026-12-16): the safety data sheet comes first; Thai cutting vs grinding disc', () => {
+    // first aid on contact: the material's safety data sheet first, water as the default (some materials
+    // need another step first, e.g. brushing off a dry powder)
+    const heContact = heText('hazmat').do[4];
+    expect(heContact).toContain('אם אין הוראה אחרת');
+    expect(heContact.indexOf('גיליון הבטיחות')).toBeLessThan(heContact.indexOf('שטוף'));
+    const enContact = content('english').topics.find((x) => x.key === 'hazmat')!.do[4];
+    expect(enContact.indexOf('safety data sheet')).toBeLessThan(enContact.indexOf('rinse'));
+    // Thai: a cutting disc for cutting, a grinding disc for grinding (not "grind with a cutting disc")
+    const thTools = content('thai').topics.find((x) => x.key === 'tools')!.do[2];
+    expect(thTools).toContain('ใบเจียร');
+    expect(thTools).not.toContain('เจียด้วยใบตัด');
+  });
+
   it('face-to-face in the worker declaration; renewal before a new risk', () => {
     expect(he.declaration).toContain('פנים אל פנים');
     expect(he.instructor_confirmation).toContain('פנים אל פנים');

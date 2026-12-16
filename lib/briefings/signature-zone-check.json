@@ -1,6 +1,6 @@
 {
   "arabic.pdf": {
-    "bytes": 547055,
+    "bytes": 547190,
     "layout": true,
     "pageSize": [
       595,
@@ -17,7 +17,7 @@
     "detailsNonWhite": 0
   },
   "english.pdf": {
-    "bytes": 498255,
+    "bytes": 498323,
     "layout": true,
     "pageSize": [
       595,
@@ -35,7 +35,7 @@
     "detailsNonWhite": 0
   },
   "hebrew.pdf": {
-    "bytes": 442905,
+    "bytes": 442991,
     "layout": true,
     "pageSize": [
       595,
@@ -52,7 +52,7 @@
     "detailsNonWhite": 0
   },
   "nepali.pdf": {
-    "bytes": 604212,
+    "bytes": 609112,
     "layout": true,
     "pageSize": [
       595,
@@ -70,7 +70,7 @@
     "detailsNonWhite": 0
   },
   "overrides/natan-valdman/arabic.pdf": {
-    "bytes": 543928,
+    "bytes": 544062,
     "layout": true,
     "pageSize": [
       595,
@@ -87,7 +87,7 @@
     "detailsNonWhite": 0
   },
   "overrides/natan-valdman/english.pdf": {
-    "bytes": 495124,
+    "bytes": 495192,
     "layout": true,
     "pageSize": [
       595,
@@ -105,7 +105,7 @@
     "detailsNonWhite": 0
   },
   "overrides/natan-valdman/hebrew.pdf": {
-    "bytes": 447757,
+    "bytes": 439859,
     "layout": true,
     "pageSize": [
       595,
@@ -122,7 +122,7 @@
     "detailsNonWhite": 0
   },
   "overrides/natan-valdman/nepali.pdf": {
-    "bytes": 600137,
+    "bytes": 610093,
     "layout": true,
     "pageSize": [
       595,
@@ -140,7 +140,7 @@
     "detailsNonWhite": 0
   },
   "overrides/natan-valdman/russian.pdf": {
-    "bytes": 512732,
+    "bytes": 512779,
     "layout": true,
     "pageSize": [
       595,
@@ -161,7 +161,7 @@
     "detailsNonWhite": 0
   },
   "overrides/natan-valdman/sinhala.pdf": {
-    "bytes": 608245,
+    "bytes": 618188,
     "layout": true,
     "pageSize": [
       595,
@@ -182,7 +182,7 @@
     "detailsNonWhite": 0
   },
   "overrides/natan-valdman/thai.pdf": {
-    "bytes": 515533,
+    "bytes": 515691,
     "layout": true,
     "pageSize": [
       595,
@@ -200,7 +200,7 @@
     "detailsNonWhite": 0
   },
   "russian.pdf": {
-    "bytes": 515862,
+    "bytes": 515909,
     "layout": true,
     "pageSize": [
       595,
@@ -221,7 +221,7 @@
     "detailsNonWhite": 0
   },
   "sinhala.pdf": {
-    "bytes": 611374,
+    "bytes": 616712,
     "layout": true,
     "pageSize": [
       595,
@@ -242,7 +242,7 @@
     "detailsNonWhite": 0
   },
   "thai.pdf": {
-    "bytes": 518638,
+    "bytes": 518795,
     "layout": true,
     "pageSize": [
       595,
