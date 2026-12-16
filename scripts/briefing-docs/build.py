@@ -12,7 +12,7 @@ Devanagari correctly and measures the text for the page flow) and pywin32 + PyMu
     python -I scripts/briefing-docs/build.py [--lang hebrew,english] [--brand safedoc,natan-valdman]
                                              [--pptx-dir <folder>] [--no-pdf]
 
-A4 pages. Every page ends with a signature strip ("I have read and understood this page") and the
+A4 pages. Every page but the last ends with a signature strip ("I have read and understood this page") and the
 last page with a "briefing details" table; the boxes stay blank and lib/briefings/system-briefing.ts
 fills them (the worker's signature on every page; name, ID, date, validity, instructor and signature
 in the table). The geometry is shared: lib/briefings/briefing-layout.json. The PDF carries the
@@ -379,7 +379,8 @@ class Deck:
         self.details_table(slide)
         total = len(self.slides)
         for n, s in enumerate(self.slides, start=1):
-            self.page_strip(s)
+            if n < total:  # the last page is signed in the details table (owner, 2026-12-16: one signature there)
+                self.page_strip(s)
             self.footer(s, n, total)
         return total
 

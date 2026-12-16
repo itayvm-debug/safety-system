@@ -3,7 +3,7 @@
  * details → uploaded to briefings/ → safety_briefings row.
  *
  * A4 templates (owner request 2026-12-15, layout in briefing-layout.json, marked in the PDF
- * keywords): the worker's signature goes into the signature box of every page, and the details
+ * keywords): the worker's signature goes into the signature box of every page but the last, and the details
  * (name, ID, date, validity, instructor) and the signature into the table on the last page.
  * Older templates without the marker keep the footer block on the last page.
  *
@@ -91,7 +91,9 @@ export async function stampBriefingLayout(
     const fit = fitInBox(signatureSize.w, signatureSize.h, { x: r.x, y: r.y, w: r.width, h: r.height });
     page.drawImage(sig, { x: fit.x, y: fit.y, width: fit.w, height: fit.h });
   };
-  for (const page of pages) drawSignature(page, boxes.pageSignature);
+  // Every page but the last: its signature box. The last page is signed once, in the details table
+  // (owner, 2026-12-16: two signatures there were redundant).
+  for (const page of pages.slice(0, -1)) drawSignature(page, boxes.pageSignature);
   drawSignature(last, boxes.detailsSignature);
   for (const key of Object.keys(boxes.details) as DetailField[]) {
     const png = valuePngs[key];

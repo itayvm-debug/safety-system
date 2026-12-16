@@ -45,7 +45,7 @@ describe('briefing templates: A4, signature box on every page, details table', (
     expect(c.bytes, 'template changed — rerun the check script').toBe(statSync(file).size);
     expect(c.layout).toBe(true);
     expect(c.pageSize).toEqual([595, 842]);
-    expect(c.pageSignatureNonWhite).toHaveLength(c.pages);
+    expect(c.pageSignatureNonWhite).toHaveLength(c.pages - 1); // the last page is signed in the table
     expect(c.pageSignatureNonWhite.every((n) => n === 0)).toBe(true);
     expect(c.detailsNonWhite).toBe(0);
   });
@@ -114,7 +114,7 @@ describe('stampBriefingLayout', () => {
     });
   }
 
-  it.each(['hebrew', 'english', 'sinhala'] as const)('%s: the signature on every page, details + signature on the last', async (lang) => {
+  it.each(['hebrew', 'english', 'sinhala'] as const)('%s: the signature on every page, on the last only in the table', async (lang) => {
     const doc = await PDFDocument.load(readFileSync(join(BASE, `${lang}.pdf`)));
     const before = await imageCount(doc);
     await stampBriefingLayout(doc, {
@@ -128,7 +128,7 @@ describe('stampBriefingLayout', () => {
     const added = after.map((n, i) => n - before[i]);
     expect(added.length).toBeGreaterThan(1);
     expect(added.slice(0, -1).every((n) => n === 1)).toBe(true); // the signature image on each page
-    expect(added.at(-1)).toBe(7); // signature in the page box and in the table + 5 values
+    expect(added.at(-1)).toBe(6); // last page: the signature once, in the table (2026-12-16) + 5 values
   });
 
   it('no signature → only the details', async () => {

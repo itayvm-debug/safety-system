@@ -1,6 +1,6 @@
 {
   "arabic.pdf": {
-    "bytes": 473170,
+    "bytes": 464104,
     "layout": true,
     "pageSize": [
       595,
@@ -8,7 +8,6 @@
     ],
     "pages": 5,
     "pageSignatureNonWhite": [
-      0,
       0,
       0,
       0,
@@ -17,7 +16,7 @@
     "detailsNonWhite": 0
   },
   "english.pdf": {
-    "bytes": 421303,
+    "bytes": 420283,
     "layout": true,
     "pageSize": [
       595,
@@ -25,7 +24,6 @@
     ],
     "pages": 5,
     "pageSignatureNonWhite": [
-      0,
       0,
       0,
       0,
@@ -34,7 +32,7 @@
     "detailsNonWhite": 0
   },
   "hebrew.pdf": {
-    "bytes": 374822,
+    "bytes": 378487,
     "layout": true,
     "pageSize": [
       595,
@@ -42,7 +40,6 @@
     ],
     "pages": 5,
     "pageSignatureNonWhite": [
-      0,
       0,
       0,
       0,
@@ -51,7 +48,7 @@
     "detailsNonWhite": 0
   },
   "nepali.pdf": {
-    "bytes": 514975,
+    "bytes": 518705,
     "layout": true,
     "pageSize": [
       595,
@@ -59,7 +56,6 @@
     ],
     "pages": 5,
     "pageSignatureNonWhite": [
-      0,
       0,
       0,
       0,
@@ -68,7 +64,7 @@
     "detailsNonWhite": 0
   },
   "overrides/natan-valdman/arabic.pdf": {
-    "bytes": 462079,
+    "bytes": 460978,
     "layout": true,
     "pageSize": [
       595,
@@ -76,7 +72,6 @@
     ],
     "pages": 5,
     "pageSignatureNonWhite": [
-      0,
       0,
       0,
       0,
@@ -85,7 +80,7 @@
     "detailsNonWhite": 0
   },
   "overrides/natan-valdman/english.pdf": {
-    "bytes": 418177,
+    "bytes": 417157,
     "layout": true,
     "pageSize": [
       595,
@@ -93,7 +88,6 @@
     ],
     "pages": 5,
     "pageSignatureNonWhite": [
-      0,
       0,
       0,
       0,
@@ -102,7 +96,7 @@
     "detailsNonWhite": 0
   },
   "overrides/natan-valdman/hebrew.pdf": {
-    "bytes": 371694,
+    "bytes": 370772,
     "layout": true,
     "pageSize": [
       595,
@@ -110,7 +104,6 @@
     ],
     "pages": 5,
     "pageSignatureNonWhite": [
-      0,
       0,
       0,
       0,
@@ -119,7 +112,7 @@
     "detailsNonWhite": 0
   },
   "overrides/natan-valdman/nepali.pdf": {
-    "bytes": 511869,
+    "bytes": 513505,
     "layout": true,
     "pageSize": [
       595,
@@ -130,13 +123,12 @@
       0,
       0,
       0,
-      0,
       0
     ],
     "detailsNonWhite": 0
   },
   "overrides/natan-valdman/russian.pdf": {
-    "bytes": 424224,
+    "bytes": 423145,
     "layout": true,
     "pageSize": [
       595,
@@ -144,7 +136,6 @@
     ],
     "pages": 6,
     "pageSignatureNonWhite": [
-      0,
       0,
       0,
       0,
@@ -154,7 +145,7 @@
     "detailsNonWhite": 0
   },
   "overrides/natan-valdman/sinhala.pdf": {
-    "bytes": 510529,
+    "bytes": 503637,
     "layout": true,
     "pageSize": [
       595,
@@ -162,7 +153,6 @@
     ],
     "pages": 6,
     "pageSignatureNonWhite": [
-      0,
       0,
       0,
       0,
@@ -172,7 +162,7 @@
     "detailsNonWhite": 0
   },
   "overrides/natan-valdman/thai.pdf": {
-    "bytes": 431257,
+    "bytes": 434941,
     "layout": true,
     "pageSize": [
       595,
@@ -183,13 +173,12 @@
       0,
       0,
       0,
-      0,
       0
     ],
     "detailsNonWhite": 0
   },
   "russian.pdf": {
-    "bytes": 427353,
+    "bytes": 426274,
     "layout": true,
     "pageSize": [
       595,
@@ -197,7 +186,6 @@
     ],
     "pages": 6,
     "pageSignatureNonWhite": [
-      0,
       0,
       0,
       0,
@@ -207,7 +195,7 @@
     "detailsNonWhite": 0
   },
   "sinhala.pdf": {
-    "bytes": 507900,
+    "bytes": 506769,
     "layout": true,
     "pageSize": [
       595,
@@ -219,13 +207,12 @@
       0,
       0,
       0,
-      0,
       0
     ],
     "detailsNonWhite": 0
   },
   "thai.pdf": {
-    "bytes": 434364,
+    "bytes": 433237,
     "layout": true,
     "pageSize": [
       595,
@@ -233,7 +220,6 @@
     ],
     "pages": 5,
     "pageSignatureNonWhite": [
-      0,
       0,
       0,
       0,
