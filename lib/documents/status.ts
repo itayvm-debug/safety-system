@@ -19,6 +19,7 @@ import { getOccupationalHealthState } from '@/lib/compliance/occupational-health
 import { FOREMAN_REGISTRY_TYPE, foremanRegistry } from '@/lib/compliance/foreman';
 import { inspectionOverrunStatus, inspectionRequired } from '@/lib/compliance/inspection-classes';
 import { siteCheckStates } from '@/lib/compliance/site-checks';
+import { policePermitApplies } from '@/lib/compliance/equipment-kinds';
 import { briefingRequiresInstructor } from '@/lib/briefings/instructors';
 
 /**
@@ -289,7 +290,29 @@ export function getHeavyEquipmentStatus(eq: HeavyEquipment): DocumentStatus {
     if (STATUS_SEVERITY[inspStatus] > STATUS_SEVERITY[worst]) worst = inspStatus;
   }
 
+  // אישור תנועה משטרת ישראל — חובה חוץ ממשאית; "לא נדרש" לא משפיע (lib/compliance/police-permit.ts)
+  const permitStatus = getPolicePermitStatus(eq);
+  if (STATUS_SEVERITY[permitStatus] > STATUS_SEVERITY[worst]) worst = permitStatus;
+
   return worst;
+}
+
+/**
+ * אישור תנועה משטרת ישראל של כלי צמ"ה — מקור אמת יחיד (כרטיס, רשימה, ליקויים, התראות, דוח, ייצוא).
+ * - משאית (equipment_kind='truck') → 'not_required' (פטורה אוטומטית, הכרטיס לא מוצג).
+ * - police_permit_required=false → 'not_required' (אפור, בלי ליקוי).
+ * - אחרת: קובץ + תאריך תפוגה חובה (getDocumentStatus) — תאריך בלי קובץ / קובץ בלי תאריך = 'missing'.
+ */
+export function getPolicePermitStatus(
+  eq: Pick<HeavyEquipment, 'equipment_kind' | 'police_permit_file_url' | 'police_permit_expiry' | 'police_permit_required'>,
+): DocumentStatus {
+  if (!policePermitApplies(eq.equipment_kind)) return 'not_required';
+  return getDocumentStatus(
+    eq.police_permit_file_url ?? null,
+    eq.police_permit_expiry ?? null,
+    eq.police_permit_required !== false,
+    true,
+  );
 }
 
 /**

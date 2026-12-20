@@ -47,6 +47,10 @@ function heavy(overrides: Partial<HeavyEquipment> = {}): HeavyEquipment {
     insurance_expiry: null,     // legacy — ריק
     inspection_file_url: null,
     inspection_expiry: null,
+    // אישור תנועה משטרת ישראל תקף — הבדיקות כאן עוסקות בביטוח (2026-12-20)
+    police_permit_file_url: 'permit.pdf',
+    police_permit_expiry: future(200),
+    police_permit_required: true,
     subcontractor_id: null,
     subcontractor: null,
     project_name: null,

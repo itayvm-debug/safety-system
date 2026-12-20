@@ -137,7 +137,7 @@ export async function authorizeStorageObjectAccess(
       .eq('company_id', companyId)
       .limit(1)
       .maybeSingle(),
-    supabase.from('heavy_equipment').select('id, image_url, license_file_url, inspection_file_url').eq('company_id', companyId),
+    supabase.from('heavy_equipment').select('id, image_url, license_file_url, inspection_file_url, police_permit_file_url').eq('company_id', companyId),
     supabase
       .from('heavy_equipment_insurances')
       .select('id')
@@ -162,8 +162,8 @@ export async function authorizeStorageObjectAccess(
   const companyVehicles: Array<{ id: string; image_url: string | null }> =
     (vehiclesRes as { data: Array<{ id: string; image_url: string | null }> | null }).data ?? [];
 
-  const companyHeavy: Array<{ id: string; image_url: string | null; license_file_url: string | null; inspection_file_url: string | null }> =
-    (heavyEquipmentRes as { data: Array<{ id: string; image_url: string | null; license_file_url: string | null; inspection_file_url: string | null }> | null }).data ?? [];
+  type HeavyFiles = { id: string; image_url: string | null; license_file_url: string | null; inspection_file_url: string | null; police_permit_file_url: string | null };
+  const companyHeavy: HeavyFiles[] = (heavyEquipmentRes as { data: HeavyFiles[] | null }).data ?? [];
 
   const companyLifting: Array<{ id: string; image_url: string | null; inspection_file_url: string | null }> =
     (liftingEquipmentRes as { data: Array<{ id: string; image_url: string | null; inspection_file_url: string | null }> | null }).data ?? [];
@@ -180,7 +180,7 @@ export async function authorizeStorageObjectAccess(
   }
   if ((vehicleLicensesRes as { data: unknown }).data) return { allowed: true, entityType: 'vehicle_licenses' };
   if ((vehicleInsurancesRes as { data: unknown }).data) return { allowed: true, entityType: 'vehicle_insurances' };
-  if (companyHeavy.some(h => h.image_url === path || h.license_file_url === path || h.inspection_file_url === path)) {
+  if (companyHeavy.some(h => h.image_url === path || h.license_file_url === path || h.inspection_file_url === path || h.police_permit_file_url === path)) {
     return { allowed: true, entityType: 'heavy_equipment' };
   }
   if ((heavyEquipmentInsurancesRes as { data: unknown }).data) return { allowed: true, entityType: 'heavy_equipment_insurances' };

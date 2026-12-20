@@ -7,6 +7,7 @@ import {
   getWorkerStatus,
   getVehicleStatus,
   getHeavyEquipmentStatus,
+  getPolicePermitStatus,
   getLiftingEquipmentStatus,
   getBriefingStatus,
   getLatestCompletedSafetyBriefing,
@@ -14,6 +15,7 @@ import {
   STATUS_LABELS,
 } from '@/lib/documents/status';
 import { formatDateIL } from '@/lib/utils/date';
+import { POLICE_PERMIT_LABEL } from '@/lib/compliance/police-permit';
 
 // ─── Helper: בניית גיליון עם שורת כותרת ─────────────────────
 function makeSheet(
@@ -130,6 +132,7 @@ export function generateEquipmentExcel(equipment: HeavyEquipment[]): void {
     const mandatory = (eq.heavy_equipment_insurances ?? []).find((i) => i.insurance_type === 'ביטוח חובה');
     const insStatus = STATUS_LABELS[getDocumentStatus(mandatory?.file_url ?? null, mandatory?.expiry_date ?? null, true, true)];
     const overall = STATUS_LABELS[getHeavyEquipmentStatus(eq)];
+    const permitStatus = STATUS_LABELS[getPolicePermitStatus(eq)];
 
     return [
       eq.description,
@@ -141,6 +144,8 @@ export function generateEquipmentExcel(equipment: HeavyEquipment[]): void {
       mandatory?.expiry_date ?? '',
       insStatus,
       eq.inspection_expiry ?? '',
+      eq.police_permit_expiry ?? '',
+      permitStatus,
       overall,
       eq.is_active ? 'פעיל' : 'לא פעיל',
     ];
@@ -151,9 +156,10 @@ export function generateEquipmentExcel(equipment: HeavyEquipment[]): void {
     'רישיון — תוקף', 'סטטוס רישיון',
     'ביטוח — תוקף', 'סטטוס ביטוח',
     'בדיקה תקופתית — תוקף',
+    `${POLICE_PERMIT_LABEL} — תוקף`, `סטטוס ${POLICE_PERMIT_LABEL}`,
     'סטטוס כולל', 'פעיל',
   ];
-  const colWidths = [30, 14, 20, 16, 14, 14, 14, 14, 20, 12, 8];
+  const colWidths = [30, 14, 20, 16, 14, 14, 14, 14, 20, 26, 26, 12, 8];
 
   const ws = makeSheet('כלי צמ"ה / עבודה', headers, rows, colWidths);
   const wb = XLSX.utils.book_new();

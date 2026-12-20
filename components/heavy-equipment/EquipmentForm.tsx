@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import { HeavyEquipment, Subcontractor, POWER_TYPE_LABELS, PowerType } from '@/types';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
 import { toUserMessage } from '@/lib/http/user-messages';
+import { EQUIPMENT_KINDS, TRUCK_KIND } from '@/lib/compliance/equipment-kinds';
+import { POLICE_PERMIT_LABEL } from '@/lib/compliance/police-permit';
 
 interface Props {
   equipment?: HeavyEquipment;
@@ -16,6 +18,7 @@ export default function EquipmentForm({ equipment }: Props) {
 
   const [form, setForm] = useState({
     description: equipment?.description ?? '',
+    equipment_kind: equipment?.equipment_kind ?? '',
     license_number: equipment?.license_number ?? '',
     subcontractor_id: equipment?.subcontractor_id ?? '',
     project_name: equipment?.project_name ?? '',
@@ -47,6 +50,7 @@ export default function EquipmentForm({ equipment }: Props) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           description: form.description.trim(),
+          equipment_kind: form.equipment_kind || null,
           license_number: form.license_number.trim() || null,
           subcontractor_id: form.subcontractor_id || null,
           project_name: form.project_name.trim() || null,
@@ -78,6 +82,25 @@ export default function EquipmentForm({ equipment }: Props) {
           placeholder="למשל: מנוף טאדאנו 50 טון, קומפרסור אוויר"
           className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-400"
         />
+      </div>
+
+      <div>
+        <label htmlFor="equipment-kind" className="block text-sm font-medium text-gray-700 mb-1">סוג כלי <span className="text-gray-400 text-xs">(אופציונלי)</span></label>
+        <select id="equipment-kind"
+          value={form.equipment_kind}
+          onChange={(e) => setForm({ ...form, equipment_kind: e.target.value })}
+          className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-400 bg-white"
+        >
+          <option value="">— לא נבחר —</option>
+          {EQUIPMENT_KINDS.map((k) => (
+            <option key={k.code} value={k.code}>{k.label}</option>
+          ))}
+        </select>
+        <p className="text-xs text-gray-400 mt-1">
+          {form.equipment_kind === TRUCK_KIND
+            ? `משאית פטורה מ${POLICE_PERMIT_LABEL}.`
+            : `${POLICE_PERMIT_LABEL} נדרש לכל כלי חוץ ממשאית.`}
+        </p>
       </div>
 
       <div>

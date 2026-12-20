@@ -5,9 +5,11 @@ import { getPhotoUrl } from '@/lib/storage/photo-url-client';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { HeavyEquipment, HeavyEquipmentInsurance } from '@/types';
-import { getDocumentStatus, getHeavyEquipmentStatus, getEquipmentInspectionStatus } from '@/lib/documents/status';
+import { getDocumentStatus, getHeavyEquipmentStatus, getEquipmentInspectionStatus, getPolicePermitStatus } from '@/lib/documents/status';
 import InspectionClassSelect from '@/components/compliance/InspectionClassSelect';
 import { inspectionRequired } from '@/lib/compliance/inspection-classes';
+import { equipmentKind, policePermitApplies } from '@/lib/compliance/equipment-kinds';
+import { POLICE_PERMIT_LABEL } from '@/lib/compliance/police-permit';
 import { formatDateSafe } from '@/lib/utils/date';
 import StatusBadge from '@/components/StatusBadge';
 import ToggleSwitch from '@/components/ToggleSwitch';
@@ -24,8 +26,8 @@ import { openStoredFile } from '@/lib/storage/file-viewer';
 
 interface Props { equipment: HeavyEquipment; }
 
-type FileField = 'license_file_url' | 'inspection_file_url';
-type ExpiryField = 'license_expiry' | 'inspection_expiry';
+type FileField = 'license_file_url' | 'inspection_file_url' | 'police_permit_file_url';
+type ExpiryField = 'license_expiry' | 'inspection_expiry' | 'police_permit_expiry';
 
 interface FileSection {
   label: string;
@@ -37,6 +39,8 @@ interface FileSection {
 const SECTIONS: FileSection[] = [
   { label: 'רישיון / רישוי', fileField: 'license_file_url', expiryField: 'license_expiry', required: true },
   { label: 'תסקיר', fileField: 'inspection_file_url', expiryField: 'inspection_expiry', required: false },
+  // חובה חוץ ממשאית; "לא נדרש" לפי police_permit_required — הסטטוס רק מ-getPolicePermitStatus
+  { label: POLICE_PERMIT_LABEL, fileField: 'police_permit_file_url', expiryField: 'police_permit_expiry', required: true },
 ];
 
 const INSURANCE_TYPES = ['ביטוח חובה', 'ביטוח מקיף', 'ביטוח צד ג'] as const;
@@ -53,6 +57,8 @@ export default function HeavyEquipmentDetail({ equipment }: Props) {
   const [archiveError, setArchiveError] = useState('');
   const [saveError, setSaveError] = useState('');
   const [toggleError, setToggleError] = useState('');
+  const [togglingPermit, setTogglingPermit] = useState(false);
+  const [permitError, setPermitError] = useState('');
 
   const overallStatus = getHeavyEquipmentStatus({ ...eq, heavy_equipment_insurances: insurances });
   const hasPending = Object.keys(pendingExpiry).length > 0;
@@ -110,6 +116,28 @@ export default function HeavyEquipmentDetail({ equipment }: Props) {
     finally { setTogglingActive(false); }
   }
 
+  // "לא נדרש" לאישור התנועה — לא מוחק קובץ/תאריך; הסטטוס של הכלי מתעדכן מיד מהתשובה
+  async function handleTogglePermitRequired() {
+    setTogglingPermit(true);
+    setPermitError('');
+    try {
+      const res = await fetch(`/api/heavy-equipment/${eq.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ police_permit_required: eq.police_permit_required === false }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setEq(data);
+        setInsurances(data.heavy_equipment_insurances ?? []);
+        router.refresh();
+      } else {
+        setPermitError(toUserMessage(data.error, 'השינוי לא נשמר — נסה שוב בעוד רגע.'));
+      }
+    } catch { setPermitError(connectionErrorMessage()); }
+    finally { setTogglingPermit(false); }
+  }
+
   async function handleDelete() {
     if (!confirm(`להעביר את "${eq.description}" לארכיון?`)) return;
     setDeleting(true);
@@ -154,6 +182,7 @@ export default function HeavyEquipmentDetail({ equipment }: Props) {
                 <h1 className="text-xl font-bold text-gray-900">{eq.description}</h1>
                 {!eq.is_active && <span className="text-xs bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full">לא פעיל</span>}
               </div>
+              {equipmentKind(eq.equipment_kind) && <p className="text-sm text-gray-500 mt-1">סוג: {equipmentKind(eq.equipment_kind)!.label}</p>}
               {eq.license_number && <p className="text-sm text-gray-500 mt-1">רישיון: {eq.license_number}</p>}
               {eq.subcontractor?.name && <p className="text-sm text-gray-500">קבלן: {eq.subcontractor.name}</p>}
               {eq.project_name && <p className="text-sm text-gray-400">פרויקט: {eq.project_name}</p>}
@@ -205,16 +234,21 @@ export default function HeavyEquipmentDetail({ equipment }: Props) {
             allowNone
             onSaved={(row) => { setEq(row); setInsurances(row.heavy_equipment_insurances ?? []); router.refresh(); }}
           />
-          {SECTIONS.map((section) => {
-            const fileUrl = eq[section.fileField];
+          {SECTIONS.filter((section) => section.fileField !== 'police_permit_file_url' || policePermitApplies(eq.equipment_kind)).map((section) => {
+            const fileUrl = eq[section.fileField] ?? null;
             const expiry = pendingExpiry[section.expiryField] ?? eq[section.expiryField] ?? '';
             const isPending = section.expiryField in pendingExpiry;
             // תסקיר: חובה כשסוג הכלי מחייב בודק מוסמך — אותו כלל כמו getHeavyEquipmentStatus
             const isInspection = section.fileField === 'inspection_file_url';
-            const required = isInspection ? inspectionRequired(eq.inspection_class) : section.required;
-            const status = isInspection && required
-              ? getEquipmentInspectionStatus({ inspection_file_url: fileUrl, inspection_expiry: expiry || null, inspection_class: eq.inspection_class })
-              : getDocumentStatus(fileUrl, expiry || null, required, true);
+            const isPermit = section.fileField === 'police_permit_file_url';
+            const required = isInspection
+              ? inspectionRequired(eq.inspection_class)
+              : isPermit ? eq.police_permit_required !== false : section.required;
+            const status = isPermit
+              ? getPolicePermitStatus({ ...eq, police_permit_file_url: fileUrl, police_permit_expiry: expiry || null })
+              : isInspection && required
+                ? getEquipmentInspectionStatus({ inspection_file_url: fileUrl, inspection_expiry: expiry || null, inspection_class: eq.inspection_class })
+                : getDocumentStatus(fileUrl, expiry || null, required, true);
 
             return (
               <EquipmentFileCard
@@ -233,9 +267,16 @@ export default function HeavyEquipmentDetail({ equipment }: Props) {
                   router.refresh();
                 }}
                 onFileDeleted={() => {
-                  setEq((prev) => ({ ...prev, [section.fileField]: null, [section.expiryField]: null }));
+                  // השרת מוחק רק את הקובץ — התאריך נשאר (תאריך בלי קובץ = "חסר")
+                  setEq((prev) => ({ ...prev, [section.fileField]: null }));
                   router.refresh();
                 }}
+                notRequired={isPermit ? {
+                  isRequired: required,
+                  toggling: togglingPermit,
+                  error: permitError,
+                  onToggle: handleTogglePermitRequired,
+                } : undefined}
               />
             );
           })}
@@ -638,6 +679,7 @@ function EquipmentFileCard({
   onExpiryChange,
   onFileUploaded,
   onFileDeleted,
+  notRequired,
 }: {
   equipmentId: string;
   label: string;
@@ -650,6 +692,8 @@ function EquipmentFileCard({
   onExpiryChange: (v: string) => void;
   onFileUploaded: (url: string) => void;
   onFileDeleted: () => void;
+  /** מסמך שאפשר לסמן לו "לא נדרש" (אישור תנועה) — כמו כפתור "לא נדרש" במסמכי עובד */
+  notRequired?: { isRequired: boolean; toggling: boolean; error: string; onToggle: () => void };
 }) {
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState('');
@@ -670,6 +714,7 @@ function EquipmentFileCard({
   async function handleDelete() {
     if (!confirm('למחוק את הקובץ?')) return;
     setDeleting(true);
+    setError('');
     try {
       const res = await fetch(`/api/heavy-equipment/${equipmentId}`, {
         method: 'PATCH',
@@ -677,7 +722,9 @@ function EquipmentFileCard({
         body: JSON.stringify({ [fileField]: null }),
       });
       if (res.ok) onFileDeleted();
-    } finally { setDeleting(false); }
+      else { const d = await res.json().catch(() => ({})); setError(toUserMessage(d.error, 'המחיקה לא בוצעה — נסה שוב בעוד רגע.')); }
+    } catch { setError(connectionErrorMessage()); }
+    finally { setDeleting(false); }
   }
 
   function handleView() {
@@ -689,13 +736,13 @@ function EquipmentFileCard({
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
           <h3 className="font-medium text-gray-900">{label}</h3>
-          {!required && <span className="text-xs text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">אופציונלי</span>}
+          {!required && !notRequired && <span className="text-xs text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">אופציונלי</span>}
         </div>
         <StatusBadge status={status} size="sm" />
       </div>
 
       <div className="flex items-center gap-2 mb-3">
-        <label className="text-sm text-gray-500 whitespace-nowrap">תוקף:</label>
+        <label className="text-sm text-gray-500 whitespace-nowrap">{notRequired ? 'תאריך תפוגה:' : 'תוקף:'}</label>
         <input
           type="date" aria-label={`תוקף ${label}`} value={expiry} onChange={(e) => onExpiryChange(e.target.value)}
           className={`flex-1 px-2 py-1 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 ${isPending ? 'border-orange-300' : 'border-gray-200'}`}
@@ -703,7 +750,7 @@ function EquipmentFileCard({
         />
       </div>
 
-      {error && <p role="alert" className="text-xs text-red-600 mb-2">{error}</p>}
+      {(error || notRequired?.error) && <p role="alert" className="text-xs text-red-600 mb-2">{error || notRequired?.error}</p>}
 
       <div className="space-y-2">
         <FileUploadZone
@@ -712,15 +759,33 @@ function EquipmentFileCard({
           onUploaded={handleFileUploaded}
           currentFileName={fileUrl ? 'קובץ קיים' : undefined}
         />
-        {fileUrl && (
-          <div className="flex items-center gap-2">
-            <button onClick={handleView} className="text-sm text-orange-500 hover:text-orange-600 disabled:opacity-50">
-              צפה
-            </button>
-            <DownloadFileButton path={fileUrl} className="text-sm text-gray-500 hover:text-gray-700 disabled:opacity-50" />
-            <button onClick={handleDelete} disabled={deleting} className="text-sm text-red-400 hover:text-red-600 disabled:opacity-50">
-              {deleting ? 'מוחק...' : 'מחק'}
-            </button>
+        {(fileUrl || notRequired) && (
+          <div className="flex flex-wrap items-center gap-2">
+            {fileUrl && (
+              <>
+                <button onClick={handleView} className="text-sm text-orange-500 hover:text-orange-600 disabled:opacity-50">
+                  צפה
+                </button>
+                <DownloadFileButton path={fileUrl} className="text-sm text-gray-500 hover:text-gray-700 disabled:opacity-50" />
+                <button onClick={handleDelete} disabled={deleting} className="text-sm text-red-400 hover:text-red-600 disabled:opacity-50">
+                  {deleting ? 'מוחק...' : 'מחק'}
+                </button>
+              </>
+            )}
+            {notRequired && (
+              <button
+                onClick={notRequired.onToggle}
+                disabled={notRequired.toggling}
+                aria-pressed={!notRequired.isRequired}
+                className={`text-xs px-2 py-1 rounded-full border transition-colors disabled:opacity-50 mr-auto ${
+                  !notRequired.isRequired
+                    ? 'bg-gray-100 text-gray-500 border-gray-200'
+                    : 'bg-white text-gray-400 border-gray-200 hover:border-gray-300'
+                }`}
+              >
+                {notRequired.toggling ? '...' : notRequired.isRequired ? 'סמן כ"לא נדרש"' : '✓ לא נדרש'}
+              </button>
+            )}
           </div>
         )}
       </div>

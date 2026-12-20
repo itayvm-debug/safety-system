@@ -6,6 +6,8 @@ import { validateFileFields, cleanupAfterChange, replacedPaths } from '@/lib/sto
 import { readJsonObject } from '@/lib/http/json-body';
 import { serverErrorResponse } from '@/lib/http/api-errors';
 import { validateInspectionWrite } from '@/lib/compliance/inspection-classes';
+import { validateEquipmentKindWrite } from '@/lib/compliance/equipment-kinds';
+import { validatePolicePermitWrite } from '@/lib/compliance/police-permit';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -38,7 +40,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   const supabase = createServiceClient();
   const { data: existing } = await supabase
     .from('heavy_equipment')
-    .select('id, image_url, license_file_url, inspection_file_url, inspection_class')
+    .select('id, image_url, license_file_url, inspection_file_url, inspection_class, police_permit_file_url')
     .eq('id', id)
     .eq('company_id', companyId)
     .maybeSingle();
@@ -51,12 +53,18 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   // תדירות בדיקה לפי סוג הכלי (בודק מוסמך: 6/14/26 חודשים)
   const inspection = validateInspectionWrite(body, (existing.inspection_class as string | null) ?? null);
   if (!inspection.ok) return NextResponse.json({ error: inspection.error }, { status: 400 });
+  // סוג הכלי (משאית פטורה מאישור תנועה) + אישור תנועה משטרת ישראל
+  const kind = validateEquipmentKindWrite(body);
+  if (!kind.ok) return NextResponse.json({ error: kind.error }, { status: 400 });
+  const permit = validatePolicePermitWrite(body);
+  if (!permit.ok) return NextResponse.json({ error: permit.error }, { status: 400 });
   const {
     description, license_number, subcontractor_id, project_name,
     manufacturer, machine_identifier, safe_working_load, power_type,
     is_active, is_archived,
     image_url, license_file_url, license_expiry,
     inspection_file_url, inspection_expiry,
+    police_permit_file_url,
   } = body;
 
   if (subcontractor_id !== undefined) {
@@ -69,9 +77,10 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     image_url:           existing.image_url as string | null,
     license_file_url:    existing.license_file_url as string | null,
     inspection_file_url: existing.inspection_file_url as string | null,
+    police_permit_file_url: existing.police_permit_file_url as string | null,
   };
   const fileCheck = await validateFileFields(
-    supabase, companyId, { image_url, license_file_url, inspection_file_url }, before,
+    supabase, companyId, { image_url, license_file_url, inspection_file_url, police_permit_file_url }, before,
   );
   if (!fileCheck.ok) return fileCheck.error;
   const files = fileCheck.values;
@@ -96,6 +105,10 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   if (inspection_file_url  !== undefined) updates.inspection_file_url  = files.inspection_file_url;
   if (inspection_expiry    !== undefined) updates.inspection_expiry    = inspection_expiry;
   if (inspection.inspectionClass !== undefined) updates.inspection_class = inspection.inspectionClass;
+  if (kind.kind !== undefined) updates.equipment_kind = kind.kind;
+  if (police_permit_file_url !== undefined) updates.police_permit_file_url = files.police_permit_file_url;
+  if (permit.expiry !== undefined) updates.police_permit_expiry = permit.expiry;
+  if (permit.required !== undefined) updates.police_permit_required = permit.required;
 
   const { data, error: dbError } = await supabase
     .from('heavy_equipment')
@@ -121,7 +134,7 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
   const supabase = createServiceClient();
   const { data: existing } = await supabase
     .from('heavy_equipment')
-    .select('id, image_url, license_file_url, inspection_file_url, insurance_file_url')
+    .select('id, image_url, license_file_url, inspection_file_url, insurance_file_url, police_permit_file_url')
     .eq('id', id)
     .eq('company_id', companyId)
     .maybeSingle();
@@ -140,6 +153,7 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
     existing.license_file_url as string | null,
     existing.inspection_file_url as string | null,
     existing.insurance_file_url as string | null,
+    existing.police_permit_file_url as string | null,
     ...((insurances ?? []) as Array<{ file_url: string | null }>).map(i => i.file_url),
   ];
 

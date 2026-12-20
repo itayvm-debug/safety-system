@@ -17,7 +17,7 @@ let capCount: Record<string, number> = {};
 const selects: Record<string, string> = {};
 
 const machine = {
-  id: 'he-1', company_id: A, description: 'מחפר', license_file_url: 'heavy-equipment/l.pdf', license_expiry: inDays(200),
+  id: 'he-1', company_id: A, description: 'מחפר', license_file_url: 'heavy-equipment/l.pdf', license_expiry: inDays(200), police_permit_file_url: 'heavy-equipment/p.pdf', police_permit_expiry: inDays(200),
   insurance_file_url: null, insurance_expiry: null, subcontractor_id: null, subcontractor: null, is_active: true, is_archived: false,
   heavy_equipment_insurances: [{ id: 'i1', insurance_type: 'ביטוח חובה', file_url: 'heavy-equipment/i.pdf', expiry_date: inDays(200) }],
 };

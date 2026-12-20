@@ -5,6 +5,7 @@ import { validateSubcontractorOwnership } from '@/lib/subcontractors/ownership';
 import { readJsonObject } from '@/lib/http/json-body';
 import { serverErrorResponse } from '@/lib/http/api-errors';
 import { validateInspectionWrite } from '@/lib/compliance/inspection-classes';
+import { validateEquipmentKindWrite } from '@/lib/compliance/equipment-kinds';
 
 export async function GET() {
   const { context, error } = await requireCompanyAdminRole();
@@ -35,6 +36,8 @@ export async function POST(request: NextRequest) {
   if (!description?.trim()) return NextResponse.json({ error: 'תיאור נדרש' }, { status: 400 });
   const inspection = validateInspectionWrite(body);
   if (!inspection.ok) return NextResponse.json({ error: inspection.error }, { status: 400 });
+  const kind = validateEquipmentKindWrite(body);
+  if (!kind.ok) return NextResponse.json({ error: kind.error }, { status: 400 });
 
   const supabase = createServiceClient();
 
@@ -65,6 +68,8 @@ export async function POST(request: NextRequest) {
       safe_working_load: safe_working_load ?? null,
       power_type: power_type?.trim() || null,
       inspection_class: inspection.inspectionClass ?? null,
+      // אישור תנועה: police_permit_required = ברירת המחדל של ה-DB (true) — כלי חדש מתחיל "נדרש"
+      equipment_kind: kind.kind ?? null,
     })
     .select()
     .single();

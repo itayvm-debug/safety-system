@@ -12,6 +12,7 @@
 import type { createServiceClient } from '@/lib/supabase/server';
 import { documentTypeLabel, type DocumentType } from '@/types';
 import { siteCheckType } from '@/lib/compliance/site-checks';
+import { POLICE_PERMIT_LABEL } from '@/lib/compliance/police-permit';
 
 type Db = ReturnType<typeof createServiceClient>;
 type Row = Record<string, unknown>;
@@ -115,8 +116,9 @@ async function nameParts(db: Db, companyId: string, path: string, entityType: st
       return [vehicleName(r?.vehicles as Row), table === 'vehicle_licenses' ? 'רישיון רכב' : String(r?.insurance_type ?? 'ביטוח'), expiryPart(r?.expiry_date)];
     }
     case 'heavy_equipment': {
-      const e = await oneByAnyColumn(['image_url', 'license_file_url', 'inspection_file_url'], (c) => db.from('heavy_equipment').select('description, license_number, machine_identifier, image_url, license_file_url, inspection_file_url, license_expiry, inspection_expiry').eq('company_id', companyId).eq(c, path).limit(1).maybeSingle());
+      const e = await oneByAnyColumn(['image_url', 'license_file_url', 'inspection_file_url', 'police_permit_file_url'], (c) => db.from('heavy_equipment').select('description, license_number, machine_identifier, image_url, license_file_url, inspection_file_url, police_permit_file_url, license_expiry, inspection_expiry, police_permit_expiry').eq('company_id', companyId).eq(c, path).limit(1).maybeSingle());
       if (!e) return [];
+      if (e.police_permit_file_url === path) return [equipmentName(e), POLICE_PERMIT_LABEL, expiryPart(e.police_permit_expiry)];
       if (e.license_file_url === path) return [equipmentName(e), 'רישיון', expiryPart(e.license_expiry)];
       if (e.inspection_file_url === path) return [equipmentName(e), 'תסקיר', expiryPart(e.inspection_expiry)];
       return [equipmentName(e), 'תמונה'];

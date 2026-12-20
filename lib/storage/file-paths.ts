@@ -157,6 +157,7 @@ export const FILE_REFERENCE_COLUMNS: ReadonlyArray<{ table: string; column: stri
   { table: 'heavy_equipment', column: 'license_file_url' },
   { table: 'heavy_equipment', column: 'inspection_file_url' },
   { table: 'heavy_equipment', column: 'insurance_file_url' },
+  { table: 'heavy_equipment', column: 'police_permit_file_url' },
   { table: 'heavy_equipment_insurances', column: 'file_url' },
   { table: 'lifting_equipment', column: 'image_url' },
   { table: 'lifting_equipment', column: 'inspection_file_url' },

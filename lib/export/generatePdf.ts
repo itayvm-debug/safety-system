@@ -4,6 +4,7 @@ import {
   getWorkerStatus,
   getVehicleStatus,
   getHeavyEquipmentStatus,
+  getPolicePermitStatus,
   getBriefingStatus,
   getLatestCompletedSafetyBriefing,
   getHeightCombinedStatus,
@@ -225,6 +226,7 @@ export function buildEquipmentHtml(equipment: HeavyEquipment[], title: string, b
     const mandatory = getHeavyEquipmentMandatoryInsurance(eq);
     const licLabel  = STATUS_LABELS[getDocumentStatus(eq.license_file_url, eq.license_expiry, true, true)];
     const insLabel  = STATUS_LABELS[getDocumentStatus(mandatory?.file_url ?? null, mandatory?.expiry_date ?? null, true, true)];
+    const permitLabel = STATUS_LABELS[getPolicePermitStatus(eq)];
     const overall   = STATUS_LABELS[getHeavyEquipmentStatus(eq)];
     const issueDetails = issueCell(getHeavyEquipmentIssueLines(eq));
 
@@ -235,15 +237,17 @@ export function buildEquipmentHtml(equipment: HeavyEquipment[], title: string, b
       <td>${eq.project_name ?? '—'}</td>
       <td style="color:${statusColor(licLabel)};font-weight:600">${licLabel}</td>
       <td style="color:${statusColor(insLabel)};font-weight:600">${insLabel}</td>
+      <td style="color:${statusColor(permitLabel)};font-weight:600">${permitLabel}</td>
       <td>${eq.license_expiry ?? '—'}</td>
       <td>${mandatory?.expiry_date ?? '—'}</td>
+      <td>${eq.police_permit_expiry ?? '—'}</td>
       <td style="color:${statusColor(overall)};font-weight:600">${overall}</td>
       <td>${issueDetails}</td>
       <td>${eq.is_active ? 'פעיל' : 'לא פעיל'}</td>
     </tr>`;
   });
 
-  const headers = ['תיאור', 'מספר רישוי', 'קבלן משנה', 'פרויקט', 'רישיון', 'ביטוח', 'תוקף רישיון', 'תוקף ביטוח', 'סטטוס', 'פירוט ליקויים', 'פעיל'];
+  const headers = ['תיאור', 'מספר רישוי', 'קבלן משנה', 'פרויקט', 'רישיון', 'ביטוח', 'אישור תנועה', 'תוקף רישיון', 'תוקף ביטוח', 'תוקף אישור תנועה', 'סטטוס', 'פירוט ליקויים', 'פעיל'];
   return buildHtmlPages(title, headers, rows, equipment.length, 15, branding);
 }
 

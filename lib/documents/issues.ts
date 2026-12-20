@@ -21,6 +21,7 @@ import {
   getActiveManagerVehicles,
   getForemanRegistryStatus,
   getEquipmentInspectionStatus,
+  getPolicePermitStatus,
   STATUS_SEVERITY,
 } from '@/lib/documents/status';
 import { getForeignTrainingState, foreignTrainingProblem } from '@/lib/compliance/foreign-training';
@@ -30,6 +31,7 @@ import { inspectionClass, inspectionRequired } from '@/lib/compliance/inspection
 import { siteCheckStates } from '@/lib/compliance/site-checks';
 import { formatDateIL } from '@/lib/utils/date';
 import { intervalLabel } from '@/lib/compliance/interval-label';
+import { POLICE_PERMIT_LABEL } from '@/lib/compliance/police-permit';
 
 export type IssueStatus = 'expired' | 'expiring_soon' | 'missing';
 
@@ -193,6 +195,9 @@ export function buildHeavyEquipmentIssues(eq: HeavyEquipment): Issue[] {
     const is = toIssue(getEquipmentInspectionStatus(eq));
     if (is) issues.push({ ...base, id: `heavy-${eq.id}-inspection`, status: is, problem: inspectionProblem(eq.inspection_class) });
   }
+
+  const ps = toIssue(getPolicePermitStatus(eq));
+  if (ps) issues.push({ ...base, id: `heavy-${eq.id}-police-permit`, status: ps, problem: POLICE_PERMIT_LABEL });
 
   return issues;
 }

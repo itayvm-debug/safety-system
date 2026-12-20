@@ -331,6 +331,13 @@ export interface HeavyEquipment {
   inspection_expiry: string | null;
   /** סוג לעניין בדיקת בודק מוסמך (lib/compliance/inspection-classes.ts) — קובע את התדירות. */
   inspection_class?: string | null;
+  /** סוג הכלי (lib/compliance/equipment-kinds.ts); 'truck' פטור מאישור תנועה. null = לא סווג. */
+  equipment_kind?: string | null;
+  /** אישור תנועה משטרת ישראל (lib/compliance/police-permit.ts) */
+  police_permit_file_url?: string | null;
+  police_permit_expiry?: string | null;
+  /** ברירת מחדל true; false = סומן ידנית "לא נדרש" (לא מוחק קובץ/תאריך) */
+  police_permit_required?: boolean;
   subcontractor_id: string | null;
   subcontractor?: Pick<Subcontractor, 'id' | 'name'> | null;
   project_name: string | null;
