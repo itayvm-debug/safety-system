@@ -697,6 +697,9 @@ function EquipmentFileCard({
 }) {
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState('');
+  // FileUploadZone remembers the last uploaded name; remount it after a delete so a deleted
+  // file is not shown as present (found in the live check, 2026-12-20)
+  const [zoneKey, setZoneKey] = useState(0);
 
   async function handleFileUploaded(path: string) {
     setError('');
@@ -721,7 +724,7 @@ function EquipmentFileCard({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ [fileField]: null }),
       });
-      if (res.ok) onFileDeleted();
+      if (res.ok) { setZoneKey((k) => k + 1); onFileDeleted(); }
       else { const d = await res.json().catch(() => ({})); setError(toUserMessage(d.error, 'המחיקה לא בוצעה — נסה שוב בעוד רגע.')); }
     } catch { setError(connectionErrorMessage()); }
     finally { setDeleting(false); }
@@ -754,6 +757,7 @@ function EquipmentFileCard({
 
       <div className="space-y-2">
         <FileUploadZone
+          key={zoneKey}
           ariaLabel={label}
           folder="heavy-equipment"
           onUploaded={handleFileUploaded}

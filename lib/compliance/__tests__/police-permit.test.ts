@@ -223,6 +223,14 @@ describe('חיווט — כל המקומות משתמשים במנוע', () => {
     expect(ui).toMatch(/police_permit_required: eq\.police_permit_required === false/);
   });
 
+  it('אחרי מחיקת קובץ אזור ההעלאה מתאפס — לא מציג קובץ שנמחק (נמצא בבדיקה החיה)', () => {
+    const card = src('components/heavy-equipment/HeavyEquipmentDetail.tsx').split('function EquipmentFileCard')[1];
+    expect(card).toMatch(/if \(res\.ok\) \{ setZoneKey\(\(k\) => k \+ 1\); onFileDeleted\(\); \}/);
+    expect(card).toMatch(/<FileUploadZone\s+key=\{zoneKey\}/);
+    // מחיקת קובץ לא מנקה את התאריך במסך — השרת שומר אותו (תאריך בלי קובץ = חסר)
+    expect(src('components/heavy-equipment/HeavyEquipmentDetail.tsx')).toMatch(/setEq\(\(prev\) => \(\{ \.\.\.prev, \[section\.fileField\]: null \}\)\)/);
+  });
+
   it('קובץ האישור: הרשאת צפייה, שם הורדה, רשימת הפניות ומחיקת כלי', () => {
     expect(src('lib/storage/authorize.ts')).toMatch(/h\.police_permit_file_url === path/);
     expect(src('lib/storage/download-name.ts')).toMatch(/police_permit_file_url === path\) return \[equipmentName\(e\), POLICE_PERMIT_LABEL/);
