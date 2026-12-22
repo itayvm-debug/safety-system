@@ -5,6 +5,7 @@ import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { Vehicle, VehicleLicense, VehicleInsurance } from '@/types';
 import { getVehicleStatus, getDocumentStatus } from '@/lib/documents/status';
+import MoveEquipmentButton from '@/components/equipment/MoveEquipmentButton';
 import StatusBadge from '@/components/StatusBadge';
 import { formatDateSafe } from '@/lib/utils/date';
 import VehicleForm from './VehicleForm';
@@ -148,6 +149,12 @@ export default function VehicleDetail({ vehicle: initial, imageUrl: initialImage
             עריכה
           </button>
           <EntityNotesButton entityType="vehicle" entityId={vehicle.id} />
+          <MoveEquipmentButton
+            sourceId={vehicle.id}
+            direction="to_heavy"
+            defaultName={[vehicle.vehicle_type, vehicle.model].filter(Boolean).join(' ')}
+            defaultNumber={vehicle.vehicle_number}
+          />
           <button
             onClick={handleDelete}
             disabled={deleting}

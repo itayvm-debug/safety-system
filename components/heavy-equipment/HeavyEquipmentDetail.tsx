@@ -12,6 +12,7 @@ import { inspectionRequired } from '@/lib/compliance/inspection-classes';
 import { equipmentKind, policePermitApplies } from '@/lib/compliance/equipment-kinds';
 import { POLICE_PERMIT_LABEL } from '@/lib/compliance/police-permit';
 import { formatDateSafe } from '@/lib/utils/date';
+import MoveEquipmentButton from '@/components/equipment/MoveEquipmentButton';
 import StatusBadge from '@/components/StatusBadge';
 import ToggleSwitch from '@/components/ToggleSwitch';
 import { format, parseISO } from 'date-fns';
@@ -235,6 +236,12 @@ export default function HeavyEquipmentDetail({ equipment }: Props) {
             </span>
           </div>
           <EntityNotesButton entityType="heavy_equipment" entityId={eq.id} />
+          <MoveEquipmentButton
+            sourceId={eq.id}
+            direction="to_vehicle"
+            defaultName={eq.description}
+            defaultNumber={eq.license_number ?? ''}
+          />
           <button
             onClick={handleDelete}
             disabled={deleting}

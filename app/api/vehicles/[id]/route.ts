@@ -132,6 +132,10 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
 
   if (dbError) return serverErrorResponse(dbError, '/api/vehicles/[id]');
 
+  // A record that was moved here left a hidden copy in the other list — a permanent delete removes it too
+  const { error: twinError } = await supabase.from('heavy_equipment').delete().eq('moved_to_id', id).eq('company_id', companyId);
+  if (twinError) return serverErrorResponse(twinError, '/api/vehicles/[id]');
+
   // P1·6 — retention gate: the file is kept until a retention policy is decided (AUTO_REMOVE_ON)
   await cleanupAfterChange('record_deleted', supabase, storagePaths);
   return NextResponse.json({ success: true });

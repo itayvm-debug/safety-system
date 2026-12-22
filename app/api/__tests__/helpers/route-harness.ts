@@ -55,6 +55,8 @@ export const harness = {
   /** queries on these (table, op) pairs return an error */
   failOn: [] as Array<{ table: string; op: Op }>,
   signedUrlCalls: [] as string[],
+  rpcCalls: [] as Array<{ fn: string; args: Row }>,
+  rpcResult: { data: null, error: null } as Result,
 
   reset(tables: Record<string, Row[]> = {}) {
     process.env.SESSION_SECRET = TEST_SESSION_SECRET;
@@ -72,6 +74,8 @@ export const harness = {
     this.removeMode = 'ok';
     this.failOn = [];
     this.signedUrlCalls = [];
+    this.rpcCalls = [];
+    this.rpcResult = { data: null, error: null };
   },
 
   as(companyId: string, role: Role = 'admin') {
@@ -242,6 +246,7 @@ function deleteRows(table: string, rows: Row[]) {
 function fakeClient() {
   return {
     from: (table: string) => query(table),
+    rpc: (fn: string, args: Row) => { harness.rpcCalls.push({ fn, args }); return Promise.resolve(harness.rpcResult); },
     storage: {
       from: (_bucket: string) => ({
         remove(paths: string[]) {
