@@ -87,6 +87,8 @@ SafeDoc — אפליקציית ווב מאובטחת לניהול מסמכי ב�
 - הדרכה נוספת לעובד זר (תקנה 3א, הוראת שעה 16.10.2026–15.10.2028): 8 שעות במוסד מוכר, מועד לפי תאריך כניסה ראשונה (`lib/compliance/foreign-training.ts`). פטור זמני ברמת חברה (`companies.foreign_training_exempt` + סיבה — אילת, החלטת בעלים 2026-12-08); כל טוען עובדים בשרת חייב `annotateWorkers`/`withCompanyCompliance`.
 - מנהל עבודה אחראי: רישום במרשם מנהלי עבודה חובה, תוקף עד 5 שנים (`lib/compliance/foreman.ts`).
 - ציוד: תדירות בדיקת בודק מוסמך לפי `inspection_class` — 6/14/26 חודשים (`lib/compliance/inspection-classes.ts`); תוקף ארוך מהמותר נחסם ונחשב "חסר".
+- מספר עובד (`workers.employee_number`): רשות, ייחודי בחברה, לא תלוי בדרכון; כל חיפוש עובדים כולל אותו (`lib/workers/employee-number.ts`).
+- ביטוח חובה: רק בכלי צמ"ה אפשר לסמן "לא נדרש" (`mandatory_insurance_required`, `lib/compliance/heavy-insurance.ts`; החלטת בעלים 2026-12-22). ברכבים תמיד חובה.
 - אתרים: 11 חובות אתר (`lib/compliance/site-checks.ts`), תוקף מחושב בשרת; אתר לא פעיל לא נספר; אתר עם מסמכים לא נמחק.
 - רופא תעסוקתי (החלטת בעלים 2026-12-15): עובד מעל 50 (51+ לפי שנת לידה) וגם חשוף לרעש (מקצוע או סימון ידני) — בדיקה אחת לשנה (`lib/compliance/occupational-health.ts`); חסר שנת לידה/מקצוע = צהוב.
 - תדריך בטיחות: 7 שפות (כולל סינהלית ונפאלית), נבנה מ-`scripts/briefing-docs/` (תוכן JSON → PowerPoint → PDF). לא לערוך את ה-PDF ידנית. A4: חתימת העובד בכל עמוד וטבלת פרטים בסוף, מיקומים ב-`lib/briefings/briefing-layout.json`. 19 פרקים זהים בכל השפות; הצהרה "פנים אל פנים" + שורת אישור מדריך (בלי חתימה). תדריך בשפה זרה נשמר עם העותק העברי מצורף (תקנה 7(ב), `lib/briefings/hebrew-copy.ts`, `public/briefing-copies/`).
