@@ -1,5 +1,6 @@
 'use client';
 
+import ViewablePhoto from '@/components/documents/ViewablePhoto';
 import { useState, useMemo, useEffect } from 'react';
 import { getPhotoUrl } from '@/lib/storage/photo-url-client';
 import Link from 'next/link';
@@ -355,9 +356,8 @@ function ManagerFilterHeader({
       </div>
       <Link href={`/workers/${manager.id}`} className="flex items-center gap-3 hover:opacity-80 transition-opacity">
         <div className="w-12 h-12 rounded-full bg-blue-200 flex items-center justify-center font-bold text-blue-800 text-lg overflow-hidden flex-shrink-0">
-          {photoSrc ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={photoSrc} alt={manager.full_name} className="w-12 h-12 object-cover" />
+          {photoSrc && manager.photo_url ? (
+            <ViewablePhoto src={photoSrc} path={manager.photo_url!} title={manager.full_name} className="w-12 h-12 object-cover" />
           ) : (
             manager.full_name.charAt(0)
           )}
@@ -488,9 +488,8 @@ function WorkerCard({
     >
       <div className="flex items-center gap-3 min-w-0">
         <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-base flex-shrink-0 overflow-hidden ${isInactive ? 'bg-gray-100 text-gray-400' : 'bg-orange-100 text-orange-700'}`}>
-          {photoSrc ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={photoSrc} alt={worker.full_name} className="w-10 h-10 object-cover" />
+          {photoSrc && worker.photo_url ? (
+            <ViewablePhoto src={photoSrc} path={worker.photo_url!} title={worker.full_name} className="w-10 h-10 object-cover" />
           ) : (
             worker.full_name.charAt(0)
           )}

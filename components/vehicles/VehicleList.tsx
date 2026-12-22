@@ -1,5 +1,6 @@
 'use client';
 
+import ViewablePhoto from '@/components/documents/ViewablePhoto';
 import { useState, useMemo, useEffect } from 'react';
 import { getPhotoUrl } from '@/lib/storage/photo-url-client';
 import Link from 'next/link';
@@ -175,8 +176,7 @@ function VehicleCard({ vehicle }: { vehicle: Vehicle }) {
       <div className="flex items-center gap-3 min-w-0">
         <div className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 overflow-hidden bg-blue-50">
           {imageUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={imageUrl} alt={vehicle.vehicle_number} className="w-10 h-10 object-cover rounded-lg" />
+            <ViewablePhoto src={imageUrl} path={vehicle.image_url!} title={vehicle.vehicle_number} className="w-10 h-10 object-cover rounded-lg" />
           ) : (
             <svg className="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z" />

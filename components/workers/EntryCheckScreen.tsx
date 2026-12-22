@@ -5,6 +5,7 @@
  * Same data as the workers list (/api/workers, offline snapshot 'workers'); the verdict comes
  * from the shared status engine via lib/workers/entry-check.ts.
  */
+import ViewablePhoto from '@/components/documents/ViewablePhoto';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import type { WorkerWithDocuments } from '@/types';
@@ -127,9 +128,8 @@ function EntryCard({ worker, check, subcontractor }: { worker: WorkerWithDocumen
   return (
     <li className={`rounded-xl border-2 p-4 ${ui.box}`} data-verdict={check.verdict}>
       <div className="flex items-start gap-3">
-        {photo ? (
-          // eslint-disable-next-line @next/next/no-img-element -- signed Supabase URL, not optimizable
-          <img src={photo} alt={`תמונת ${worker.full_name}`} className="h-16 w-16 shrink-0 rounded-lg object-cover" />
+        {photo && worker.photo_url ? (
+          <ViewablePhoto src={photo} path={worker.photo_url!} title={worker.full_name} className="h-16 w-16 shrink-0 rounded-lg object-cover" />
         ) : (
           <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg bg-white text-2xl text-gray-400" aria-hidden="true">👷</div>
         )}

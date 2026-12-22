@@ -1,5 +1,6 @@
 'use client';
 
+import ViewablePhoto from '@/components/documents/ViewablePhoto';
 import { useState, useMemo, useEffect } from 'react';
 import { getPhotoUrl } from '@/lib/storage/photo-url-client';
 import Link from 'next/link';
@@ -136,9 +137,8 @@ function ManagerCard({ manager }: { manager: WorkerWithDocuments }) {
     >
       <div className="flex items-center gap-3 min-w-0">
         <div className="w-10 h-10 rounded-full flex items-center justify-center font-bold text-base flex-shrink-0 overflow-hidden bg-blue-100 text-blue-700">
-          {photoSrc ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={photoSrc} alt={manager.full_name} className="w-10 h-10 object-cover" />
+          {photoSrc && manager.photo_url ? (
+            <ViewablePhoto src={photoSrc} path={manager.photo_url!} title={manager.full_name} className="w-10 h-10 object-cover" />
           ) : (
             manager.full_name.charAt(0)
           )}

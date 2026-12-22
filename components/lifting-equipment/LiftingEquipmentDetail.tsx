@@ -1,5 +1,6 @@
 'use client';
 
+import { ViewPhotoLink } from '@/components/documents/ViewablePhoto';
 import { useState, useRef, useEffect } from 'react';
 import { getPhotoUrl } from '@/lib/storage/photo-url-client';
 import { useRouter } from 'next/navigation';
@@ -100,6 +101,7 @@ function LiftingImageUploader({ equipmentId, imageUrl, onUploaded }: { equipment
           </button>
           <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handleUpload} />
         </div>
+        <ViewPhotoLink path={imageUrl} title="תמונת ציוד" />
         {uploadError && <p role="alert" className="text-xs text-red-600 mt-1 text-center">{uploadError}</p>}
       </div>
 

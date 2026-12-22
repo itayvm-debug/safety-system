@@ -1,5 +1,6 @@
 'use client';
 
+import ViewablePhoto from '@/components/documents/ViewablePhoto';
 import { useState, useMemo, useEffect } from 'react';
 import { getPhotoUrl } from '@/lib/storage/photo-url-client';
 import Link from 'next/link';
@@ -63,9 +64,8 @@ function LiftingEquipmentRow({ eq: initialEq, onActiveChange }: { eq: LiftingEqu
       className={`flex items-center justify-between bg-white rounded-xl border border-gray-100 border-r-4 ${leftBorder[status]} px-4 py-3.5 hover:shadow-md transition-all ${isInactive ? 'opacity-50' : ''}`}>
       <div className="flex items-center gap-3 min-w-0">
         <div className={`w-10 h-10 rounded-lg flex-shrink-0 overflow-hidden flex items-center justify-center ${isInactive ? 'bg-gray-100' : 'bg-blue-50'}`}>
-          {imgSrc ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={imgSrc} alt={eq.description} className="w-10 h-10 object-cover" />
+          {imgSrc && eq.image_url ? (
+            <ViewablePhoto src={imgSrc} path={eq.image_url!} title={eq.description} className="w-10 h-10 object-cover" />
           ) : (
             <svg className={`w-5 h-5 ${isInactive ? 'text-gray-300' : 'text-blue-300'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />

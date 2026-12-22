@@ -1,5 +1,6 @@
 ﻿'use client';
 
+import { ViewPhotoLink } from '@/components/documents/ViewablePhoto';
 import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { Vehicle, VehicleLicense, VehicleInsurance } from '@/types';
@@ -108,6 +109,8 @@ export default function VehicleDetail({ vehicle: initial, imageUrl: initialImage
           <VehicleImageUploader
             vehicleId={vehicle.id}
             imageUrl={imageUrl}
+            imagePath={vehicle.image_url}
+            title={vehicle.vehicle_number}
             onUploaded={(url, path) => {
               setImageUrl(url);
               setVehicle((v) => ({ ...v, image_url: path }));
@@ -213,10 +216,12 @@ export default function VehicleDetail({ vehicle: initial, imageUrl: initialImage
 
 // ── תמונת רכב ───────────────────────────────────────────────────
 function VehicleImageUploader({
-  vehicleId, imageUrl, onUploaded,
+  vehicleId, imageUrl, imagePath, title, onUploaded,
 }: {
   vehicleId: string;
   imageUrl: string | null;
+  imagePath: string | null;
+  title: string;
   onUploaded: (signedUrl: string, storagePath: string) => void;
 }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -264,10 +269,12 @@ function VehicleImageUploader({
 
   return (
     <>
+      <div className="flex-shrink-0">
       <div
         className="w-20 h-20 rounded-xl overflow-hidden flex-shrink-0 cursor-pointer bg-gray-100 border border-gray-200 flex items-center justify-center relative"
-        onClick={() => fileInputRef.current?.click()}
-        title="לחץ להעלאת תמונה מגלריה"
+        // Until 2026-12-22 a tap on an existing photo opened the upload, so it could not be viewed
+        onClick={() => { if (imageUrl && imagePath) openStoredFile(imagePath, title); else fileInputRef.current?.click(); }}
+        title={imageUrl ? 'צפייה בתמונה' : 'לחץ להעלאת תמונה מגלריה'}
       >
         {uploading ? (
           <span className="text-xs text-gray-400">מעלה...</span>
@@ -309,7 +316,9 @@ function VehicleImageUploader({
 
         <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handleFile} />
       </div>
+      <ViewPhotoLink path={imageUrl ? imagePath : null} title={title} />
       {uploadError && <p className="mt-1 max-w-[16rem] text-xs text-red-600" role="alert">{uploadError}</p>}
+      </div>
 
       {cameraOpen && (
         <CameraCapture
