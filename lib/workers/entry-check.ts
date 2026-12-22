@@ -11,6 +11,7 @@
 import type { WorkerWithDocuments } from '@/types';
 import { getWorkerStatus } from '@/lib/documents/status';
 import { buildWorkerIssues } from '@/lib/documents/issues';
+import { isExactEmployeeNumber } from '@/lib/workers/employee-number';
 import { matchesSearch } from '@/lib/search/match';
 
 export type EntryVerdict = 'allowed' | 'allowed_expiring' | 'not_allowed' | 'inactive';
@@ -43,12 +44,14 @@ export function checkEntry(worker: WorkerWithDocuments): EntryCheck {
 
 const digits = (s: string) => s.replace(/\D/g, '');
 
-/** Name (any part, case-insensitive), ID / passport number, or phone. At least 2 characters. */
+/** Name (any part, case-insensitive), ID / passport / employee number, or phone. At least 2 characters,
+ *  except an exact employee number (which can be a single digit). */
 export function matchesWorker(worker: WorkerWithDocuments, query: string): boolean {
   const q = query.trim().toLowerCase();
+  if (isExactEmployeeNumber(worker, q)) return true;
   if (q.length < 2) return false;
   if (matchesSearch(q, [worker.full_name])) return true;
-  for (const id of [worker.national_id, worker.passport_number, worker.id_number]) {
+  for (const id of [worker.national_id, worker.passport_number, worker.id_number, worker.employee_number]) {
     if (id && id.toLowerCase().replace(/\s/g, '').includes(q.replace(/\s/g, ''))) return true;
   }
   const qd = digits(q);

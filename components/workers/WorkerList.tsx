@@ -13,6 +13,7 @@ import ToggleSwitch from '@/components/ToggleSwitch';
 import { saveSnapshot, loadSnapshot } from '@/lib/offline/cache';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { isInView, inactiveToggleLabel, withActive } from '@/lib/lists/active-view';
+import { exactEmployeeNumberFirst } from '@/lib/workers/employee-number';
 import { matchesSearch } from '@/lib/search/match';
 
 type FilterType = 'all' | DocumentStatus;
@@ -87,9 +88,9 @@ export default function WorkerList({ canManage = true }: { canManage?: boolean }
   );
 
   const filtered = useMemo(() => {
-    return workers.filter((w) => {
+    const found = workers.filter((w) => {
       if (!isInView(w.is_active, showInactive)) return false;
-      const searchOk = matchesSearch(search, [w.full_name, w.national_id, w.passport_number, w.id_number]);
+      const searchOk = matchesSearch(search, [w.full_name, w.national_id, w.passport_number, w.id_number, w.employee_number]);
       const status = getWorkerStatus(w);
       const matchesFilter =
         filter === 'all' ||
@@ -103,6 +104,7 @@ export default function WorkerList({ canManage = true }: { canManage?: boolean }
       const matchesManager = !managerFilter || (w.responsible_manager_id === managerFilter && w.id !== managerFilter);
       return searchOk && matchesFilter && matchesSub && matchesManager;
     });
+    return exactEmployeeNumberFirst(found, search);
   }, [workers, workersById, search, filter, showInactive, subcontractorFilter, managerFilter]);
 
   const activeWorkers = workers.filter((w) => w.is_active);
@@ -199,11 +201,11 @@ export default function WorkerList({ canManage = true }: { canManage?: boolean }
         <svg className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
         </svg>
-        <input aria-label="חיפוש עובד לפי שם או תעודת זהות"
+        <input aria-label="חיפוש עובד לפי שם, מספר עובד, תעודת זהות או דרכון"
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="חיפוש לפי שם או תעודת זהות..."
+          placeholder="חיפוש לפי שם, מספר עובד, ת.ז. או דרכון..."
           className="w-full pr-10 pl-4 py-2.5 border border-gray-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent shadow-sm"
         />
       </div>
@@ -499,6 +501,7 @@ function WorkerCard({
             {isInactive && <span className="text-xs bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded shrink-0">לא פעיל</span>}
           </div>
           <p className="text-sm text-gray-400">
+            {worker.employee_number && <span className="font-medium text-gray-600">מספר עובד {worker.employee_number} · </span>}
             {worker.is_foreign_worker ? 'דרכון' : 'ת.ז.'} {getWorkerIdentifierValue(worker)} · {worker.is_foreign_worker ? 'עובד זר' : 'ישראלי'}
             {effectiveSub && (
               <>

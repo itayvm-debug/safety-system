@@ -184,12 +184,24 @@ describe('photos are not fetched one by one any more', () => {
   const files = [
     'components/workers/WorkerList.tsx', 'components/workers/SiteManagerList.tsx',
     'components/heavy-equipment/HeavyEquipmentList.tsx', 'components/lifting-equipment/LiftingEquipmentList.tsx',
+    'components/vehicles/VehicleList.tsx',
   ];
   it.each(files)('%s uses the batched photo client, not /api/signed-url', (f) => {
     const src = readFileSync(join(ROOT, f), 'utf8');
     expect(src).not.toContain('/api/signed-url');
     expect(src).toContain('getPhotoUrl(');
   });
+
+  it('the vehicle list asks for each saved photo (2026-12-22: it always passed imageUrl={undefined})', () => {
+    const src = readFileSync(join(ROOT, 'components/vehicles/VehicleList.tsx'), 'utf8');
+    expect(src).not.toMatch(/imageUrl=\{undefined\}/);
+    expect(src).toMatch(/vehicle\.image_url/);
+  });
+
+  it.each(['components/heavy-equipment/HeavyEquipmentList.tsx', 'components/lifting-equipment/LiftingEquipmentList.tsx'])(
+    '%s: a row takes the server data after the saved snapshot', (f) => {
+      expect(readFileSync(join(ROOT, f), 'utf8')).toMatch(/shownEq !== initialEq\) \{ setShownEq\(initialEq\); setEq\(initialEq\)/);
+    });
 
   it('clearing the offline snapshots also clears the photo links', () => {
     expect(readFileSync(join(ROOT, 'lib/offline/cache.ts'), 'utf8')).toMatch(/clearAllSnapshots[\s\S]*clearPhotoUrlCache\(\)/);

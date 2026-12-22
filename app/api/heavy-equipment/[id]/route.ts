@@ -8,6 +8,7 @@ import { serverErrorResponse } from '@/lib/http/api-errors';
 import { validateInspectionWrite } from '@/lib/compliance/inspection-classes';
 import { validateEquipmentKindWrite } from '@/lib/compliance/equipment-kinds';
 import { validatePolicePermitWrite } from '@/lib/compliance/police-permit';
+import { validateInsuranceRequiredWrite } from '@/lib/compliance/heavy-insurance';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -58,6 +59,8 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   if (!kind.ok) return NextResponse.json({ error: kind.error }, { status: 400 });
   const permit = validatePolicePermitWrite(body);
   if (!permit.ok) return NextResponse.json({ error: permit.error }, { status: 400 });
+  const insurance = validateInsuranceRequiredWrite(body);
+  if (!insurance.ok) return NextResponse.json({ error: insurance.error }, { status: 400 });
   const {
     description, license_number, subcontractor_id, project_name,
     manufacturer, machine_identifier, safe_working_load, power_type,
@@ -109,6 +112,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   if (police_permit_file_url !== undefined) updates.police_permit_file_url = files.police_permit_file_url;
   if (permit.expiry !== undefined) updates.police_permit_expiry = permit.expiry;
   if (permit.required !== undefined) updates.police_permit_required = permit.required;
+  if (insurance.required !== undefined) updates.mandatory_insurance_required = insurance.required;
 
   const { data, error: dbError } = await supabase
     .from('heavy_equipment')

@@ -62,6 +62,7 @@ export default function NewWorkerWizard() {
   const [fullName, setFullName] = useState('');
   const [nationalId, setNationalId] = useState('');
   const [passportNumber, setPassportNumber] = useState('');
+  const [employeeNumber, setEmployeeNumber] = useState('');
   const [phone, setPhone] = useState('');
   const [notes, setNotes] = useState('');
 
@@ -143,6 +144,7 @@ export default function NewWorkerWizard() {
           is_foreign_worker: isForeign,
           national_id: isForeign ? null : nationalId.trim() || null,
           passport_number: isForeign ? passportNumber.trim() || null : null,
+          employee_number: employeeNumber.trim() || null,
           phone: phone.trim() || null,
           notes: notes.trim() || null,
         }),
@@ -402,6 +404,22 @@ export default function NewWorkerWizard() {
               : 'border-gray-200'
           }`}
         />
+      </div>
+
+      {/* מספר עובד פנימי */}
+      <div>
+        <label htmlFor="new-employee-number" className="text-sm font-medium text-gray-700 block mb-1">מספר עובד</label>
+        <input id="new-employee-number"
+          type="text"
+          value={employeeNumber}
+          onChange={(e) => setEmployeeNumber(e.target.value)}
+          maxLength={20}
+          autoComplete="off"
+          placeholder="אופציונלי"
+          dir="ltr"
+          className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+        />
+        <p className="text-xs text-gray-400 mt-1">המספר הפנימי שלכם. נשאר קבוע גם כשהדרכון מתחלף.</p>
       </div>
 
       {/* טלפון */}

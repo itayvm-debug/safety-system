@@ -5,6 +5,7 @@ import {
   getVehicleStatus,
   getHeavyEquipmentStatus,
   getPolicePermitStatus,
+  getHeavyMandatoryInsuranceStatus,
   getBriefingStatus,
   getLatestCompletedSafetyBriefing,
   getHeightCombinedStatus,
@@ -18,6 +19,7 @@ import {
   type Issue,
 } from '@/lib/documents/issues';
 import { formatDateIL } from '@/lib/utils/date';
+import { EMPLOYEE_NUMBER_LABEL } from '@/lib/workers/employee-number';
 
 // ─── Tenant branding ───────────────────────────────────────────
 export interface PdfBranding {
@@ -177,6 +179,7 @@ export function buildWorkersHtml(workers: WorkerWithDocuments[], title: string, 
 
     return `<tr>
       <td>${w.full_name}</td>
+      <td dir="ltr">${(w.employee_number ?? '—').replace(/&/g, '&amp;').replace(/</g, '&lt;')}</td>
       <td dir="ltr">${getWorkerIdentifierValue(w)}</td>
       <td>${w.is_foreign_worker ? 'זר' : 'ישראלי'}</td>
       <td>${w.subcontractor?.name ?? '—'}</td>
@@ -190,7 +193,7 @@ export function buildWorkersHtml(workers: WorkerWithDocuments[], title: string, 
     </tr>`;
   });
 
-  const headers = ['שם מלא', 'מספר מזהה', 'סוג', 'קבלן משנה', 'פרויקט', 'עבודה בגובה', 'אשרת עבודה', 'תדריך', 'סטטוס', 'פירוט ליקויים', 'פעיל'];
+  const headers = ['שם מלא', EMPLOYEE_NUMBER_LABEL, 'מספר מזהה', 'סוג', 'קבלן משנה', 'פרויקט', 'עבודה בגובה', 'אשרת עבודה', 'תדריך', 'סטטוס', 'פירוט ליקויים', 'פעיל'];
   return buildHtmlPages(title, headers, rows, workers.length, 12, branding);
 }
 
@@ -225,7 +228,7 @@ export function buildEquipmentHtml(equipment: HeavyEquipment[], title: string, b
   const rows = equipment.map((eq) => {
     const mandatory = getHeavyEquipmentMandatoryInsurance(eq);
     const licLabel  = STATUS_LABELS[getDocumentStatus(eq.license_file_url, eq.license_expiry, true, true)];
-    const insLabel  = STATUS_LABELS[getDocumentStatus(mandatory?.file_url ?? null, mandatory?.expiry_date ?? null, true, true)];
+    const insLabel  = STATUS_LABELS[getHeavyMandatoryInsuranceStatus(eq)];
     const permitLabel = STATUS_LABELS[getPolicePermitStatus(eq)];
     const overall   = STATUS_LABELS[getHeavyEquipmentStatus(eq)];
     const issueDetails = issueCell(getHeavyEquipmentIssueLines(eq));

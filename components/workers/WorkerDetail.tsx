@@ -311,6 +311,13 @@ export default function WorkerDetail({ worker, canManage = true }: WorkerDetailP
               <p className="text-sm text-gray-500">
                 {getWorkerIdentifierLabel(worker)}: {getWorkerIdentifierValue(worker)}
               </p>
+              {worker.employee_number
+                ? <p className="text-sm font-medium text-gray-700">מספר עובד: {worker.employee_number}</p>
+                : canManage && (
+                  <Link href={`/workers/${worker.id}/edit`} className="text-sm text-orange-500 hover:text-orange-600">
+                    + הוסף מספר עובד
+                  </Link>
+                )}
               <p className="text-sm text-gray-500">{worker.is_foreign_worker ? 'עובד זר' : 'ישראלי'}</p>
               {worker.phone && <p className="text-sm text-gray-500" dir="ltr">{worker.phone}</p>}
               {worker.project_name && <p className="text-sm text-gray-400">פרויקט: {worker.project_name}</p>}

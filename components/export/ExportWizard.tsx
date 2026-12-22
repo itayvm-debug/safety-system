@@ -134,7 +134,7 @@ export default function ExportWizard({ onClose }: Props) {
     const filtered = all.filter((w) => {
       if (!filters.show_inactive && !w.is_active) return false;
       if (reportType === 'managers' && !(w.is_responsible_site_manager && !w.subcontractor_id)) return false;
-      if (!matchesSearch(filters.search, [w.full_name, w.national_id, w.passport_number, w.id_number])) return false;
+      if (!matchesSearch(filters.search, [w.full_name, w.national_id, w.passport_number, w.id_number, w.employee_number])) return false;
       if (filters.status !== 'all') {
         const s = getWorkerStatus(w);
         if (filters.status === 'urgent' && s !== 'expired' && s !== 'missing') return false;
@@ -362,7 +362,7 @@ export default function ExportWizard({ onClose }: Props) {
                       type="text"
                       value={filters.search}
                       onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value }))}
-                      placeholder="שם, מספר מזהה..."
+                      placeholder="שם, מספר עובד, מספר מזהה..."
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
                     />
                   </div>

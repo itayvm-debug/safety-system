@@ -19,6 +19,10 @@ function HeavyEquipmentRow({ eq: initialEq, onActiveChange }: { eq: HeavyEquipme
   const onlineStatus = useOnlineStatus();
   const isOnline = onlineStatus !== 'offline';
   const [eq, setEq] = useState(initialEq);
+  // The list first shows the saved snapshot, then the server's answer. Without this the row kept the
+  // snapshot, so a photo (or status) saved since then did not show (2026-12-22).
+  const [shownEq, setShownEq] = useState(initialEq);
+  if (shownEq !== initialEq) { setShownEq(initialEq); setEq(initialEq); }
   const [toggling, setToggling] = useState(false);
   const [imgSrc, setImgSrc] = useState<string | null>(null);
   const status = getHeavyEquipmentStatus(eq);

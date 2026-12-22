@@ -3,6 +3,9 @@ import { createServiceClient } from '@/lib/supabase/server';
 import { getCurrentCompanyContext, requireCompanyAdminRole } from '@/lib/auth/company-context';
 import { normalizeIdentityValue } from '@/lib/workers/normalize';
 import { findCompanyDuplicate, duplicateWorkerMessage, DUPLICATE_WORKER_FALLBACK } from '@/lib/workers/duplicate';
+import {
+  employeeNumberField, employeeNumberTakenMessage, findEmployeeNumberOwner, isEmployeeNumberConflict, EMPLOYEE_NUMBER_TAKEN,
+} from '@/lib/workers/employee-number';
 import { optionalPhone, optionalText } from '@/lib/validation/fields';
 import { readJsonObject } from '@/lib/http/json-body';
 import { serverErrorResponse } from '@/lib/http/api-errors';
@@ -59,7 +62,8 @@ export async function POST(request: NextRequest) {
   const phone = optionalPhone(body.phone);
   const notes = optionalText(body.notes, 'הערות', 2000);
   const projectName = optionalText(body.project_name, 'שם הפרויקט', 200);
-  for (const f of [phone, notes, projectName]) {
+  const employeeNumber = employeeNumberField(body.employee_number);
+  for (const f of [phone, notes, projectName, employeeNumber]) {
     if (!f.ok) return NextResponse.json({ error: f.error }, { status: 400 });
   }
 
@@ -84,6 +88,12 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  const employeeNo = employeeNumber.ok ? employeeNumber.value : null;
+  if (employeeNo) {
+    const owner = await findEmployeeNumberOwner(supabase, companyId, employeeNo);
+    if (owner) return NextResponse.json({ error: employeeNumberTakenMessage(owner) }, { status: 409 });
+  }
+
   const { data, error: dbError } = await supabase
     .from('workers')
     .insert({
@@ -94,6 +104,7 @@ export async function POST(request: NextRequest) {
       national_id: nationalIdNorm,
       passport_number: passportNorm,
       id_number: nationalIdNorm ?? passportNorm,
+      employee_number: employeeNo,
       phone: phone.ok ? phone.value : null,
       notes: notes.ok ? notes.value : null,
       project_name: projectName.ok ? projectName.value : null,
@@ -104,6 +115,7 @@ export async function POST(request: NextRequest) {
   if (dbError) {
     // 23505 here means the DB composite index caught a race-condition duplicate
     // within this company.  Do not expose "in the system" — only "in this company".
+    if (isEmployeeNumberConflict(dbError)) return NextResponse.json({ error: EMPLOYEE_NUMBER_TAKEN }, { status: 409 });
     if (dbError.code === '23505') return NextResponse.json({ error: DUPLICATE_WORKER_FALLBACK }, { status: 409 });
     return serverErrorResponse(dbError, '/api/workers');
   }

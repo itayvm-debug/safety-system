@@ -215,7 +215,7 @@ export default function GroupBriefingFlow() {
         <section aria-label="בחירת עובדים">
           <p className="mb-3 text-sm text-gray-600">סמן את העובדים שמשתתפים בתדריך. כל עובד יחתום בתורו, ולכל אחד יישמר מסמך חתום משלו.</p>
           <label htmlFor="gb-search" className="sr-only">חיפוש עובד</label>
-          <input id="gb-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="חיפוש לפי שם או ת״ז…"
+          <input id="gb-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="חיפוש לפי שם, מספר עובד או ת״ז…"
             className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-300" />
           <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
             <label className="flex items-center gap-2">
@@ -244,7 +244,11 @@ export default function GroupBriefingFlow() {
                   <input type="checkbox" className="h-5 w-5" checked={selected.has(w.id)} onChange={() => toggle(w.id)} />
                   <span className="min-w-0 flex-1">
                     <span className="block font-medium text-gray-900">{w.full_name}</span>
-                    {w.subcontractor?.name && <span className="block text-xs text-gray-500">{w.subcontractor.name}</span>}
+                    {(w.employee_number || w.subcontractor?.name) && (
+                      <span className="block text-xs text-gray-500">
+                        {[w.employee_number && `מספר עובד ${w.employee_number}`, w.subcontractor?.name].filter(Boolean).join(' · ')}
+                      </span>
+                    )}
                   </span>
                   <StatusBadge status={briefingStatusOf(w)} size="sm" />
                 </label>

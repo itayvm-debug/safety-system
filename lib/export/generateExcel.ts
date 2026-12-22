@@ -8,12 +8,14 @@ import {
   getVehicleStatus,
   getHeavyEquipmentStatus,
   getPolicePermitStatus,
+  getHeavyMandatoryInsuranceStatus,
   getLiftingEquipmentStatus,
   getBriefingStatus,
   getLatestCompletedSafetyBriefing,
   getHeightCombinedStatus,
   STATUS_LABELS,
 } from '@/lib/documents/status';
+import { EMPLOYEE_NUMBER_LABEL } from '@/lib/workers/employee-number';
 import { formatDateIL } from '@/lib/utils/date';
 import { POLICE_PERMIT_LABEL } from '@/lib/compliance/police-permit';
 
@@ -55,6 +57,7 @@ export function generateWorkersExcel(workers: WorkerWithDocuments[], reportTitle
 
     return [
       w.full_name,
+      w.employee_number ?? '',
       getWorkerIdentifierValue(w),
       w.is_foreign_worker ? 'עובד זר' : 'ישראלי',
       w.subcontractor?.name ?? '',
@@ -73,12 +76,12 @@ export function generateWorkersExcel(workers: WorkerWithDocuments[], reportTitle
   });
 
   const headers = [
-    'שם מלא', 'מספר מזהה', 'סוג עובד', 'קבלן משנה',
+    'שם מלא', EMPLOYEE_NUMBER_LABEL, 'מספר מזהה', 'סוג עובד', 'קבלן משנה',
     'טלפון', 'פרויקט',
     'ת.ז. / דרכון', 'עבודה בגובה', 'אשרת עבודה', 'תדריך בטיחות',
     'סטטוס כולל', 'פעיל', 'הערות',
   ];
-  const colWidths = [22, 14, 10, 20, 13, 16, 12, 14, 13, 16, 12, 8, 25];
+  const colWidths = [22, 12, 14, 10, 20, 13, 16, 12, 14, 13, 16, 12, 8, 25];
 
   const ws = makeSheet(reportTitle, headers, rows, colWidths);
   const wb = XLSX.utils.book_new();
@@ -130,7 +133,7 @@ export function generateEquipmentExcel(equipment: HeavyEquipment[]): void {
   const rows = equipment.map((eq) => {
     const licStatus = STATUS_LABELS[getDocumentStatus(eq.license_file_url, eq.license_expiry, true, true)];
     const mandatory = (eq.heavy_equipment_insurances ?? []).find((i) => i.insurance_type === 'ביטוח חובה');
-    const insStatus = STATUS_LABELS[getDocumentStatus(mandatory?.file_url ?? null, mandatory?.expiry_date ?? null, true, true)];
+    const insStatus = STATUS_LABELS[getHeavyMandatoryInsuranceStatus(eq)];
     const overall = STATUS_LABELS[getHeavyEquipmentStatus(eq)];
     const permitStatus = STATUS_LABELS[getPolicePermitStatus(eq)];
 

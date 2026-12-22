@@ -8,6 +8,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import type { WorkerWithDocuments } from '@/types';
+import { isExactEmployeeNumber } from '@/lib/workers/employee-number';
 import { loadSnapshot, saveSnapshot } from '@/lib/offline/cache';
 import { getPhotoUrl } from '@/lib/storage/photo-url-client';
 import { getEffectiveSubcontractor } from '@/lib/workers/subcontractor';
@@ -54,17 +55,19 @@ export default function EntryCheckScreen() {
   const workersById = useMemo(() => new Map(workers.map((w) => [w.id, w])), [workers]);
 
   const results = useMemo(() => {
-    if (query.trim().length < 2) return [];
-    return workers
+    const found = workers
       .filter((w) => matchesWorker(w, query))
       .map((worker) => ({ worker, check: checkEntry(worker) }))
       .sort(sortForGate);
+    // Exact employee number first, before partial matches inside ID numbers
+    const exact = found.filter((r) => isExactEmployeeNumber(r.worker, query));
+    return [...exact, ...found.filter((r) => !exact.includes(r))];
   }, [workers, query]);
 
   return (
     <div dir="rtl" className="mx-auto max-w-2xl px-4 py-6">
       <h1 className="text-2xl font-bold text-gray-900">בדיקת כניסה לאתר</h1>
-      <p className="mt-1 text-sm text-gray-600">מי מורשה לעבוד היום — חפש לפי שם, תעודת זהות, דרכון או טלפון.</p>
+      <p className="mt-1 text-sm text-gray-600">מי מורשה לעבוד היום — חפש לפי שם, מספר עובד, תעודת זהות, דרכון או טלפון.</p>
 
       <label htmlFor="entry-check-query" className="sr-only">חיפוש עובד</label>
       <input
@@ -75,7 +78,7 @@ export default function EntryCheckScreen() {
         enterKeyHint="search"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder="שם, ת״ז או דרכון…"
+        placeholder="שם, מספר עובד, ת״ז או דרכון…"
         className="mt-4 w-full rounded-xl border border-gray-300 px-4 py-3 text-lg focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-200"
       />
 
@@ -88,7 +91,7 @@ export default function EntryCheckScreen() {
       {!loading && query.trim().length >= 2 && results.length === 0 && (
         <p className="mt-6 text-center text-gray-600">לא נמצא עובד בשם או במספר הזה.</p>
       )}
-      {query.trim().length > 0 && query.trim().length < 2 && (
+      {query.trim().length > 0 && query.trim().length < 2 && results.length === 0 && (
         <p className="mt-4 text-sm text-gray-500">הקלד לפחות 2 תווים.</p>
       )}
 
@@ -134,6 +137,7 @@ function EntryCard({ worker, check, subcontractor }: { worker: WorkerWithDocumen
           <p className="text-lg font-bold text-gray-900">{worker.full_name}</p>
           <p className="text-sm text-gray-600">
             {idValue ? `${idLabel} ${idValue}` : `${idLabel} לא הוזן`}
+            {worker.employee_number ? ` · מספר עובד ${worker.employee_number}` : ''}
             {subcontractor ? ` · ${subcontractor}` : ''}
             {worker.profession ? ` · ${worker.profession}` : ''}
           </p>

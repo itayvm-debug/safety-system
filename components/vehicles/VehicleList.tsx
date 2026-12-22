@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
+import { getPhotoUrl } from '@/lib/storage/photo-url-client';
 import Link from 'next/link';
 import { Vehicle } from '@/types';
 import { getVehicleStatus } from '@/lib/documents/status';
@@ -136,7 +137,7 @@ export default function VehicleList({ canManage = true }: { canManage?: boolean 
       ) : (
         <div className="space-y-2">
           {filtered.map((vehicle) => (
-            <VehicleCard key={vehicle.id} vehicle={vehicle} imageUrl={undefined} />
+            <VehicleCard key={vehicle.id} vehicle={vehicle} />
           ))}
         </div>
       )}
@@ -144,7 +145,17 @@ export default function VehicleList({ canManage = true }: { canManage?: boolean 
   );
 }
 
-function VehicleCard({ vehicle, imageUrl }: { vehicle: Vehicle; imageUrl?: string }) {
+function VehicleCard({ vehicle }: { vehicle: Vehicle }) {
+  // Until 2026-12-22 the list never asked for the photo, so saved photos did not show here.
+  const [photo, setPhoto] = useState<{ path: string; url: string } | null>(null);
+  useEffect(() => {
+    const path = vehicle.image_url;
+    if (!path) return;
+    let cancelled = false;
+    void getPhotoUrl(path, 'thumb').then((url) => { if (!cancelled && url) setPhoto({ path, url }); });
+    return () => { cancelled = true; };
+  }, [vehicle.image_url]);
+  const imageUrl = photo && photo.path === vehicle.image_url ? photo.url : null;
   const status = getVehicleStatus(vehicle);
   const isInactive = vehicle.is_active === false;
 

@@ -19,6 +19,7 @@ export default function WorkerForm({ worker }: WorkerFormProps) {
     is_foreign_worker: worker?.is_foreign_worker ?? false,
     national_id: worker?.national_id ?? '',
     passport_number: worker?.passport_number ?? '',
+    employee_number: worker?.employee_number ?? '',
     phone: worker?.phone ?? '',
     notes: worker?.notes ?? '',
     project_name: worker?.project_name ?? '',
@@ -68,6 +69,7 @@ export default function WorkerForm({ worker }: WorkerFormProps) {
           is_foreign_worker: isForeign,
           national_id: isForeign ? null : formData.national_id.trim() || null,
           passport_number: isForeign ? formData.passport_number.trim() || null : null,
+          employee_number: formData.employee_number.trim() || null,
           phone: formData.phone.trim() || null,
           notes: formData.notes.trim() || null,
           project_name: formData.project_name.trim() || null,
@@ -155,6 +157,23 @@ export default function WorkerForm({ worker }: WorkerFormProps) {
           placeholder={isForeign ? 'מספר דרכון' : '123456789'}
           dir="ltr"
         />
+      </div>
+
+      {/* מספר עובד פנימי */}
+      <div>
+        <label htmlFor="employee-number" className="block text-sm font-medium text-gray-700 mb-1">
+          מספר עובד <span className="text-gray-400 text-xs">(אופציונלי)</span>
+        </label>
+        <input id="employee-number"
+          type="text"
+          value={formData.employee_number}
+          onChange={(e) => setFormData((p) => ({ ...p, employee_number: e.target.value }))}
+          maxLength={20}
+          autoComplete="off"
+          className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-400"
+          dir="ltr"
+        />
+        <p className="text-xs text-gray-400 mt-1">המספר הפנימי שלכם. נשאר קבוע גם כשהדרכון מתחלף, ואפשר לחפש לפיו.</p>
       </div>
 
       {/* טלפון */}

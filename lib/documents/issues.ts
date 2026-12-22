@@ -22,6 +22,7 @@ import {
   getForemanRegistryStatus,
   getEquipmentInspectionStatus,
   getPolicePermitStatus,
+  getHeavyMandatoryInsuranceStatus,
   STATUS_SEVERITY,
 } from '@/lib/documents/status';
 import { getForeignTrainingState, foreignTrainingProblem } from '@/lib/compliance/foreign-training';
@@ -186,9 +187,7 @@ export function buildHeavyEquipmentIssues(eq: HeavyEquipment): Issue[] {
   const ls = toIssue(getDocumentStatus(eq.license_file_url, eq.license_expiry, true, true));
   if (ls) issues.push({ ...base, id: `heavy-${eq.id}-license`, status: ls, problem: 'רישיון' });
 
-  const insurances = eq.heavy_equipment_insurances ?? [];
-  const mandatory = insurances.find((i) => i.insurance_type === 'ביטוח חובה');
-  const ins = toIssue(getDocumentStatus(mandatory?.file_url ?? null, mandatory?.expiry_date ?? null, true, true));
+  const ins = toIssue(getHeavyMandatoryInsuranceStatus(eq));
   if (ins) issues.push({ ...base, id: `heavy-${eq.id}-ins`, status: ins, problem: 'ביטוח חובה' });
 
   if (inspectionRequired(eq.inspection_class)) {

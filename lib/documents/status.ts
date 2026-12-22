@@ -278,10 +278,8 @@ export function getHeavyEquipmentStatus(eq: HeavyEquipment): DocumentStatus {
   const licStatus = getDocumentStatus(eq.license_file_url, eq.license_expiry, true, true);
   if (STATUS_SEVERITY[licStatus] > STATUS_SEVERITY[worst]) worst = licStatus;
 
-  // ביטוחים: חובה — נדרש תמיד; מקיף/צד ג — אופציונלי (רק אם יש נתונים)
-  const insurances = eq.heavy_equipment_insurances ?? [];
-  const mandatory = insurances.find((i) => i.insurance_type === 'ביטוח חובה');
-  const mandatoryStatus = getDocumentStatus(mandatory?.file_url ?? null, mandatory?.expiry_date ?? null, true, true);
+  // ביטוחים: חובה — נדרש, אלא אם סומן "לא נדרש"; מקיף/צד ג — אופציונלי
+  const mandatoryStatus = getHeavyMandatoryInsuranceStatus(eq);
   if (STATUS_SEVERITY[mandatoryStatus] > STATUS_SEVERITY[worst]) worst = mandatoryStatus;
 
   // בדיקה תקופתית — חובה רק כשנבחר סוג שמחייב בודק מוסמך (lib/compliance/inspection-classes.ts)
@@ -295,6 +293,19 @@ export function getHeavyEquipmentStatus(eq: HeavyEquipment): DocumentStatus {
   if (STATUS_SEVERITY[permitStatus] > STATUS_SEVERITY[worst]) worst = permitStatus;
 
   return worst;
+}
+
+/**
+ * ביטוח חובה של כלי צמ"ה — מקור אמת יחיד (כרטיס, רשימה, ליקויים, התראות, דוח, ייצוא).
+ * mandatory_insurance_required=false → 'not_required' (lib/compliance/heavy-insurance.ts).
+ */
+export function getHeavyMandatoryInsuranceStatus(
+  eq: Pick<HeavyEquipment, 'heavy_equipment_insurances' | 'mandatory_insurance_required'>,
+): DocumentStatus {
+  const mandatory = (eq.heavy_equipment_insurances ?? []).find((i) => i.insurance_type === 'ביטוח חובה');
+  return getDocumentStatus(
+    mandatory?.file_url ?? null, mandatory?.expiry_date ?? null, eq.mandatory_insurance_required !== false, true,
+  );
 }
 
 /**

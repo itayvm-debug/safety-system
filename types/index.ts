@@ -81,6 +81,8 @@ export interface Worker {
   archived_by: string | null;
   created_at: string;
   updated_at: string;
+  /** מספר עובד פנימי של החברה — רשות, ייחודי בחברה, לא תלוי בדרכון (lib/workers/employee-number.ts). */
+  employee_number?: string | null;
   /** תאריך כניסה ראשונה לישראל — לעובד זר (תקנה 3א, הוראת שעה). */
   first_entry_date?: string | null;
   /** אזרחות — לעובד זר (נספח פנקס ההדרכה). */
@@ -338,6 +340,8 @@ export interface HeavyEquipment {
   police_permit_expiry?: string | null;
   /** ברירת מחדל true; false = סומן ידנית "לא נדרש" (לא מוחק קובץ/תאריך) */
   police_permit_required?: boolean;
+  /** ביטוח חובה: ברירת מחדל true; false = "לא נדרש" (מכוסה בביטוח האתר/החברה). רק צמ"ה. */
+  mandatory_insurance_required?: boolean;
   subcontractor_id: string | null;
   subcontractor?: Pick<Subcontractor, 'id' | 'name'> | null;
   project_name: string | null;

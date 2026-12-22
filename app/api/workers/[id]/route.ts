@@ -3,6 +3,9 @@ import { createServiceClient } from '@/lib/supabase/server';
 import { getCurrentCompanyContext, requireCompanyAdminRole } from '@/lib/auth/company-context';
 import { validateSubcontractorOwnership } from '@/lib/subcontractors/ownership';
 import { validateFileFields, cleanupAfterChange, replacedPaths } from '@/lib/storage/file-paths';
+import {
+  employeeNumberField, employeeNumberTakenMessage, findEmployeeNumberOwner, isEmployeeNumberConflict, EMPLOYEE_NUMBER_TAKEN,
+} from '@/lib/workers/employee-number';
 import { optionalPhone, optionalText } from '@/lib/validation/fields';
 import { normalizeIdentityValue } from '@/lib/workers/normalize';
 import { findCompanyDuplicate, duplicateWorkerMessage, DUPLICATE_WORKER_FALLBACK } from '@/lib/workers/duplicate';
@@ -121,7 +124,8 @@ export async function PUT(request: NextRequest, { params }: Params) {
   if (!fullName.value) return NextResponse.json({ error: 'שם מלא נדרש' }, { status: 400 });
   const notes = optionalText(body.notes, 'הערות', 2000);
   const projectName = optionalText(body.project_name, 'שם הפרויקט', 200);
-  for (const f of [notes, projectName]) {
+  const employeeNumber = employeeNumberField(body.employee_number);
+  for (const f of [notes, projectName, employeeNumber]) {
     if (!f.ok) return NextResponse.json({ error: f.error }, { status: 400 });
   }
 
@@ -154,9 +158,17 @@ export async function PUT(request: NextRequest, { params }: Params) {
     }
   }
 
+  // Not sent (a tab opened before this field existed) = keep the stored number
+  const employeeNo = employeeNumber.ok ? employeeNumber.value : null;
+  if (employeeNo) {
+    const owner = await findEmployeeNumberOwner(supabase, companyId, employeeNo, workerId);
+    if (owner) return NextResponse.json({ error: employeeNumberTakenMessage(owner) }, { status: 409 });
+  }
+
   const { data, error: dbError } = await supabase
     .from('workers')
     .update({
+      ...(body.employee_number !== undefined ? { employee_number: employeeNo } : {}),
       full_name:         fullName.value,
       worker_type:       isForeign ? 'foreign' : 'israeli',
       is_foreign_worker: isForeign,
@@ -173,6 +185,7 @@ export async function PUT(request: NextRequest, { params }: Params) {
     .single();
 
   if (dbError) {
+    if (isEmployeeNumberConflict(dbError)) return NextResponse.json({ error: EMPLOYEE_NUMBER_TAKEN }, { status: 409 });
     if (dbError.code === '23505') return NextResponse.json({ error: DUPLICATE_WORKER_FALLBACK }, { status: 409 });
     return serverErrorResponse(dbError, '/api/workers/[id]');
   }

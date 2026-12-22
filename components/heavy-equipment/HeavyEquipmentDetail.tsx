@@ -59,6 +59,8 @@ export default function HeavyEquipmentDetail({ equipment }: Props) {
   const [toggleError, setToggleError] = useState('');
   const [togglingPermit, setTogglingPermit] = useState(false);
   const [permitError, setPermitError] = useState('');
+  const [togglingInsurance, setTogglingInsurance] = useState(false);
+  const [insuranceError, setInsuranceError] = useState('');
 
   const overallStatus = getHeavyEquipmentStatus({ ...eq, heavy_equipment_insurances: insurances });
   const hasPending = Object.keys(pendingExpiry).length > 0;
@@ -136,6 +138,28 @@ export default function HeavyEquipmentDetail({ equipment }: Props) {
       }
     } catch { setPermitError(connectionErrorMessage()); }
     finally { setTogglingPermit(false); }
+  }
+
+  // "לא נדרש" לביטוח חובה (מכוסה בביטוח האתר/החברה) — לא מוחק קובץ/תאריך
+  async function handleToggleInsuranceRequired() {
+    setTogglingInsurance(true);
+    setInsuranceError('');
+    try {
+      const res = await fetch(`/api/heavy-equipment/${eq.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mandatory_insurance_required: eq.mandatory_insurance_required === false }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setEq(data);
+        setInsurances(data.heavy_equipment_insurances ?? []);
+        router.refresh();
+      } else {
+        setInsuranceError(toUserMessage(data.error, 'השינוי לא נשמר — נסה שוב בעוד רגע.'));
+      }
+    } catch { setInsuranceError(connectionErrorMessage()); }
+    finally { setTogglingInsurance(false); }
   }
 
   async function handleDelete() {
@@ -289,12 +313,17 @@ export default function HeavyEquipmentDetail({ equipment }: Props) {
         <div className="space-y-2">
           {INSURANCE_TYPES.map((type) => {
             const existing = insurances.find((i) => i.insurance_type === type);
-            const isRequired = type === 'ביטוח חובה';
+            const isMandatory = type === 'ביטוח חובה';
+            const isRequired = isMandatory && eq.mandatory_insurance_required !== false;
+            const notRequired: NotRequiredToggle | undefined = isMandatory ? {
+              isRequired, toggling: togglingInsurance, error: insuranceError, onToggle: handleToggleInsuranceRequired,
+            } : undefined;
             return existing ? (
               <InsuranceRow
                 key={existing.id}
                 insurance={existing}
                 required={isRequired}
+                notRequired={notRequired}
                 onUpdated={updateInsurance}
                 onDeleted={deleteInsurance}
               />
@@ -304,6 +333,7 @@ export default function HeavyEquipmentDetail({ equipment }: Props) {
                 heavyEquipmentId={eq.id}
                 insuranceType={type}
                 required={isRequired}
+                notRequired={notRequired}
                 onAdded={addInsurance}
               />
             );
@@ -336,12 +366,34 @@ export default function HeavyEquipmentDetail({ equipment }: Props) {
   );
 }
 
+/** מסמך שאפשר לסמן לו "לא נדרש" (אישור תנועה, ביטוח חובה) — כמו במסמכי עובד */
+interface NotRequiredToggle { isRequired: boolean; toggling: boolean; error: string; onToggle: () => void }
+
+function NotRequiredButton({ isRequired, toggling, onToggle }: NotRequiredToggle) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      disabled={toggling}
+      aria-pressed={!isRequired}
+      className={`text-xs px-2 py-1 rounded-full border transition-colors disabled:opacity-50 mr-auto ${
+        !isRequired
+          ? 'bg-gray-100 text-gray-500 border-gray-200'
+          : 'bg-white text-gray-400 border-gray-200 hover:border-gray-300'
+      }`}
+    >
+      {toggling ? '...' : isRequired ? 'סמן כ"לא נדרש"' : '✓ לא נדרש'}
+    </button>
+  );
+}
+
 // ─── שורת ביטוח קיים ──────────────────────────────────────────────
 function InsuranceRow({
-  insurance, required, onUpdated, onDeleted,
+  insurance, required, notRequired, onUpdated, onDeleted,
 }: {
   insurance: HeavyEquipmentInsurance;
   required: boolean;
+  notRequired?: NotRequiredToggle;
   onUpdated: (updated: HeavyEquipmentInsurance) => void;
   onDeleted: (id: string) => void;
 }) {
@@ -397,7 +449,7 @@ function InsuranceRow({
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2 flex-wrap">
           <span className="font-medium text-gray-900 text-sm">{insurance.insurance_type}</span>
-          {!required && <span className="text-xs text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">אופציונלי</span>}
+          {!required && !notRequired && <span className="text-xs text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">אופציונלי</span>}
           {insurance.expiry_date && formatDateSafe(insurance.expiry_date) && !editingExpiry && (
             <span className="text-xs text-gray-400">תוקף: {formatDateSafe(insurance.expiry_date)}</span>
           )}
@@ -433,7 +485,7 @@ function InsuranceRow({
         </button>
       )}
 
-      {error && <p role="alert" className="text-xs text-red-600 mb-1">{error}</p>}
+      {(error || notRequired?.error) && <p role="alert" className="text-xs text-red-600 mb-1">{error || notRequired?.error}</p>}
       <div className="space-y-2">
         <FileUploadZone
           ariaLabel={insurance.insurance_type}
@@ -452,6 +504,7 @@ function InsuranceRow({
             className="text-sm text-red-400 hover:text-red-600 disabled:opacity-50">
             {deleting ? 'מוחק...' : 'הסר'}
           </button>
+          {notRequired && <NotRequiredButton {...notRequired} />}
         </div>
       </div>
     </div>
@@ -460,11 +513,12 @@ function InsuranceRow({
 
 // ─── שורת ביטוח ריק (עדיין לא נוצר) ────────────────────────────────
 function EmptyInsuranceRow({
-  heavyEquipmentId, insuranceType, required, onAdded,
+  heavyEquipmentId, insuranceType, required, notRequired, onAdded,
 }: {
   heavyEquipmentId: string;
   insuranceType: string;
   required: boolean;
+  notRequired?: NotRequiredToggle;
   onAdded: (ins: HeavyEquipmentInsurance) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -492,14 +546,20 @@ function EmptyInsuranceRow({
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2">
           <span className="font-medium text-gray-900 text-sm">{insuranceType}</span>
-          {!required && <span className="text-xs text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">אופציונלי</span>}
+          {!required && !notRequired && <span className="text-xs text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">אופציונלי</span>}
         </div>
         <StatusBadge status={status} size="sm" />
       </div>
       {!open ? (
-        <button onClick={() => setOpen(true)} className="text-sm text-orange-500 hover:text-orange-600">
-          + הוסף
-        </button>
+        <>
+          {notRequired?.error && <p role="alert" className="text-xs text-red-600 mb-1">{notRequired.error}</p>}
+          <div className="flex items-center gap-2">
+            <button onClick={() => setOpen(true)} className="text-sm text-orange-500 hover:text-orange-600">
+              + הוסף
+            </button>
+            {notRequired && <NotRequiredButton {...notRequired} />}
+          </div>
+        </>
       ) : (
         <div className="space-y-2">
           <div className="flex items-center gap-2">
@@ -692,8 +752,7 @@ function EquipmentFileCard({
   onExpiryChange: (v: string) => void;
   onFileUploaded: (url: string) => void;
   onFileDeleted: () => void;
-  /** מסמך שאפשר לסמן לו "לא נדרש" (אישור תנועה) — כמו כפתור "לא נדרש" במסמכי עובד */
-  notRequired?: { isRequired: boolean; toggling: boolean; error: string; onToggle: () => void };
+  notRequired?: NotRequiredToggle;
 }) {
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState('');
@@ -776,20 +835,7 @@ function EquipmentFileCard({
                 </button>
               </>
             )}
-            {notRequired && (
-              <button
-                onClick={notRequired.onToggle}
-                disabled={notRequired.toggling}
-                aria-pressed={!notRequired.isRequired}
-                className={`text-xs px-2 py-1 rounded-full border transition-colors disabled:opacity-50 mr-auto ${
-                  !notRequired.isRequired
-                    ? 'bg-gray-100 text-gray-500 border-gray-200'
-                    : 'bg-white text-gray-400 border-gray-200 hover:border-gray-300'
-                }`}
-              >
-                {notRequired.toggling ? '...' : notRequired.isRequired ? 'סמן כ"לא נדרש"' : '✓ לא נדרש'}
-              </button>
-            )}
+            {notRequired && <NotRequiredButton {...notRequired} />}
           </div>
         )}
       </div>
