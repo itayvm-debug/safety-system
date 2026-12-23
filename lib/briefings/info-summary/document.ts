@@ -34,16 +34,16 @@ async function drawSummary(m: SummaryModel, d: SummaryDetails, signature: string
   ], [0.27, 0.73]);
   doc.text(ui.intro, { size: 10.5 });
 
-  doc.heading(ui.trade_risks, 14);
+  doc.heading(ui.trade_risks, 14, 130);
   for (const t of m.trades) {
-    doc.heading(t.title, 12);
+    doc.heading(t.title, 12, 90);
     doc.table(t.rows, [0.32, 0.68], [ui.hazard, ui.control]);
     doc.text(`${ui.ppe}: ${ui.ppe_base}${t.ppe ? `; ${t.ppe}` : ''}`, { size: 10, bold: true, gap: 6 });
   }
 
-  doc.heading(ui.more, 14);
+  doc.heading(ui.more, 14, 110);
   for (const t of m.topics) {
-    doc.heading(t.title, 11.5, 40);
+    doc.heading(t.title, 11.5, 65);
     doc.text(`${ui.danger} ${t.risks}`, { size: 10, bold: true, color: '#b91c1c' });
     for (const line of t.do) doc.bullet(line, '•', { size: 10 });
     for (const line of t.dont) doc.bullet(line, '✕', { size: 10, color: '#b91c1c' });
