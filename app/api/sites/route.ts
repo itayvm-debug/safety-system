@@ -3,8 +3,9 @@ import { createServiceClient } from '@/lib/supabase/server';
 import { getCurrentCompanyContext, requireCompanyAdminRole } from '@/lib/auth/company-context';
 import { readJsonObject } from '@/lib/http/json-body';
 import { serverErrorResponse } from '@/lib/http/api-errors';
+import { withLatestChecks } from '@/lib/compliance/site-loader';
 import { SITE_SELECT } from '@/lib/compliance/annotate';
-import { validateSiteInput } from '@/lib/compliance/site-input';
+import { DEFAULT_BOARD_NAME, validateSiteInput } from '@/lib/compliance/site-input';
 
 /** The company's sites with their checks (active and inactive). */
 export async function GET() {
@@ -17,7 +18,11 @@ export async function GET() {
     .eq('company_id', context.companyId)
     .order('name');
   if (dbError) return serverErrorResponse(dbError, '/api/sites');
-  return NextResponse.json(data ?? []);
+  try {
+    return NextResponse.json(await withLatestChecks(supabase, context.companyId, data));
+  } catch (e) {
+    return serverErrorResponse(e, '/api/sites');
+  }
 }
 
 export async function POST(request: NextRequest) {
@@ -36,5 +41,17 @@ export async function POST(request: NextRequest) {
     .select(SITE_SELECT)
     .single();
   if (dbError) return serverErrorResponse(dbError, '/api/sites');
-  return NextResponse.json(data);
+
+  // Every building site has a temporary electrical board — its checks are required from day one.
+  const site = data as unknown as { id: string };
+  const { data: board, error: itemError } = await supabase
+    .from('site_items')
+    .insert({ company_id: context.companyId, site_id: site.id, kind: 'electrical_board', name: DEFAULT_BOARD_NAME, is_active: true, created_by: context.userId })
+    .select()
+    .single();
+  if (itemError) {
+    await supabase.from('sites').delete().eq('id', site.id).eq('company_id', context.companyId);
+    return serverErrorResponse(itemError, '/api/sites');
+  }
+  return NextResponse.json({ ...site, site_items: [board], site_checks: [] });
 }

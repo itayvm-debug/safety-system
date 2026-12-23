@@ -18,7 +18,7 @@ const briefing = (expires: string, language: SafetyBriefing['language'] = 'hebre
   file_url: 'briefings/b.pdf', briefed_at: briefed, expires_at: expires, created_at: '',
 });
 function w(id: string, name: string, over: Partial<BriefingWorker> = {}): BriefingWorker {
-  return { id, full_name: name, id_number: `00${id}`, is_active: true, is_foreign_worker: false, photo_url: null, subcontractor_id: null, safety_briefings: [], ...over };
+  return { id, full_name: name, id_number: `00${id}`, is_active: true, is_foreign_worker: false, photo_url: null, subcontractor_id: null, safety_briefings: [], profession: null, ...over };
 }
 
 describe('who needs a briefing', () => {

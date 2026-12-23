@@ -9,6 +9,8 @@ import {
   SafetyBriefing,
   BriefingLanguage,
   BRIEFING_LANGUAGE_LABELS,
+  BRIEFING_ACKNOWLEDGMENT,
+  WorkerInfoSummary,
   WorkerWithDocuments,
 } from '@/types';
 import { getBriefingStatus, getLatestCompletedSafetyBriefing } from '@/lib/documents/status';
@@ -20,17 +22,22 @@ import { toUserMessage } from '@/lib/http/user-messages';
 import DownloadFileButton from '@/components/DownloadFileButton';
 import InstructorSelect, { type SelectedInstructor } from '@/components/briefings/InstructorSelect';
 import { briefingRequiresInstructor } from '@/lib/briefings/instructors';
+import OccupationPicker from '@/components/briefings/OccupationPicker';
+import InfoSummaryView, { SummaryAcknowledgment } from '@/components/briefings/InfoSummaryView';
+import { suggestedOccupations } from '@/lib/compliance/info-summary';
 import { openStoredFile } from '@/lib/storage/file-viewer';
 
 interface Props {
   worker: WorkerWithDocuments;
   briefings: SafetyBriefing[];
   onBriefingsChange: (briefings: SafetyBriefing[]) => void;
+  /** The information summary signed together with the briefing */
+  onSummarySaved: (summary: WorkerInfoSummary) => void;
 }
 
 type Mode = null | 'system' | 'external';
 
-export default function SafetyBriefingCard({ worker, briefings, onBriefingsChange }: Props) {
+export default function SafetyBriefingCard({ worker, briefings, onBriefingsChange, onSummarySaved }: Props) {
   const [formOpen, setFormOpen] = useState(false);
   const [mode, setMode] = useState<Mode>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -116,7 +123,7 @@ export default function SafetyBriefingCard({ worker, briefings, onBriefingsChang
               onClick={() => setMode('system')}
               className="flex-1 py-2.5 border-2 border-orange-200 rounded-xl text-sm font-medium text-orange-600 hover:bg-orange-50"
             >
-              תדריך מהמערכת
+              תדריך ותמצית מידע מהמערכת
             </button>
             <button
               onClick={() => setMode('external')}
@@ -128,7 +135,7 @@ export default function SafetyBriefingCard({ worker, briefings, onBriefingsChang
           <button onClick={close} className="text-xs text-gray-400 hover:text-gray-600">ביטול</button>
         </div>
       ) : mode === 'system' ? (
-        <SystemBriefingFlow worker={worker} onClose={close} onSaved={(b) => { onBriefingsChange([b, ...briefings]); close(); }} />
+        <SystemBriefingFlow worker={worker} onClose={close} onSaved={(b, s) => { onBriefingsChange([b, ...briefings]); onSummarySaved(s); close(); }} />
       ) : (
         <ExternalModeForm workerId={worker.id} onClose={close} onSaved={(b) => { onBriefingsChange([b, ...briefings]); close(); }} />
       )}
@@ -138,7 +145,7 @@ export default function SafetyBriefingCard({ worker, briefings, onBriefingsChang
 }
 
 // ─── תדריך מהמערכת ─────────────────────────────────────────────
-type FlowStep = 'language' | 'briefing' | 'sign';
+type FlowStep = 'language' | 'briefing' | 'summary' | 'sign';
 
 function SystemBriefingFlow({
   worker,
@@ -147,11 +154,12 @@ function SystemBriefingFlow({
 }: {
   worker: WorkerWithDocuments;
   onClose: () => void;
-  onSaved: (briefing: SafetyBriefing) => void;
+  onSaved: (briefing: SafetyBriefing, summary: WorkerInfoSummary) => void;
 }) {
   const [step, setStep] = useState<FlowStep>('language');
   const [language, setLanguage] = useState<BriefingLanguage | ''>('');
   const [instructor, setInstructor] = useState<SelectedInstructor | null>(null);
+  const [occupations, setOccupations] = useState<string[]>(() => suggestedOccupations(worker));
   const [signatureDataUrl, setSignatureDataUrl] = useState('');
   const [error, setError] = useState('');
   const [resolvedTemplateUrl, setResolvedTemplateUrl] = useState('');
@@ -163,11 +171,13 @@ function SystemBriefingFlow({
     !signatureDataUrl && 'יש לחתום ולאשר את החתימה',
   ].filter(Boolean) as string[];
 
+  const [textReady, setTextReady] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveStatus, setSaveStatus] = useState('');
 
   async function resolveTemplateAndAdvance() {
     if (!language) { setError('יש לבחור שפה'); return; }
+    if (occupations.length === 0) { setError('יש לסמן לפחות עבודה אחת שהעובד מבצע'); return; }
     if (!instructor) { setError('יש לבחור מדריך'); return; }
     setError('');
     setTemplateLoading(true);
@@ -189,13 +199,15 @@ function SystemBriefingFlow({
     setSaving(true);
     setError('');
     try {
-      onSaved(await saveSystemBriefing({
+      const { info_summary, ...briefing } = await saveSystemBriefing({
         worker,
         language: language as BriefingLanguage,
         instructor: instructor!,
         signatureDataUrl,
         templateUrl: resolvedTemplateUrl,
-      }, setSaveStatus));
+        occupations,
+      }, setSaveStatus);
+      onSaved(briefing, info_summary);
     } catch (err) {
       setError(toUserMessage(err, 'שמירת התדריך נכשלה — נסה שוב.'));
     } finally {
@@ -225,6 +237,7 @@ function SystemBriefingFlow({
               </button>
             ))}
           </div>
+          <OccupationPicker value={occupations} onChange={setOccupations} />
           <InstructorSelect id="sb-instructor" value={instructor} onChange={setInstructor} />
           {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
           <div className="flex gap-2">
@@ -244,14 +257,25 @@ function SystemBriefingFlow({
       {step === 'briefing' && resolvedTemplateUrl && (
         <TemplateViewer title="תדריך בטיחות"
           src={resolvedTemplateUrl}
-          onContinue={() => setStep('sign')}
+          continueLabel="קראתי והבנתי — המשך לתמצית המידע ←"
+          onContinue={() => setStep('summary')}
           onBack={() => setStep('language')}
         />
       )}
 
-      {/* שלב 3: חתימה */}
-      {step === 'sign' && (
+      {/* שלב 3: תמצית מידע לפי העבודות של העובד */}
+      {step === 'summary' && language && (
+        <InfoSummaryView language={language} occupations={occupations} onContinue={() => setStep('sign')} onBack={() => setStep('briefing')} />
+      )}
+
+      {/* שלב 4: חתימה אחת על שני המסמכים */}
+      {step === 'sign' && language && (
         <>
+          <p className="rounded-lg bg-gray-50 p-3 text-sm text-gray-800" dir={language === 'hebrew' || language === 'arabic' ? 'rtl' : 'ltr'}>
+            {BRIEFING_ACKNOWLEDGMENT[language]}
+          </p>
+          <SummaryAcknowledgment language={language} occupations={occupations} onReady={setTextReady} />
+          <p className="text-xs text-gray-500">חתימה אחת. המערכת מפיקה ממנה שני מסמכים: תדריך כללי ותמצית מידע.</p>
           <div>
             <p className="text-sm font-medium text-gray-700 mb-1">חתימת העובד</p>
             <SignaturePad onCapture={setSignatureDataUrl} />
@@ -261,12 +285,12 @@ function SystemBriefingFlow({
             <div className="flex gap-2">
               <button
                 onClick={handleFinish}
-                disabled={missingFields.length > 0 || saving}
+                disabled={missingFields.length > 0 || !textReady || saving}
                 className="px-4 py-2 bg-orange-500 text-white text-sm rounded-lg hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {saving ? (saveStatus || 'שומר...') : 'סיום תדריך ושמירה'}
               </button>
-              <button onClick={() => setStep('briefing')} className="px-3 py-2 border border-gray-300 text-sm rounded-lg hover:bg-gray-50">חזרה</button>
+              <button onClick={() => { setSignatureDataUrl(''); setStep('summary'); }} className="px-3 py-2 border border-gray-300 text-sm rounded-lg hover:bg-gray-50">חזרה</button>
             </div>
             {missingFields.length > 0 && (
               <ul className="text-xs text-red-500 space-y-0.5 pr-1">

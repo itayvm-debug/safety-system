@@ -144,10 +144,11 @@ export async function rateLimitExportDb(userId: string): Promise<RateLimitResult
 }
 
 /**
- * Upload rate limit: 30 file uploads / 10 minutes per authenticated user.
+ * Upload rate limit: 60 file uploads / 10 minutes per authenticated user. Was 30 until 2026-12-23:
+ * a group briefing now uploads two documents per worker (briefing + information summary).
  */
 export async function rateLimitUploadDb(userId: string): Promise<RateLimitResult> {
-  return checkRateLimitDb(userId, 'upload', 30, 10 * 60, undefined, userId);
+  return checkRateLimitDb(userId, 'upload', 60, 10 * 60, undefined, userId);
 }
 
 /**

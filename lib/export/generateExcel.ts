@@ -1,3 +1,4 @@
+import { getInfoSummaryState, INFO_SUMMARY_LABEL } from '@/lib/compliance/info-summary';
 import * as XLSX from 'xlsx';
 import type { WorkerWithDocuments, Vehicle, HeavyEquipment, LiftingEquipment } from '@/types';
 import type { Issue } from '@/lib/documents/issues';
@@ -69,6 +70,7 @@ export function generateWorkersExcel(workers: WorkerWithDocuments[], reportTitle
         ? STATUS_LABELS[getDocumentStatus(visa?.file_url ?? null, visa?.expiry_date ?? null, true, true)]
         : '—',
       briefingStatus,
+      STATUS_LABELS[getInfoSummaryState(w).status],
       overallStatus,
       w.is_active ? 'פעיל' : 'לא פעיל',
       w.notes ?? '',
@@ -78,10 +80,10 @@ export function generateWorkersExcel(workers: WorkerWithDocuments[], reportTitle
   const headers = [
     'שם מלא', EMPLOYEE_NUMBER_LABEL, 'מספר מזהה', 'סוג עובד', 'קבלן משנה',
     'טלפון', 'פרויקט',
-    'ת.ז. / דרכון', 'עבודה בגובה', 'אשרת עבודה', 'תדריך בטיחות',
+    'ת.ז. / דרכון', 'עבודה בגובה', 'אשרת עבודה', 'תדריך בטיחות', INFO_SUMMARY_LABEL,
     'סטטוס כולל', 'פעיל', 'הערות',
   ];
-  const colWidths = [22, 12, 14, 10, 20, 13, 16, 12, 14, 13, 16, 12, 8, 25];
+  const colWidths = [22, 12, 14, 10, 20, 13, 16, 12, 14, 13, 16, 16, 12, 8, 25];
 
   const ws = makeSheet(reportTitle, headers, rows, colWidths);
   const wb = XLSX.utils.book_new();

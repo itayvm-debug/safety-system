@@ -4,6 +4,7 @@ import { createServiceClient } from '@/lib/supabase/server';
 import { isAuthorizedCronRequest } from '@/lib/auth/cron';
 import { requireCompanyAdminRole } from '@/lib/auth/company-context';
 import { buildAllIssues } from '@/lib/documents/issues';
+import { withLatestChecks } from '@/lib/compliance/site-loader';
 import { WORKER_COMPLIANCE_EMBED, SITE_SELECT, withCompanyCompliance } from '@/lib/compliance/annotate';
 import { buildWeeklyReportHtml, buildWeeklyReportSubject } from '@/lib/email/weekly-report';
 
@@ -55,7 +56,7 @@ async function fetchCompanyData(companyId: string) {
     vehicles: vehiclesRes.data ?? [],
     heavyEquipment: heavyRes.data ?? [],
     liftingEquipment: liftingRes.data ?? [],
-    sites: sitesRes.data ?? [],
+    sites: await withLatestChecks(supabase, companyId, sitesRes.data),
   };
 }
 

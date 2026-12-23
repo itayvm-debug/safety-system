@@ -27,9 +27,10 @@ import {
 } from '@/lib/documents/status';
 import { getForeignTrainingState, foreignTrainingProblem } from '@/lib/compliance/foreign-training';
 import { getOccupationalHealthState, occupationalHealthProblem } from '@/lib/compliance/occupational-health';
+import { getInfoSummaryState, infoSummaryProblem } from '@/lib/compliance/info-summary';
 import { FOREMAN_REGISTRY_TYPE } from '@/lib/compliance/foreman';
 import { inspectionClass, inspectionRequired } from '@/lib/compliance/inspection-classes';
-import { siteCheckStates } from '@/lib/compliance/site-checks';
+import { siteCheckLabel, siteCheckStates } from '@/lib/compliance/site-checks';
 import { formatDateIL } from '@/lib/utils/date';
 import { intervalLabel } from '@/lib/compliance/interval-label';
 import { POLICE_PERMIT_LABEL } from '@/lib/compliance/police-permit';
@@ -100,6 +101,11 @@ export function buildWorkerIssues(worker: WorkerWithDocuments): Issue[] {
   if (briefingLacksInstructor(latestBriefing)) {
     issues.push({ ...base, id: `worker-${worker.id}-briefing-instructor`, status: 'expiring_soon', problem: BRIEFING_NO_INSTRUCTOR_PROBLEM });
   }
+
+  // תמצית מידע לעובד — אותה פונקציה כמו getWorkerStatus
+  const summary = getInfoSummaryState(worker);
+  const sums = toIssue(summary.status);
+  if (sums) issues.push({ ...base, id: `worker-${worker.id}-info-summary`, status: sums, problem: infoSummaryProblem(summary, worker.profession) });
 
   // מינוי מפעיל מכונת הרמה
   if (worker.is_crane_operator && (worker.lifting_machine_appointments ?? []).length === 0) {
@@ -239,9 +245,10 @@ export function buildSiteIssues(site: Site): Issue[] {
     href: `/sites/${site.id}`,
   };
   const issues: Issue[] = [];
-  for (const { type, status } of siteCheckStates(site, getDocumentStatus)) {
-    const s = toIssue(status);
-    if (s) issues.push({ ...base, id: `site-${site.id}-${type.code}`, status: s, problem: type.label });
+  for (const state of siteCheckStates(site, getDocumentStatus)) {
+    const s = toIssue(state.status);
+    const id = `site-${site.id}-${state.type.code}${state.item ? `-${state.item.id}` : ''}`;
+    if (s) issues.push({ ...base, id, status: s, problem: siteCheckLabel(state) });
   }
   return issues;
 }

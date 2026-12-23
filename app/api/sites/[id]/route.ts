@@ -3,6 +3,7 @@ import { createServiceClient } from '@/lib/supabase/server';
 import { getCurrentCompanyContext, requireCompanyAdminRole } from '@/lib/auth/company-context';
 import { readJsonObject } from '@/lib/http/json-body';
 import { serverErrorResponse } from '@/lib/http/api-errors';
+import { withCheckHistory } from '@/lib/compliance/site-loader';
 import { SITE_SELECT } from '@/lib/compliance/annotate';
 import { validateSiteInput } from '@/lib/compliance/site-input';
 
@@ -17,7 +18,12 @@ export async function GET(_request: NextRequest, { params }: Params) {
     .from('sites').select(SITE_SELECT).eq('id', id).eq('company_id', context.companyId).maybeSingle();
   if (dbError) return serverErrorResponse(dbError, '/api/sites/[id]');
   if (!data) return NextResponse.json({ error: 'האתר לא נמצא' }, { status: 404 });
-  return NextResponse.json(data);
+  try {
+    // The company name is printed on checks signed in the app
+    return NextResponse.json({ ...await withCheckHistory(supabase, context.companyId, data), company_name: context.companyName });
+  } catch (e) {
+    return serverErrorResponse(e, '/api/sites/[id]');
+  }
 }
 
 /** Edit name / address / manager, or activate / deactivate. */

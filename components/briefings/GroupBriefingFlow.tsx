@@ -9,15 +9,20 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import TemplateViewer from '@/components/documents/TemplateViewer';
+import OccupationPicker from '@/components/briefings/OccupationPicker';
+import InfoSummaryView, { SummaryAcknowledgment } from '@/components/briefings/InfoSummaryView';
 import SignaturePad from '@/components/documents/SignaturePad';
 import StatusBadge from '@/components/StatusBadge';
 import { BRIEFING_ACKNOWLEDGMENT, BRIEFING_LANGUAGE_LABELS, type BriefingLanguage, type WorkerWithDocuments } from '@/types';
 import { getPhotoUrl } from '@/lib/storage/photo-url-client';
 import { fetchBriefingTemplateUrl, RateLimitedError, saveSystemBriefing } from '@/lib/briefings/system-briefing';
 import {
-  briefingCandidates, briefingStatusOf, languagesInOrder, lastBriefingLanguage, nextToSign, summarize,
-  type Participant, type SaveState, type SignState,
+  briefingCandidates, groupStatusOf, languagesInOrder, lastBriefingLanguage, nextToSign, summarize,
+  type GroupKind, type Participant, type SaveState, type SignState,
 } from '@/lib/briefings/group';
+import { suggestedOccupations } from '@/lib/compliance/info-summary';
+import { saveSignedInfoSummary } from '@/lib/briefings/info-summary/document';
+import { OCCUPATIONS, occupationLabels } from '@/lib/briefings/info-summary/catalog';
 import { toUserMessage } from '@/lib/http/user-messages';
 import InstructorSelect, { type SelectedInstructor } from '@/components/briefings/InstructorSelect';
 
@@ -34,6 +39,7 @@ export default function GroupBriefingFlow() {
   const [loadError, setLoadError] = useState('');
 
   // select
+  const [kind, setKind] = useState<GroupKind>('both');
   const [query, setQuery] = useState('');
   const [onlyNeeding, setOnlyNeeding] = useState(true);
   const [subcontractorId, setSubcontractorId] = useState('');
@@ -43,12 +49,16 @@ export default function GroupBriefingFlow() {
   const [instructor, setInstructor] = useState<SelectedInstructor | null>(null);
   const [defaultLanguage, setDefaultLanguage] = useState<BriefingLanguage | ''>('');
   const [languageOf, setLanguageOf] = useState<Record<string, BriefingLanguage | undefined>>({});
+  const [defaultOccupations, setDefaultOccupations] = useState<string[]>([]);
+  const [occupationsOf, setOccupationsOf] = useState<Record<string, string[]>>({});
+  const [editing, setEditing] = useState<string | null>(null);
   const [templates, setTemplates] = useState<Partial<Record<BriefingLanguage, string>>>({});
   const [setupError, setSetupError] = useState('');
   const [templatesLoading, setTemplatesLoading] = useState(false);
 
   // present / sign / save
   const [presentIndex, setPresentIndex] = useState(0);
+  const [presentPart, setPresentPart] = useState<'briefing' | 'summary'>('briefing');
   const [signs, setSigns] = useState<Record<string, SignState>>({});
   const [currentSignature, setCurrentSignature] = useState('');
   const [saves, setSaves] = useState<Record<string, SaveState>>({});
@@ -80,8 +90,8 @@ export default function GroupBriefingFlow() {
     return [...m.entries()].sort((a, b) => a[1].localeCompare(b[1], 'he'));
   }, [workers]);
   const candidates = useMemo(
-    () => briefingCandidates(workers, { query, onlyNeeding, subcontractorId: subcontractorId || undefined }),
-    [workers, query, onlyNeeding, subcontractorId],
+    () => briefingCandidates(workers, { kind, query, onlyNeeding, subcontractorId: subcontractorId || undefined }),
+    [workers, kind, query, onlyNeeding, subcontractorId],
   );
 
   const order = useMemo(
@@ -92,6 +102,13 @@ export default function GroupBriefingFlow() {
     () => order.map((id) => ({ workerId: id, language: (languageOf[id] ?? defaultLanguage) as BriefingLanguage })),
     [order, languageOf, defaultLanguage],
   );
+  /** The worker's own occupations, or the group default when none were chosen for him. */
+  const occupationsFor = (id: string): string[] => (occupationsOf[id]?.length ? occupationsOf[id] : defaultOccupations);
+  /** Every occupation of the workers who share a language — presented to them together. */
+  const occupationsOfLanguage = (l: BriefingLanguage): string[] => {
+    const all = new Set(participants.filter((p) => p.language === l).flatMap((p) => occupationsFor(p.workerId)));
+    return OCCUPATIONS.filter((o) => all.has(o.code)).map((o) => o.code);
+  };
   const languages = useMemo(() => languagesInOrder(participants.filter((p) => p.language)), [participants]);
   const stats = summarize(order, signs, saves);
 
@@ -111,6 +128,7 @@ export default function GroupBriefingFlow() {
     const initial: Record<string, BriefingLanguage | undefined> = {};
     for (const id of order) initial[id] = languageOf[id] ?? lastBriefingLanguage(byId.get(id)!) ?? undefined;
     setLanguageOf(initial);
+    setOccupationsOf(Object.fromEntries(order.map((id) => [id, occupationsOf[id] ?? suggestedOccupations(byId.get(id)!)])));
     setSetupError('');
     setStep('setup');
   }
@@ -118,12 +136,16 @@ export default function GroupBriefingFlow() {
   async function goToPresent() {
     if (!instructor) { setSetupError('יש לבחור מדריך'); return; }
     if (participants.some((p) => !p.language)) { setSetupError('יש לבחור שפת ברירת מחדל או שפה לכל עובד'); return; }
+    const none = order.filter((id) => occupationsFor(id).length === 0).length;
+    if (none > 0) { setSetupError(`יש לסמן עבודות: ל-${workersCount(none)} לא נבחרה אף עבודה`); return; }
     setSetupError('');
+    if (kind === 'summary') { setPresentIndex(0); setPresentPart('summary'); setStep('present'); return; }
     setTemplatesLoading(true);
     try {
       const entries = await Promise.all(languages.map(async (l) => [l, await fetchBriefingTemplateUrl(l)] as const));
       setTemplates(Object.fromEntries(entries));
       setPresentIndex(0);
+      setPresentPart('briefing');
       setStep('present');
     } catch (e) {
       setSetupError(toUserMessage(e, 'שגיאה בטעינת תבנית התדריך — נסה שוב.'));
@@ -171,10 +193,11 @@ export default function GroupBriefingFlow() {
       for (;;) {
         setSaves((s) => ({ ...s, [id]: { kind: 'saving', status: 'מתחיל...' } }));
         try {
-          const saved = await saveSystemBriefing(
-            { worker, language, instructor: instructor!, signatureDataUrl: sign.signature, templateUrl: templates[language]! },
-            (status) => setSaves((s) => ({ ...s, [id]: { kind: 'saving', status } })),
-          );
+          const input = { worker, language, instructor: instructor!, signatureDataUrl: sign.signature, occupations: occupationsFor(id) };
+          const onStatus = (status: string) => setSaves((s) => ({ ...s, [id]: { kind: 'saving', status } }));
+          const saved = kind === 'summary'
+            ? await saveSignedInfoSummary(input, onStatus)
+            : await saveSystemBriefing({ ...input, templateUrl: templates[language]! }, onStatus);
           setSaves((s) => ({ ...s, [id]: { kind: 'saved', briefingId: saved.id } }));
           break;
         } catch (e) {
@@ -206,21 +229,33 @@ export default function GroupBriefingFlow() {
   return (
     <div dir="rtl" className="mx-auto max-w-2xl px-4 py-6">
       <div className="mb-4 flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold text-gray-900">תדריך בטיחות קבוצתי</h1>
+        <h1 className="text-2xl font-bold text-gray-900">תדריך ותמצית מידע לקבוצה</h1>
         {step === 'select' && <Link href="/workers" className="text-sm text-gray-500 underline">ביטול</Link>}
       </div>
       <StepIndicator step={step} />
 
       {step === 'select' && (
         <section aria-label="בחירת עובדים">
-          <p className="mb-3 text-sm text-gray-600">סמן את העובדים שמשתתפים בתדריך. כל עובד יחתום בתורו, ולכל אחד יישמר מסמך חתום משלו.</p>
+          <div className="mb-3 grid grid-cols-2 gap-2" role="group" aria-label="מה מוסרים">
+            {([['both', 'תדריך כללי + תמצית מידע'], ['summary', 'רק תמצית מידע']] as [GroupKind, string][]).map(([k, label]) => (
+              <button key={k} type="button" aria-pressed={kind === k} onClick={() => { setKind(k); setSelected(new Set()); }}
+                className={`rounded-lg border px-2 py-2.5 text-sm font-medium ${kind === k ? 'border-orange-400 bg-orange-50 text-orange-700' : 'border-gray-200 text-gray-600'}`}>
+                {label}
+              </button>
+            ))}
+          </div>
+          <p className="mb-3 text-sm text-gray-600">
+            {kind === 'both'
+              ? 'סמן את העובדים שמשתתפים. כל עובד חותם פעם אחת, ונשמרים לו שני מסמכים: תדריך כללי ותמצית מידע.'
+              : 'למי שהתדריך הכללי שלו בתוקף וחסרה לו רק תמצית מידע. כל עובד חותם בתורו.'}
+          </p>
           <label htmlFor="gb-search" className="sr-only">חיפוש עובד</label>
           <input id="gb-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="חיפוש לפי שם, מספר עובד או ת״ז…"
             className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-300" />
           <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
             <label className="flex items-center gap-2">
               <input type="checkbox" checked={onlyNeeding} onChange={(e) => setOnlyNeeding(e.target.checked)} />
-              רק מי שצריך תדריך (חסר / פג / יפוג בקרוב)
+              {kind === 'both' ? 'רק מי שצריך תדריך (חסר / פג / יפוג בקרוב)' : 'רק מי שחסרה לו תמצית מידע'}
             </label>
             {subcontractors.length > 0 && (
               <select aria-label="סינון לפי קבלן משנה" value={subcontractorId} onChange={(e) => setSubcontractorId(e.target.value)}
@@ -250,7 +285,7 @@ export default function GroupBriefingFlow() {
                       </span>
                     )}
                   </span>
-                  <StatusBadge status={briefingStatusOf(w)} size="sm" />
+                  <StatusBadge status={groupStatusOf(w, kind)} size="sm" />
                 </label>
               </li>
             ))}
@@ -278,18 +313,34 @@ export default function GroupBriefingFlow() {
               ))}
             </div>
           </div>
+          <OccupationPicker value={defaultOccupations} onChange={setDefaultOccupations} title="עבודות (לכל מי שלא נבחרו לו עבודות)" />
           <div>
-            <p className="mb-1 text-sm font-medium text-gray-700">משתתפים ({order.length}) — אפשר לשנות שפה לעובד מסוים</p>
+            <p className="mb-1 text-sm font-medium text-gray-700">משתתפים ({order.length}). אפשר לשנות שפה ועבודות לכל עובד</p>
             <ul className="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white">
               {order.map((id) => (
-                <li key={id} className="flex items-center gap-2 px-3 py-2">
-                  <span className="flex-1 text-sm text-gray-900">{byId.get(id)?.full_name}</span>
+                <li key={id} className="px-3 py-2">
+                 <div className="flex items-center gap-2">
+                  <span className="flex-1 text-sm text-gray-900">
+                    {byId.get(id)?.full_name}
+                    <span className="block text-xs text-gray-500">{occupationLabels(occupationsFor(id)) || 'לא נבחרו עבודות'}</span>
+                  </span>
+                  <button type="button" aria-expanded={editing === id} aria-label={`עבודות של ${byId.get(id)?.full_name}`}
+                    onClick={() => setEditing(editing === id ? null : id)} className="rounded-lg border border-gray-300 px-2 py-1 text-sm text-gray-700">
+                    {editing === id ? 'סגור' : 'עבודות'}
+                  </button>
                   <select aria-label={`שפה עבור ${byId.get(id)?.full_name}`} value={languageOf[id] ?? ''}
                     onChange={(e) => setLanguageOf((m) => ({ ...m, [id]: (e.target.value || undefined) as BriefingLanguage | undefined }))}
                     className="rounded-lg border border-gray-300 px-2 py-1 text-sm">
                     <option value="">{defaultLanguage ? `ברירת מחדל (${BRIEFING_LANGUAGE_LABELS[defaultLanguage]})` : 'ברירת מחדל'}</option>
                     {LANGS.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
                   </select>
+                 </div>
+                 {editing === id && (
+                   <div className="mt-2">
+                     <OccupationPicker value={occupationsOf[id] ?? []} title={`מה ${byId.get(id)?.full_name} עושה באתר?`}
+                       onChange={(codes) => setOccupationsOf((m) => ({ ...m, [id]: codes }))} />
+                   </div>
+                 )}
                 </li>
               ))}
             </ul>
@@ -298,25 +349,44 @@ export default function GroupBriefingFlow() {
           <div className="flex gap-2">
             <button type="button" onClick={() => void goToPresent()} disabled={templatesLoading}
               className="flex-1 rounded-xl bg-orange-500 py-3 font-semibold text-white disabled:opacity-50">
-              {templatesLoading ? 'טוען תבניות…' : 'המשך להצגת התדריך ←'}
+              {templatesLoading ? 'טוען תבניות…' : 'המשך להצגה ←'}
             </button>
             <button type="button" onClick={() => setStep('select')} className="rounded-xl border border-gray-300 px-4">חזרה</button>
           </div>
         </section>
       )}
 
-      {step === 'present' && languages[presentIndex] && templates[languages[presentIndex]] && (
+      {step === 'present' && languages[presentIndex] && (
         <section aria-label="הצגת התדריך">
           <p className="mb-2 text-sm text-gray-600">
-            הצג את התדריך לקבוצה. {languages.length > 1 && `שפה ${presentIndex + 1} מתוך ${languages.length}.`}
+            {presentPart === 'briefing' ? 'הצג את התדריך לקבוצה.' : 'הצג לקבוצה את תמצית המידע. היא כוללת את כל העבודות של העובדים בשפה הזו; במסמך של כל עובד יופיעו רק העבודות שלו.'} {languages.length > 1 && `שפה ${presentIndex + 1} מתוך ${languages.length}.`}
           </p>
-          <TemplateViewer
+          {presentPart === 'summary' ? (
+            <InfoSummaryView
+              key={`summary-${languages[presentIndex]}`}
+              language={languages[presentIndex]}
+              occupations={occupationsOfLanguage(languages[presentIndex])}
+              onContinue={() => {
+                if (presentIndex + 1 >= languages.length) { setStep('sign'); return; }
+                setPresentIndex(presentIndex + 1);
+                if (kind === 'both') setPresentPart('briefing');
+              }}
+              onBack={() => {
+                if (kind === 'both') setPresentPart('briefing');
+                else if (presentIndex > 0) setPresentIndex(presentIndex - 1);
+                else setStep('setup');
+              }}
+            />
+          ) : templates[languages[presentIndex]] && <TemplateViewer
             key={languages[presentIndex]}
             title={`תדריך בטיחות — ${BRIEFING_LANGUAGE_LABELS[languages[presentIndex]]} (${workersCount(participants.filter((p) => p.language === languages[presentIndex]).length)})`}
             src={templates[languages[presentIndex]]!}
-            onContinue={() => (presentIndex + 1 < languages.length ? setPresentIndex(presentIndex + 1) : setStep('sign'))}
-            onBack={() => (presentIndex > 0 ? setPresentIndex(presentIndex - 1) : setStep('setup'))}
-          />
+            continueLabel="קראנו — המשך לתמצית המידע ←"
+            onContinue={() => setPresentPart('summary')}
+            onBack={() => {
+              if (presentIndex > 0) { setPresentIndex(presentIndex - 1); setPresentPart('summary'); } else setStep('setup');
+            }}
+          />}
         </section>
       )}
 
@@ -325,6 +395,8 @@ export default function GroupBriefingFlow() {
           key={signingId}
           worker={byId.get(signingId)!}
           language={participants[signIndex].language}
+          kind={kind}
+          occupations={occupationsFor(signingId)}
           position={signIndex + 1}
           total={order.length}
           hasSignature={!!currentSignature}
@@ -338,7 +410,7 @@ export default function GroupBriefingFlow() {
       {step === 'save' && (
         <section aria-label="שמירה" className="space-y-3">
           <p className="text-sm text-gray-700" role="status">
-            {savingRun ? 'שומר את התדריכים — אל תסגור את הדף.' : stats.failed > 0 ? 'חלק מהתדריכים לא נשמרו.' : 'התדריך הקבוצתי הושלם.'}
+            {savingRun ? 'שומר את המסמכים — אל תסגור את הדף.' : stats.failed > 0 ? 'חלק מהמסמכים לא נשמרו.' : 'הכול נשמר.'}
           </p>
           {waitNotice && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800" role="status">{waitNotice}</p>}
           <p className="text-sm text-gray-600">{stats.signed === 1 ? (stats.saved === 1 ? 'החתימה נשמרה' : 'החתימה עוד לא נשמרה') : `נשמרו ${stats.saved} מתוך ${stats.signed} חתימות`}{stats.skipped ? ` · ${stats.skipped === 1 ? 'עובד אחד לא נכח' : `${stats.skipped} לא נכחו`}` : ''}</p>
@@ -391,10 +463,12 @@ function StepIndicator({ step }: { step: Step }) {
 }
 
 function SignStep({
-  worker, language, position, total, hasSignature, onCapture, onConfirm, onSkip, onBack,
+  worker, language, kind, occupations, position, total, hasSignature, onCapture, onConfirm, onSkip, onBack,
 }: {
   worker: WorkerWithDocuments;
   language: BriefingLanguage;
+  kind: GroupKind;
+  occupations: string[];
   position: number;
   total: number;
   hasSignature: boolean;
@@ -403,6 +477,7 @@ function SignStep({
   onSkip: () => void;
   onBack?: () => void;
 }) {
+  const [textReady, setTextReady] = useState(false);
   const [photo, setPhoto] = useState<string | null>(null);
   useEffect(() => {
     let cancelled = false;
@@ -425,14 +500,15 @@ function SignStep({
           <p className="text-sm text-gray-500">שפה: {BRIEFING_LANGUAGE_LABELS[language]}</p>
         </div>
       </div>
-      <p className="rounded-lg bg-gray-50 p-3 text-sm text-gray-800" dir={language === 'hebrew' || language === 'arabic' ? 'rtl' : 'ltr'}>
+      {kind === 'both' && <p className="rounded-lg bg-gray-50 p-3 text-sm text-gray-800" dir={language === 'hebrew' || language === 'arabic' ? 'rtl' : 'ltr'}>
         {BRIEFING_ACKNOWLEDGMENT[language]}
-      </p>
+      </p>}
+      <SummaryAcknowledgment language={language} occupations={occupations} onReady={setTextReady} />
       <div>
         <p className="mb-1 text-sm font-medium text-gray-700">חתימת העובד</p>
         <SignaturePad onCapture={onCapture} />
       </div>
-      <button type="button" onClick={onConfirm} disabled={!hasSignature}
+      <button type="button" onClick={onConfirm} disabled={!hasSignature || !textReady}
         className="w-full rounded-xl bg-orange-500 py-3 font-semibold text-white disabled:opacity-40">
         {position < total ? 'אישור חתימה — לעובד הבא ←' : 'אישור חתימה — סיום ושמירה'}
       </button>

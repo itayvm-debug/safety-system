@@ -250,6 +250,7 @@ export interface WorkerWithDocuments extends Worker {
   vehicles?: Vehicle[];
   foreign_worker_trainings?: ForeignWorkerTraining[];
   occupational_health_exams?: OccupationalHealthExam[];
+  worker_info_summaries?: WorkerInfoSummary[];
   /**
    * Set by the server for every loaded worker (lib/compliance/annotate.ts): the company is temporarily
    * exempt from the 3א foreign-worker training. Missing = not exempt (the issue is shown, never hidden).
@@ -270,6 +271,24 @@ export interface ForeignWorkerTraining {
   file_url: string;
   created_at: string;
   updated_at: string;
+}
+
+/** תמצית מידע לעובד לפי העיסוקים שלו באתר (תקנה 7) — נחתמת יחד עם התדריך הכללי או בנפרד. */
+export interface WorkerInfoSummary {
+  id: string;
+  company_id: string;
+  worker_id: string;
+  /** התדריך הכללי שנחתם באותה חתימה; null = תמצית שנמסרה לבד */
+  briefing_id: string | null;
+  mode: 'system' | 'external';
+  /** קודים מ-lib/briefings/info-summary/catalog.ts */
+  occupations: string[];
+  language: BriefingLanguage;
+  instructor_id: string | null;
+  conducted_by: string | null;
+  file_url: string;
+  given_at: string;
+  created_at: string;
 }
 
 /** בדיקת רופא תעסוקתי — עובד מעל 50 החשוף לרעש (מדיניות חברה 2026-12-15). תוקף שנה, מחושב בקוד. */
@@ -295,7 +314,26 @@ export interface Site {
   created_at: string;
   updated_at: string;
   site_checks?: SiteCheck[];
+  site_items?: SiteItem[];
   manager?: { id: string; full_name: string } | null;
+}
+
+/** פריט באתר שיש לו בדיקות משלו: לוח חשמל, חזית פיגום, חפירה (lib/compliance/site-checks.ts). */
+export interface SiteItem {
+  id: string;
+  company_id: string;
+  site_id: string;
+  kind: string;
+  name: string;
+  is_active: boolean;
+  /** אירוע אחרון שמחייב בדיקה חוזרת */
+  recheck_at: string | null;
+  recheck_reason: string | null;
+  /** שינוי / תיקון אחרון — מחייב גם אישור חדש */
+  reapprove_at: string | null;
+  /** המצב לפני הדיווח האחרון — לביטול דיווח שנעשה בטעות; null = אין מה לבטל */
+  recheck_undo?: Record<string, unknown> | null;
+  created_at: string;
 }
 
 export interface SiteCheck {
@@ -307,6 +345,13 @@ export interface SiteCheck {
   expiry_date: string | null;
   file_url: string;
   notes: string | null;
+  /** null = חובה של האתר כולו */
+  item_id?: string | null;
+  /** signed = נחתם באפליקציה (הקובץ הוא האישור שהופק); document = מסמך שהועלה */
+  method?: 'signed' | 'document';
+  signer_name?: string | null;
+  signer_role?: string | null;
+  signer_license?: string | null;
   created_at: string;
 }
 

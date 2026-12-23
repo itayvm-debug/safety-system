@@ -48,3 +48,13 @@ export async function validateSiteInput(
   }
   return { ok: true, values };
 }
+
+/** The board created with every new site. */
+export const DEFAULT_BOARD_NAME = 'לוח חשמל ראשי';
+
+/** Name of an item on the site ("חזית צפונית"). */
+export function itemName(value: unknown): { ok: true; value: string } | { ok: false; error: string } {
+  const text = optionalText(value, 'השם', 120);
+  if (!text.ok) return text;
+  return text.value ? { ok: true, value: text.value } : { ok: false, error: 'יש לתת שם לזיהוי באתר' };
+}

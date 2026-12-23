@@ -14,9 +14,10 @@ const RELATIONS = {
     height_restrictions: ['many', 'worker_id'], professional_licenses: ['many', 'worker_id'],
     lifting_machine_appointments: ['many', 'worker_id'], manager_licenses: ['many', 'worker_id'],
     vehicles: ['many', 'assigned_manager_id'], subcontractors: ['one', 'subcontractor_id'],
-    foreign_worker_trainings: ['many', 'worker_id'],
+    foreign_worker_trainings: ['many', 'worker_id'], occupational_health_exams: ['many', 'worker_id'],
+    worker_info_summaries: ['many', 'worker_id'],
   },
-  sites: { site_checks: ['many', 'site_id'], workers: ['one', 'manager_id'] },
+  sites: { site_checks: ['many', 'site_id'], site_items: ['many', 'site_id'], workers: ['one', 'manager_id'] },
   vehicles: { vehicle_licenses: ['many', 'vehicle_id'], vehicle_insurances: ['many', 'vehicle_id'] },
   heavy_equipment: { heavy_equipment_insurances: ['many', 'heavy_equipment_id'] },
   company_members: { companies: ['one', 'company_id'], profiles: ['one', 'user_id'] },
@@ -125,7 +126,7 @@ export function createMockSupabase(seed) {
       const key = `${bucket}/${decodeURIComponent(path)}`;
       if (sign) return send(res, 200, { signedURL: `/object/sign/${key}?token=mock` });
       if (req.method === 'POST' || req.method === 'PUT') {
-        storage.set(key, body.length);
+        storage.set(key, body);
         return send(res, 200, { Id: randomUUID(), Key: key });
       }
       if (req.method === 'DELETE') { storage.delete(key); return send(res, 200, {}); }
@@ -139,7 +140,7 @@ export function createMockSupabase(seed) {
 
     const m = /^\/rest\/v1\/(\w+)$/.exec(url.pathname);
     if (!m) return send(res, 404, { message: 'unknown path' });
-    const table = m[1];
+    const table = m[1] === 'site_checks_latest' ? 'site_checks' : m[1];
     const params = url.searchParams;
     const select = params.get('select') ?? '*';
     const single = (req.headers.accept ?? '').includes('vnd.pgrst.object');

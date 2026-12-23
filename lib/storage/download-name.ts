@@ -144,10 +144,14 @@ async function nameParts(db: Db, companyId: string, path: string, entityType: st
       const e = await one(db.from('occupational_health_exams').select(`exam_date, workers!inner(${WORKER}, company_id)`).eq('company_id', companyId).eq('file_url', path).limit(1).maybeSingle());
       return [...workerParts(e?.workers as Row), 'בדיקת רופא תעסוקתי', formatNameDate(e?.exam_date)];
     }
+    case 'worker_info_summaries': {
+      const s = await one(db.from('worker_info_summaries').select(`given_at, workers!inner(${WORKER}, company_id)`).eq('company_id', companyId).eq('file_url', path).limit(1).maybeSingle());
+      return [...workerParts(s?.workers as Row), 'תמצית מידע לעובד', formatNameDate(s?.given_at)];
+    }
     case 'site_checks': {
-      const c = await one(db.from('site_checks').select('check_type, performed_at, sites!inner(name, company_id)').eq('company_id', companyId).eq('file_url', path).limit(1).maybeSingle());
+      const c = await one(db.from('site_checks').select('check_type, performed_at, sites!inner(name, company_id), site_items(name)').eq('company_id', companyId).eq('file_url', path).limit(1).maybeSingle());
       const site = c?.sites as Row | undefined;
-      return [site?.name as string | null, siteCheckType(String(c?.check_type ?? ''))?.label ?? 'מסמך אתר', formatNameDate(c?.performed_at)];
+      return [site?.name as string | null, (c?.site_items as Row | null)?.name as string | null, siteCheckType(String(c?.check_type ?? ''))?.label ?? 'מסמך אתר', formatNameDate(c?.performed_at)];
     }
     default:
       return [];

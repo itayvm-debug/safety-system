@@ -9,11 +9,12 @@
 import type { BriefingLanguage, DocumentStatus, WorkerWithDocuments } from '@/types';
 import { getBriefingStatus, getLatestCompletedSafetyBriefing } from '@/lib/documents/status';
 import { exactEmployeeNumberFirst } from '@/lib/workers/employee-number';
+import { getInfoSummaryState } from '@/lib/compliance/info-summary';
 import { matchesSearch } from '@/lib/search/match';
 
 export type BriefingWorker = Pick<
   WorkerWithDocuments,
-  'id' | 'full_name' | 'id_number' | 'employee_number' | 'is_active' | 'is_foreign_worker' | 'photo_url' | 'subcontractor_id' | 'safety_briefings'
+  'id' | 'full_name' | 'id_number' | 'employee_number' | 'is_active' | 'is_foreign_worker' | 'photo_url' | 'subcontractor_id' | 'safety_briefings' | 'worker_info_summaries' | 'profession'
 > & { subcontractor?: { id: string; name: string } | null };
 
 /** Status of the worker's briefing — the shared engine rule (latest completed briefing). */
@@ -27,7 +28,20 @@ export function needsBriefing(worker: Pick<WorkerWithDocuments, 'safety_briefing
   return s === 'missing' || s === 'expired' || s === 'expiring_soon';
 }
 
+/** What is given in the session: the general briefing with the information summary, or the summary alone. */
+export type GroupKind = 'both' | 'summary';
+
+/** No information summary, or the recorded profession is not covered by it. */
+export function needsInfoSummary(worker: Pick<WorkerWithDocuments, 'worker_info_summaries' | 'profession'>): boolean {
+  return getInfoSummaryState(worker).status !== 'valid';
+}
+
+export function groupStatusOf(worker: BriefingWorker, kind: GroupKind): DocumentStatus {
+  return kind === 'summary' ? getInfoSummaryState(worker).status : briefingStatusOf(worker);
+}
+
 export interface CandidateFilter {
+  kind?: GroupKind;
   query?: string;
   onlyNeeding?: boolean;
   subcontractorId?: string;
@@ -37,7 +51,7 @@ export interface CandidateFilter {
 export function briefingCandidates<W extends BriefingWorker>(workers: W[], f: CandidateFilter = {}): W[] {
   const found = workers
     .filter((w) => w.is_active)
-    .filter((w) => !f.onlyNeeding || needsBriefing(w))
+    .filter((w) => !f.onlyNeeding || (f.kind === 'summary' ? needsInfoSummary(w) : needsBriefing(w)))
     .filter((w) => !f.subcontractorId || w.subcontractor_id === f.subcontractorId)
     .filter((w) => matchesSearch(f.query, [w.full_name, w.id_number, w.employee_number]))
     .sort((a, b) => a.full_name.localeCompare(b.full_name, 'he'));

@@ -31,6 +31,10 @@ const COMPANY_SCOPED_TABLES = [
   'lifting_equipment',
   'lifting_machine_appointments',
   'entity_notes',
+  'worker_info_summaries',
+  'sites',
+  'site_items',
+  'site_checks',
 ] as const;
 
 // Worker-scoped tables: no company_id column; filtered via worker_id IN (company worker IDs).

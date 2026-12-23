@@ -7,6 +7,7 @@
  * The loader returns the exact shape the shared engines need, plus an explicit
  * `failed` / `truncated` state that callers must show instead of a green screen.
  */
+import { withLatestChecks } from '@/lib/compliance/site-loader';
 import type { createServiceClient } from '@/lib/supabase/server';
 import type { WorkerWithDocuments, Vehicle, HeavyEquipment, LiftingEquipment, EntityNote, Site } from '@/types';
 import { WORKER_COMPLIANCE_EMBED, SITE_SELECT, loadCompanyCompliance, annotateWorkers } from '@/lib/compliance/annotate';
@@ -56,17 +57,20 @@ export async function loadIssueData(supabase: Supabase, companyId: string): Prom
   ])) as unknown as ListResult[];
   const compliance = await loadCompanyCompliance(supabase, companyId);
 
-  const failed = results.some(r => Boolean(r.error));
+  const siteRows = results[results.length - 1].data;
+  const sites = await withLatestChecks(supabase, companyId, siteRows).catch(() => null);
+
+  const failed = results.some(r => Boolean(r.error)) || sites === null;
   const truncated = results.some(r => typeof r.count === 'number' && r.count > (r.data?.length ?? 0));
   if (failed) console.error('[issue-data] one or more queries failed for the active company');
 
-  const [w, v, h, l, n, s, st] = results.map(r => (r.data ?? []) as unknown[]);
+  const [w, v, h, l, n, s] = results.map(r => (r.data ?? []) as unknown[]);
   return {
     workers: annotateWorkers(w as WorkerWithDocuments[], compliance),
     vehicles: v as Vehicle[],
     heavy: h as HeavyEquipment[],
     lifting: l as LiftingEquipment[],
-    sites: st as Site[],
+    sites: sites ?? [],
     notes: n as EntityNote[],
     subcontractors: s as Array<{ id: string; name: string }>,
     failed,

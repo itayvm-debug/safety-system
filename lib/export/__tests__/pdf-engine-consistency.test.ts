@@ -143,6 +143,7 @@ function worker(overrides: Partial<WorkerWithDocuments> = {}): WorkerWithDocumen
     created_at: '2026-01-01T00:00:00Z',
     updated_at: '2026-01-01T00:00:00Z',
     documents: [doc('id_document', null), doc('height_permit', future(200))],
+    worker_info_summaries: [{ id: 'is1', company_id: 'c', worker_id: 'w', briefing_id: null, mode: 'system', occupations: ['labourer'], language: 'hebrew', instructor_id: 'i', conducted_by: null, file_url: 'briefings/s.pdf', given_at: '2026-01-01', created_at: '2026-01-01T00:00:00Z' }],
     safety_briefings: [briefing()],
     height_restrictions: [],
     lifting_machine_appointments: [],

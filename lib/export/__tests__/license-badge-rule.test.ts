@@ -52,6 +52,7 @@ function worker(extra: Partial<WorkerWithDocuments>): WorkerWithDocuments {
       { id: 'd1', doc_type: 'id_document', file_url: 'id.pdf', expiry_date: null, is_required: true },
       { id: 'd2', doc_type: 'height_permit', file_url: 'h.pdf', expiry_date: d(200), is_required: true },
     ],
+    worker_info_summaries: [{ id: 'is1', company_id: 'c', worker_id: 'w', briefing_id: null, mode: 'system', occupations: ['labourer'], language: 'hebrew', instructor_id: 'i', conducted_by: null, file_url: 'briefings/s.pdf', given_at: '2026-01-01', created_at: '2026-01-01T00:00:00Z' }],
     safety_briefings: [{ id: 'b1', instructor_id: 'instructor-1', briefed_at: d(0), expires_at: d(300), created_at: '2026-01-01T00:00:00Z' }],
     height_restrictions: [], lifting_machine_appointments: [],
     professional_licenses: [], vehicles: [],

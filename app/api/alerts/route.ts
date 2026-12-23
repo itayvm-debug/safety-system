@@ -3,6 +3,7 @@ import { createServiceClient } from '@/lib/supabase/server';
 import { getCurrentCompanyContext } from '@/lib/auth/company-context';
 import { buildAllIssues } from '@/lib/documents/issues';
 import type { Issue } from '@/lib/documents/issues';
+import { withLatestChecks } from '@/lib/compliance/site-loader';
 import { WORKER_COMPLIANCE_EMBED, SITE_SELECT, withCompanyCompliance } from '@/lib/compliance/annotate';
 
 const SEVERITY: Record<Issue['status'], number> = {
@@ -64,7 +65,7 @@ export async function GET() {
     vehiclesRes.data ?? [],
     heavyRes.data ?? [],
     liftingRes.data ?? [],
-    sitesRes.data ?? [],
+    await withLatestChecks(supabase, companyId, sitesRes.data),
   );
 
   const sorted = issues.sort((a, b) => (SEVERITY[b.status] ?? 0) - (SEVERITY[a.status] ?? 0));

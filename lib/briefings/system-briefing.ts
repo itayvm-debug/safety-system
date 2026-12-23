@@ -11,7 +11,7 @@
  * Browser only (canvas, pdf-lib). Shared by the single-worker flow (SafetyBriefingCard) and the
  * group briefing (2026-11-20) so both produce exactly the same signed document.
  */
-import type { BriefingInstructor, BriefingLanguage, SafetyBriefing, WorkerWithDocuments } from '@/types';
+import type { BriefingInstructor, BriefingLanguage, SafetyBriefing, WorkerInfoSummary, WorkerWithDocuments } from '@/types';
 import { fitInBox } from '@/lib/documents/signature-fit';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
 import { toUserMessage } from '@/lib/http/user-messages';
@@ -314,7 +314,7 @@ export async function generateBriefingPDF({
  */
 export const SIGNATURE_BLOCK_BOTTOM_PT = 105;
 
-/** The upload limit (30 per 10 minutes per user) was reached; nothing was recorded. */
+/** The upload limit (60 per 10 minutes per user) was reached; nothing was recorded. */
 export class RateLimitedError extends Error {
   constructor(public readonly retryAfterSec: number, message: string) {
     super(message);
@@ -328,12 +328,16 @@ export function briefingDateToday(): string {
 }
 
 /**
- * PDF → upload → record. Throws an Error with a Hebrew message at the step that failed;
- * nothing is recorded unless the PDF was generated and uploaded.
+ * PDF → upload → record. The information summary for the worker's occupations is a second document
+ * signed with the same signature and recorded in the same request (owner, 2026-12-23). Throws an Error with a Hebrew message at the step that failed;
+ * nothing is recorded unless both PDFs were generated and uploaded.
  */
+/** The briefing PDF of an unfinished save, reused when the same signature is saved again (rate limit, retry). */
+let pending: { key: string; path: string } | null = null;
+
 export async function saveSystemBriefing(
   {
-    worker, language, instructor, signatureDataUrl, templateUrl, briefedAt = briefingDateToday(),
+    worker, language, instructor, signatureDataUrl, templateUrl, occupations, briefedAt = briefingDateToday(),
   }: {
     worker: BriefingWorker;
     language: BriefingLanguage;
@@ -341,14 +345,17 @@ export async function saveSystemBriefing(
     instructor: Pick<BriefingInstructor, 'id' | 'full_name' | 'id_number' | 'role'>;
     signatureDataUrl: string;
     templateUrl: string;
+    /** What the worker does on site (lib/briefings/info-summary/catalog.ts). */
+    occupations: readonly string[];
     briefedAt?: string;
   },
   onStatus: (status: string) => void = () => {},
-): Promise<SafetyBriefing> {
+): Promise<SafetyBriefing & { info_summary: WorkerInfoSummary }> {
   const conductedBy = instructorLine(instructor);
+  const key = [worker.id, language, instructor.id, briefedAt, templateUrl, signatureDataUrl].join('|');
   onStatus('מייצר PDF...');
-  let pdfBlob: Blob;
-  try {
+  let pdfBlob: Blob | null = null;
+  if (pending?.key !== key) try {
     pdfBlob = await generateBriefingPDF({ worker, language, conductedBy, signatureDataUrl, briefedAt, templateUrl });
   } catch (e) {
     console.error('[briefing] PDF generation failed:', e);
@@ -358,11 +365,16 @@ export async function saveSystemBriefing(
   onStatus('מעלה PDF...');
   let filePath: string;
   try {
-    filePath = await uploadGeneratedPdf(pdfBlob, 'briefings', 'briefing.pdf');
+    filePath = pdfBlob ? await uploadGeneratedPdf(pdfBlob, 'briefings', 'briefing.pdf') : pending!.path;
+    pending = { key, path: filePath };
   } catch (e) {
     if (e instanceof UploadError && e.status === 429) throw new RateLimitedError(e.retryAfterSeconds || 60, e.message);
     throw new Error(toUserMessage(e, 'העלאת התדריך נכשלה — נסה שוב.'));
   }
+
+  onStatus('מייצר את תמצית המידע...');
+  const { uploadInfoSummary } = await import('./info-summary/document');
+  const summaryPath = await uploadInfoSummary({ worker, language, occupations, instructor, signatureDataUrl, date: briefedAt });
 
   onStatus('שומר...');
   const res = await fetch('/api/safety-briefings', {
@@ -375,9 +387,11 @@ export async function saveSystemBriefing(
       instructor_id: instructor.id,
       file_url: filePath,
       briefed_at: briefedAt,
+      info_summary: { occupations, file_url: summaryPath },
     }),
   });
-  const saved = (await res.json().catch(() => ({}))) as SafetyBriefing & { error?: string };
+  const saved = (await res.json().catch(() => ({}))) as SafetyBriefing & { info_summary: WorkerInfoSummary; error?: string };
+  pending = null; // the server may have used or removed the file
   if (!res.ok) throw new Error(toUserMessage(saved.error, 'שמירת התדריך נכשלה — נסה שוב.'));
   return saved;
 }

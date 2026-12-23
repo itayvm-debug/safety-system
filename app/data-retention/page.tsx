@@ -24,6 +24,12 @@ const rows = [
     basis: 'חובה חוקית',
   },
   {
+    category: 'תמציות מידע לעובד',
+    table: 'worker_info_summaries',
+    retention: 'כל תקופת ההעסקה (אין תאריך תפוגה)',
+    basis: 'חובה חוקית',
+  },
+  {
     category: 'מינויי מפעיל מכונה',
     table: 'lifting_machine_appointments',
     retention: '7 שנים (מסמך משפטי)',

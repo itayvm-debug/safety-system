@@ -1,3 +1,4 @@
+import { getInfoSummaryState } from '@/lib/compliance/info-summary';
 import { getWorkerIdentifierValue } from '@/lib/workers/identifier';
 import {
   getDocumentStatus,
@@ -171,6 +172,7 @@ export function buildWorkersHtml(workers: WorkerWithDocuments[], title: string, 
 
     const heightLabel   = STATUS_LABELS[getHeightCombinedStatus(heightPermit, w.height_restrictions ?? [])];
     const briefingLabel = STATUS_LABELS[getBriefingStatus(latestBriefing)];
+    const summaryLabel  = STATUS_LABELS[getInfoSummaryState(w).status];
     const visaLabel     = w.is_foreign_worker
       ? STATUS_LABELS[getDocumentStatus(visa?.file_url ?? null, visa?.expiry_date ?? null, true, true)]
       : '—';
@@ -187,13 +189,14 @@ export function buildWorkersHtml(workers: WorkerWithDocuments[], title: string, 
       <td style="color:${statusColor(heightLabel)};font-weight:600">${heightLabel}</td>
       <td style="color:${statusColor(visaLabel)};font-weight:600">${visaLabel}</td>
       <td style="color:${statusColor(briefingLabel)};font-weight:600">${briefingLabel}</td>
+      <td style="color:${statusColor(summaryLabel)};font-weight:600">${summaryLabel}</td>
       <td style="color:${statusColor(overallLabel)};font-weight:600">${overallLabel}</td>
       <td>${issueDetails}</td>
       <td>${w.is_active ? 'פעיל' : 'לא פעיל'}</td>
     </tr>`;
   });
 
-  const headers = ['שם מלא', EMPLOYEE_NUMBER_LABEL, 'מספר מזהה', 'סוג', 'קבלן משנה', 'פרויקט', 'עבודה בגובה', 'אשרת עבודה', 'תדריך', 'סטטוס', 'פירוט ליקויים', 'פעיל'];
+  const headers = ['שם מלא', EMPLOYEE_NUMBER_LABEL, 'מספר מזהה', 'סוג', 'קבלן משנה', 'פרויקט', 'עבודה בגובה', 'אשרת עבודה', 'תדריך', 'תמצית מידע', 'סטטוס', 'פירוט ליקויים', 'פעיל'];
   return buildHtmlPages(title, headers, rows, workers.length, 12, branding);
 }
 

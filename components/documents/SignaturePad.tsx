@@ -12,7 +12,7 @@ import { inkBounds } from '@/lib/documents/signature-fit';
 /** Inline pad height — at least 200px (the height-ban pad was 110px, too narrow to sign). */
 const PAD_HEIGHT = 'clamp(200px, 50vw, 260px)';
 
-export default function SignaturePad({ onCapture }: { onCapture: (dataUrl: string) => void }) {
+export default function SignaturePad({ onCapture, label = 'חתימת העובד' }: { onCapture: (dataUrl: string) => void; label?: string }) {
   const [fullScreen, setFullScreen] = useState(false);
   const [preview, setPreview] = useState('');
   const [inlineKey, setInlineKey] = useState(0);
@@ -44,6 +44,7 @@ export default function SignaturePad({ onCapture }: { onCapture: (dataUrl: strin
 
       {fullScreen && (
         <FullScreenSigner
+          label={label}
           onCancel={() => setFullScreen(false)}
           onConfirm={(url) => { setFullScreen(false); setPreview(url); onCapture(url); }}
         />
@@ -52,7 +53,7 @@ export default function SignaturePad({ onCapture }: { onCapture: (dataUrl: strin
   );
 }
 
-function FullScreenSigner({ onConfirm, onCancel }: { onConfirm: (url: string) => void; onCancel: () => void }) {
+function FullScreenSigner({ label, onConfirm, onCancel }: { label: string; onConfirm: (url: string) => void; onCancel: () => void }) {
   const [signature, setSignature] = useState('');
   const [padKey, setPadKey] = useState(0);
 
@@ -64,10 +65,10 @@ function FullScreenSigner({ onConfirm, onCancel }: { onConfirm: (url: string) =>
   }, []);
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="חתימת העובד" className="fixed inset-0 z-[60] flex flex-col bg-gray-100" dir="rtl">
+    <div role="dialog" aria-modal="true" aria-label={label} className="fixed inset-0 z-[60] flex flex-col bg-gray-100" dir="rtl">
       <div className="flex items-center justify-between gap-2 bg-white border-b border-gray-200 px-4 py-2"
         style={{ paddingTop: 'max(0.5rem, env(safe-area-inset-top))' }}>
-        <p className="text-sm font-semibold text-gray-900">חתימת העובד</p>
+        <p className="text-sm font-semibold text-gray-900">{label}</p>
         <p className="text-xs text-gray-500 portrait:block landscape:hidden">לשטח רחב יותר — סובב את הטלפון לרוחב</p>
       </div>
       <div className="flex-1 p-3 min-h-0">

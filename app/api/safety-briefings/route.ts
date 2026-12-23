@@ -7,6 +7,7 @@ import { serverErrorResponse } from '@/lib/http/api-errors';
 import { briefingExpiryDate } from '@/lib/briefings/expiry';
 import { NO_INSTRUCTOR_MESSAGE, briefingRequiresInstructor, isInstructorQualified } from '@/lib/briefings/instructors';
 import type { BriefingInstructor } from '@/types';
+import { isBriefingLanguage, parseSummaryInput } from '@/lib/briefings/info-summary/server';
 
 export async function POST(request: NextRequest) {
   const { context, error } = await requireCompanyAdminRole();
@@ -68,6 +69,12 @@ export async function POST(request: NextRequest) {
   const fileCheck = await validateFileFields(supabase, companyId, { signature_url, file_url });
   if (!fileCheck.ok) return fileCheck.error;
 
+  // תמצית מידע לעובד signed together with the briefing (one signature, two documents)
+  const withSummary = body.info_summary !== undefined && body.info_summary !== null;
+  const summary = withSummary ? parseSummaryInput(body.info_summary, companyId) : null;
+  if (summary && !summary.ok) return NextResponse.json({ error: summary.error }, { status: 400 });
+  if (summary && !isBriefingLanguage(language)) return NextResponse.json({ error: 'יש לבחור שפה' }, { status: 400 });
+
   const { data, error: dbError } = await supabase
     .from('safety_briefings')
     .insert({
@@ -85,7 +92,32 @@ export async function POST(request: NextRequest) {
     .single();
 
   if (dbError) return serverErrorResponse(dbError, '/api/safety-briefings');
-  return NextResponse.json(data);
+  if (!summary?.ok) return NextResponse.json(data);
+
+  const { data: savedSummary, error: summaryError } = await supabase
+    .from('worker_info_summaries')
+    .insert({
+      company_id: companyId,
+      worker_id,
+      briefing_id: data.id,
+      mode,
+      occupations: summary.occupations,
+      language,
+      instructor_id: instructor?.id ?? null,
+      conducted_by: instructor?.full_name ?? null,
+      file_url: summary.file_url,
+      given_at: briefed_at,
+      created_by: context.userId,
+    })
+    .select()
+    .single();
+  if (summaryError) {
+    // Both or neither: the worker signed once for the two documents.
+    const { error: undoError } = await supabase.from('safety_briefings').delete().eq('id', data.id);
+    if (undoError) console.error('[safety-briefings] a briefing was kept without its summary:', data.id, undoError.message);
+    return serverErrorResponse(summaryError, '/api/safety-briefings');
+  }
+  return NextResponse.json({ ...data, info_summary: savedSummary });
 }
 
 export async function DELETE(request: NextRequest) {

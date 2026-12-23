@@ -13,29 +13,18 @@ import DownloadFileButton from '@/components/DownloadFileButton';
 import { getDocumentStatus, getSiteStatus } from '@/lib/documents/status';
 import { siteCheckStates, type SiteCheckState } from '@/lib/compliance/site-checks';
 import { formatDateIL } from '@/lib/utils/date';
-import { toUserMessage } from '@/lib/http/user-messages';
-import { connectionErrorMessage } from '@/lib/http/connection-error';
+import SignCheckForm from './SignCheckForm';
+import SiteItemsSection from './SiteItemsSection';
+import { send } from './site-api';
 import { ManagerSelect } from './SitesClient';
 import { intervalLabel } from '@/lib/compliance/interval-label';
 
-async function send(url: string, method: string, body?: unknown): Promise<{ ok: true; data: unknown } | { ok: false; userMessage: string }> {
-  try {
-    const res = await fetch(url, {
-      method,
-      headers: body ? { 'Content-Type': 'application/json' } : undefined,
-      body: body ? JSON.stringify(body) : undefined,
-    });
-    const data = (await res.json().catch(() => ({}))) as { error?: string };
-    if (!res.ok) return { ok: false, userMessage: toUserMessage(data.error, 'הפעולה נכשלה — נסה שוב.') };
-    return { ok: true, data };
-  } catch {
-    return { ok: false, userMessage: connectionErrorMessage() };
-  }
-}
+/** GET /api/sites/[id] adds the company name, printed on checks signed in the app. */
+export type SiteWithCompany = Site & { company_name?: string };
 
 export default function SiteDetailClient({ siteId, canManage }: { siteId: string; canManage: boolean }) {
   const router = useRouter();
-  const [site, setSite] = useState<Site | null>(null);
+  const [site, setSite] = useState<SiteWithCompany | null>(null);
   const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
@@ -43,7 +32,7 @@ export default function SiteDetailClient({ siteId, canManage }: { siteId: string
     send(`/api/sites/${siteId}`, 'GET').then((r) => {
       if (!alive) return;
       if (!r.ok) setLoadError(r.userMessage);
-      else setSite(r.data as Site);
+      else setSite(r.data as SiteWithCompany);
     });
     return () => { alive = false; };
   }, [siteId]);
@@ -63,11 +52,15 @@ export default function SiteDetailClient({ siteId, canManage }: { siteId: string
 
   return (
     <div className="space-y-4">
-      <SiteHeader site={site} overall={overall} canManage={canManage} onSaved={setSite}
+      <SiteHeader site={site} overall={overall} canManage={canManage} onSaved={(row) => setSite((s) => (s ? { ...s, ...row } : s))}
         onDeleted={() => { router.push('/sites'); router.refresh(); }} />
+      <SiteItemsSection site={site} states={states} canManage={canManage}
+        onItemsChange={(update) => setSite((s) => (s ? { ...s, site_items: update(s.site_items ?? []) } : s))}
+        onAdded={addCheck} onRemoved={removeCheck} />
       <div className="space-y-3">
-        {states.map((st) => (
-          <CheckCard key={st.type.code} siteId={site.id} state={st} canManage={canManage}
+        <h2 className="text-lg font-bold text-gray-900">מסמכי האתר</h2>
+        {states.filter((st) => !st.item).map((st) => (
+          <CheckCard key={st.type.code} site={site} state={st} canManage={canManage}
             history={(site.site_checks ?? []).filter((c) => c.check_type === st.type.code)}
             onAdded={addCheck} onRemoved={removeCheck} />
         ))}
@@ -150,12 +143,14 @@ function SiteHeader({ site, overall, canManage, onSaved, onDeleted }: {
   );
 }
 
-function CheckCard({ siteId, state, canManage, history, onAdded, onRemoved }: {
-  siteId: string; state: SiteCheckState; canManage: boolean; history: SiteCheck[];
+export function CheckCard({ site, state, canManage, history, onAdded, onRemoved }: {
+  site: SiteWithCompany; state: SiteCheckState; canManage: boolean; history: SiteCheck[];
   onAdded: (c: SiteCheck) => void; onRemoved: (id: string) => void;
 }) {
-  const { type, latest, status } = state;
-  const [adding, setAdding] = useState(false);
+  const { type, item, latest, status } = state;
+  const [adding, setAdding] = useState<null | 'sign' | 'upload'>(null);
+  const interval = type.days === 1 ? 'בכל יום עבודה' : type.days === 7 ? 'אחת לשבוע' : type.months ? intervalLabel(type.months) : '';
+  const formLabel = item ? `${type.label}, ${item.name}` : type.label;
   const [showHistory, setShowHistory] = useState(false);
 
   return (
@@ -163,11 +158,11 @@ function CheckCard({ siteId, state, canManage, history, onAdded, onRemoved }: {
       <div className="flex items-start justify-between gap-2">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
-            <h2 className="font-medium text-gray-900">{type.label}</h2>
+            <h4 className="font-medium text-gray-900">{type.label}</h4>
             {!type.required && <span className="text-xs text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">לפי הצורך</span>}
           </div>
           <p className="text-xs text-gray-400 mt-0.5">
-            {type.regulation}{type.months ? ` · ${intervalLabel(type.months)}` : ''}
+            {type.regulation}{interval && ` · ${interval}`}
           </p>
         </div>
         <StatusBadge status={status} size="sm" />
@@ -175,14 +170,19 @@ function CheckCard({ siteId, state, canManage, history, onAdded, onRemoved }: {
       <p className="text-xs text-gray-500">{type.hint}</p>
       {latest && (
         <div className="text-sm text-gray-700 flex items-center gap-3 flex-wrap">
-          <span>אחרון: {formatDateIL(latest.performed_at)}{latest.expiry_date ? ` · בתוקף עד ${formatDateIL(latest.expiry_date)}` : ''}</span>
+          <span>אחרון: {formatDateIL(latest.performed_at)}{latest.expiry_date ? ` · ${type.days ? 'הבדיקה הבאה עד' : 'בתוקף עד'} ${formatDateIL(latest.expiry_date)}` : ''}{latest.signer_name ? ` · חתם: ${latest.signer_name}` : ''}</span>
           <DownloadFileButton path={latest.file_url} className="text-sm text-orange-500 hover:text-orange-600 disabled:opacity-50" />
         </div>
       )}
       <div className="flex items-center gap-3">
+        {canManage && !adding && type.sign && (
+          <button type="button" onClick={() => setAdding('sign')} className="rounded-lg bg-orange-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-orange-600">
+            חתום על בדיקה
+          </button>
+        )}
         {canManage && !adding && (
-          <button type="button" onClick={() => setAdding(true)} className="text-sm text-orange-600 hover:text-orange-700">
-            {latest ? '+ עדכון / בדיקה חדשה' : '+ הוסף'}
+          <button type="button" onClick={() => setAdding('upload')} className="text-sm text-orange-600 hover:text-orange-700">
+            {type.sign ? 'העלה מסמך' : latest ? '+ עדכון / בדיקה חדשה' : '+ הוסף'}
           </button>
         )}
         {history.length > 0 && (
@@ -191,8 +191,10 @@ function CheckCard({ siteId, state, canManage, history, onAdded, onRemoved }: {
           </button>
         )}
       </div>
-      {adding && <AddCheckForm siteId={siteId} typeCode={type.code} label={type.label}
-        onCancel={() => setAdding(false)} onAdded={(c) => { onAdded(c); setAdding(false); }} />}
+      {adding === 'sign' && <SignCheckForm site={site} item={item} type={type}
+        onCancel={() => setAdding(null)} onAdded={(c) => { onAdded(c); setAdding(null); }} />}
+      {adding === 'upload' && <AddCheckForm siteId={site.id} itemId={item?.id ?? null} typeCode={type.code} label={formLabel}
+        onCancel={() => setAdding(null)} onAdded={(c) => { onAdded(c); setAdding(null); }} />}
       {showHistory && (
         <ul className="space-y-1 border-t border-gray-100 pt-2">
           {history.slice().sort((a, b) => b.performed_at.localeCompare(a.performed_at)).map((c) => (
@@ -204,8 +206,8 @@ function CheckCard({ siteId, state, canManage, history, onAdded, onRemoved }: {
   );
 }
 
-function AddCheckForm({ siteId, typeCode, label, onCancel, onAdded }: {
-  siteId: string; typeCode: string; label: string; onCancel: () => void; onAdded: (c: SiteCheck) => void;
+function AddCheckForm({ siteId, itemId, typeCode, label, onCancel, onAdded }: {
+  siteId: string; itemId: string | null; typeCode: string; label: string; onCancel: () => void; onAdded: (c: SiteCheck) => void;
 }) {
   const [date, setDate] = useState('');
   const [notes, setNotes] = useState('');
@@ -217,7 +219,7 @@ function AddCheckForm({ siteId, typeCode, label, onCancel, onAdded }: {
     setError('');
     if (!fileUrl) { setError('יש להעלות קובץ.'); return; }
     setBusy(true);
-    const r = await send(`/api/sites/${siteId}/checks`, 'POST', { check_type: typeCode, performed_at: date, file_url: fileUrl, notes: notes || null });
+    const r = await send(`/api/sites/${siteId}/checks`, 'POST', { check_type: typeCode, item_id: itemId, performed_at: date, file_url: fileUrl, notes: notes || null });
     setBusy(false);
     if (!r.ok) { setError(r.userMessage); return; }
     onAdded(r.data as SiteCheck);
@@ -259,7 +261,7 @@ function HistoryRow({ check, canManage, onRemoved }: { check: SiteCheck; canMana
   }
   return (
     <li className="text-sm text-gray-600 flex items-center gap-3 flex-wrap">
-      <span>{formatDateIL(check.performed_at)}{check.notes ? ` · ${check.notes}` : ''}</span>
+      <span>{formatDateIL(check.performed_at)}{check.signer_name ? ` · ${check.signer_name}` : ''}{check.notes ? ` · ${check.notes}` : ''}</span>
       <DownloadFileButton path={check.file_url} className="text-xs text-orange-500 hover:text-orange-600 disabled:opacity-50" />
       {canManage && (confirm ? (
         <span className="flex items-center gap-2">

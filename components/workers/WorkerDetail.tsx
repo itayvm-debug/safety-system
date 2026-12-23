@@ -21,6 +21,7 @@ import { getWorkerIdentifierLabel, getWorkerIdentifierValue } from '@/lib/worker
 import { getDocumentStatus, getWorkerStatus, isWorkVisaLocked } from '@/lib/documents/status';
 import { buildWorkerIssues, Issue } from '@/lib/documents/issues';
 import StatusBadge from '@/components/StatusBadge';
+import InfoSummaryCard from '@/components/workers/InfoSummaryCard';
 import SafetyBriefingCard from '@/components/workers/SafetyBriefingCard';
 import HeightBanCard from '@/components/workers/HeightBanCard';
 import LiftingMachineAppointmentCard from '@/components/workers/LiftingMachineAppointmentCard';
@@ -41,7 +42,7 @@ import ForeignTrainingCard from '@/components/workers/ForeignTrainingCard';
 import OccupationalHealthCard, { type OccupationalFields } from '@/components/workers/OccupationalHealthCard';
 import { cameraErrorMessage } from '@/lib/camera/camera-error';
 import { heightPermitMaxExpiry } from '@/lib/compliance/height-permit';
-import type { ForeignWorkerTraining, OccupationalHealthExam } from '@/types';
+import type { ForeignWorkerTraining, OccupationalHealthExam, WorkerInfoSummary } from '@/types';
 import { openStoredFile } from '@/lib/storage/file-viewer';
 
 interface WorkerDetailProps {
@@ -161,6 +162,7 @@ export default function WorkerDetail({ worker, canManage = true }: WorkerDetailP
   const [localVehicles, setLocalVehicles] = useState<Vehicle[]>(worker.vehicles ?? []);
   const [localTrainings, setLocalTrainings] = useState<ForeignWorkerTraining[]>(worker.foreign_worker_trainings ?? []);
   const [localExams, setLocalExams] = useState<OccupationalHealthExam[]>(worker.occupational_health_exams ?? []);
+  const [localSummaries, setLocalSummaries] = useState<WorkerInfoSummary[]>(worker.worker_info_summaries ?? []);
   const [localOccupational, setLocalOccupational] = useState<OccupationalFields>({
     birth_year: worker.birth_year ?? null,
     profession: worker.profession ?? null,
@@ -195,6 +197,7 @@ export default function WorkerDetail({ worker, canManage = true }: WorkerDetailP
     vehicles: localVehicles,
     foreign_worker_trainings: localTrainings,
     occupational_health_exams: localExams,
+    worker_info_summaries: localSummaries,
     ...localOccupational,
     first_entry_date: localEntry.first_entry_date,
     citizenship: localEntry.citizenship,
@@ -207,11 +210,11 @@ export default function WorkerDetail({ worker, canManage = true }: WorkerDetailP
   const workerIssues = buildWorkerIssues(workerWithLocalData);
 
   const docIssues = workerIssues.filter(
-    (i) => !i.id.match(/-(height|briefing|crane|proflicense|manlicense|vehlicense|vehins|foreign-training|foreman-registry|occupational-health)/)
+    (i) => !i.id.match(/-(height|briefing|info-summary|crane|proflicense|manlicense|vehlicense|vehins|foreign-training|foreman-registry|occupational-health)/)
   );
   const foreignTrainingIssues = workerIssues.filter((i) => i.id.endsWith('-foreign-training'));
   const occupationalIssues = workerIssues.filter((i) => i.id.endsWith('-occupational-health'));
-  const briefingIssues = workerIssues.filter((i) => i.id.includes('-briefing'));
+  const briefingIssues = workerIssues.filter((i) => i.id.includes('-briefing') || i.id.endsWith('-info-summary'));
   const heightIssues = workerIssues.filter((i) => i.id.includes('-height'));
   const licenseIssues = workerIssues.filter((i) => i.id.includes('-proflicense'));
   const craneIssues = workerIssues.filter((i) => i.id.includes('-crane'));
@@ -388,15 +391,17 @@ export default function WorkerDetail({ worker, canManage = true }: WorkerDetailP
 
       {/* תדריך בטיחות */}
       <Section
-        title="תדריך בטיחות"
+        title="תדריך בטיחות ותמצית מידע"
         defaultOpen={briefingIssues.length > 0}
         issueCount={briefingIssues.length}
       >
         <SafetyBriefingCard
-          worker={worker}
+          worker={workerWithLocalData}
           briefings={localBriefings}
           onBriefingsChange={setLocalBriefings}
+          onSummarySaved={(s) => setLocalSummaries((prev) => [s, ...prev])}
         />
+        <InfoSummaryCard worker={workerWithLocalData} summaries={localSummaries} onChange={setLocalSummaries} />
       </Section>
 
       {/* הדרכה נוספת לעובד זר (תקנה 3א) */}

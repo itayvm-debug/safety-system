@@ -15,11 +15,13 @@ export default function TemplateViewer({
   title = 'מסמך בטיחות',
   onContinue,
   onBack,
+  continueLabel = 'קראתי והבנתי — המשך לחתימה ←',
 }: {
   src: string;
   title?: string;
   onContinue: () => void;
   onBack: () => void;
+  continueLabel?: string;
 }) {
   const [fullScreen, setFullScreen] = useState(false);
   const pages = templatePageUrls(src);
@@ -61,7 +63,7 @@ export default function TemplateViewer({
       </div>
       <div className="flex gap-2 mt-3">
         <button onClick={onContinue} className="px-4 py-2 bg-orange-500 text-white text-sm rounded-lg hover:bg-orange-600">
-          קראתי והבנתי — המשך לחתימה ←
+          {continueLabel}
         </button>
         <button onClick={onBack} className="px-3 py-2 border border-gray-300 text-sm rounded-lg hover:bg-gray-50">חזרה</button>
       </div>
@@ -81,7 +83,7 @@ export default function TemplateViewer({
           <div className="bg-white border-t border-gray-200 px-4 py-3" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
             <button type="button" onClick={() => { setFullScreen(false); onContinue(); }}
               className="w-full py-3 bg-orange-500 text-white text-sm font-semibold rounded-lg">
-              קראתי והבנתי — המשך לחתימה ←
+              {continueLabel}
             </button>
           </div>
         </div>

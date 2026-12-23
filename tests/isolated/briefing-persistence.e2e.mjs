@@ -10,11 +10,11 @@
 //
 // Usage (from the repository root):
 //   node tests/isolated/briefing-persistence.e2e.mjs --workdir <empty or previous work dir>
-//        [--skip-build] [--sw <path to an alternative public/sw.js>] [--keep]
+//        [--skip-build] [--sw <path to an alternative public/sw.js>] [--keep] [--out <dir for the generated PDFs and screenshots>]
 import { spawn, spawnSync } from 'node:child_process';
 import { createHmac, randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, rmSync, copyFileSync, symlinkSync } from 'node:fs';
+import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, rmSync, copyFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, resolve, basename } from 'node:path';
 import { createMockSupabase } from './mock-supabase.mjs';
@@ -27,6 +27,7 @@ const SW_OVERRIDE = arg('--sw');
 // Application source to build (default: this repository). Lets the same scenario run
 // against an exported commit, e.g. `git archive <sha> | tar -x -C <dir>`.
 const SOURCE = resolve(arg('--source') ?? REPO);
+const OUT = arg('--out') && resolve(arg('--out'));
 const SKIP_BUILD = args.includes('--skip-build');
 const MOCK_PORT = 54399;
 const APP_PORT = 3999;
@@ -83,6 +84,10 @@ const C = '11111111-1111-4111-8111-111111111111';
 const U = '22222222-2222-4222-8222-222222222222';
 const W1 = '33333333-3333-4333-8333-333333333331';
 const W2 = '33333333-3333-4333-8333-333333333332';
+const W3 = '33333333-3333-4333-8333-333333333333';
+const S1 = '66666666-6666-4666-8666-666666666661';
+const BOARD = '77777777-7777-4777-8777-777777777771';
+const NAME3 = 'בדיקה תמצית-מידע';
 const NAME1 = 'בדיקה תדריך-בלבד';
 const NAME2 = 'בדיקה אשרה-פגה';
 const created = '2026-01-01T08:00:00.000Z';
@@ -91,7 +96,7 @@ const worker = (id, full_name, passport) => ({
   id, company_id: C, full_name, is_foreign_worker: true, passport_number: passport, national_id: null,
   phone: null, notes: null, project_name: null, photo_url: null, subcontractor_id: null,
   responsible_manager_id: null, is_crane_operator: false, is_responsible_site_manager: false,
-  is_active: true, is_archived: false, created_at: created, updated_at: created,
+  is_active: true, is_archived: false, birth_year: 1995, profession: 'פועל בניין', created_at: created, updated_at: created,
 });
 const doc = (worker_id, doc_type, expiry_date) => ({
   id: randomUUID(),
@@ -103,12 +108,20 @@ const SEED = {
   profiles: [{ id: U, is_active: true, role: 'user', full_name: 'QA' }],
   company_members: [{ id: '44444444-4444-4444-8444-444444444444', user_id: U, company_id: C, role: 'admin', is_active: true }],
   companies: [{ id: C, name: 'Isolated QA', settings: {}, is_active: true, logo_url: null }],
-  workers: [worker(W1, NAME1, 'P1000001'), worker(W2, NAME2, 'P1000002')],
+  workers: [worker(W1, NAME1, 'P1000001'), worker(W2, NAME2, 'P1000002'), { ...worker(W3, NAME3, 'P1000003'), profession: 'מרצף' }],
   documents: [
     doc(W1, 'id_document', null), doc(W1, 'work_visa', day(300)), doc(W1, 'height_permit', day(300)),
     doc(W2, 'id_document', null), doc(W2, 'work_visa', day(-30)), doc(W2, 'height_permit', day(300)),
   ],
   safety_briefings: [],
+  // 2026-12-23: the information summary is mandatory; W1/W2 have one, W3 gets it together with the briefing
+  worker_info_summaries: [W1, W2].map((worker_id) => ({
+    id: randomUUID(), company_id: C, worker_id, briefing_id: null, mode: 'external', occupations: ['labourer'], language: 'hebrew',
+    instructor_id: null, conducted_by: null, file_url: 'documents/1700000000000-summary000000000.pdf', given_at: '2026-11-01', created_at: created,
+  })),
+  sites: [{ id: S1, company_id: C, name: 'אתר בדיקה', address: 'רחוב 1', manager_id: null, is_active: true, created_at: created, updated_at: created }],
+  site_items: [{ id: BOARD, company_id: C, site_id: S1, kind: 'electrical_board', name: 'לוח חשמל ראשי', is_active: true, recheck_at: null, recheck_reason: null, reapprove_at: null, created_at: created }],
+  site_checks: [],
   // 2026-12-08: a foreign worker also needs the 8-hour 3א training (the company here is not exempt);
   // both have it, so the card status depends on the briefing / visa only.
   foreign_worker_trainings: [W1, W2].map((worker_id) => ({
@@ -167,7 +180,10 @@ async function scenario(chromium, mock) {
       // 2026-12-01: the first click sometimes got lost (the list re-renders when GET /api/workers
       // replaces the offline snapshot, or the Service Worker's controllerchange reload lands
       // just then). Click again once; a real failure still times out below.
-      if (!/\/workers\/[^/]+$/.test(new URL(page.url()).pathname)) await page.locator('a', { hasText: name }).first().click();
+      if (!/\/workers\/[^/]+$/.test(new URL(page.url()).pathname)) {
+        // The first click may still be navigating: the row disappears under the second one
+        await page.locator('a', { hasText: name }).first().click({ timeout: 5000 }).catch(() => {});
+      }
       await page.locator('h1', { hasText: name }).waitFor({ timeout: 20000 });
     }
   };
@@ -255,7 +271,129 @@ async function scenario(chromium, mock) {
     await backToList();
   }
 
+  await summaryScenario(page, mock);
+  await siteScenario(page, mock);
   await browser.close();
+}
+
+/** The stored PDF bytes (the upload may be wrapped in multipart). */
+function pdfOf(mock, path) {
+  const body = mock.storage.get(`worker-files/${path}`);
+  if (!Buffer.isBuffer(body)) return null;
+  const from = body.indexOf('%PDF-'), to = body.lastIndexOf('%%EOF');
+  return from < 0 || to < 0 ? null : body.subarray(from, to + 5);
+}
+function keep(name, data) { if (OUT && data) { mkdirSync(OUT, { recursive: true }); writeFileSync(join(OUT, name), data); } }
+
+async function drawSignature(page) {
+  const canvas = page.locator('canvas[aria-label^="אזור חתימה"]').last();
+  await canvas.scrollIntoViewIfNeeded();
+  const b = await canvas.boundingBox();
+  await page.mouse.move(b.x + 40, b.y + 90); await page.mouse.down();
+  for (let i = 1; i <= 24; i++) await page.mouse.move(b.x + 40 + i * 9, b.y + 90 + Math.sin(i) * 35);
+  await page.mouse.up();
+}
+const shot = async (page, name) => { if (OUT) { mkdirSync(OUT, { recursive: true }); await page.screenshot({ path: join(OUT, `${name}.png`), fullPage: true }); } };
+
+/** Briefing + information summary: two documents from one signature; then a summary alone in every language. */
+async function summaryScenario(page, mock) {
+  await page.goto(`/workers/${W3}`);
+  await page.locator('h1', { hasText: NAME3 }).waitFor({ timeout: 20000 });
+  check((await page.locator('li', { hasText: 'תמצית מידע לעובד' }).count()) > 0, 'W3: missing summary is listed as an issue');
+  await page.getByRole('button', { name: /בצע תדריך|עדכן תדריך/ }).click();
+  await page.getByRole('button', { name: 'תדריך ותמצית מידע מהמערכת' }).click();
+  await page.getByRole('button', { name: 'תאילנדית', exact: true }).click();
+  check(await page.getByRole('button', { name: '✓ מרצף' }).count() === 1 || await page.locator('button[aria-pressed=true]', { hasText: '✓' }).count() === 1, 'W3: the profession is pre-selected as an occupation');
+  await page.locator('fieldset button[aria-pressed=false]').nth(4).click();
+  await page.locator('#sb-instructor').selectOption({ index: 1 });
+  await shot(page, '1-details');
+  await page.getByRole('button', { name: /^המשך/ }).click();
+  await page.getByRole('button', { name: /המשך לתמצית המידע/ }).click();
+  await page.locator('article[lang]').waitFor({ timeout: 20000 });
+  await shot(page, '2-summary');
+  await page.getByRole('button', { name: /קראתי והבנתי/ }).click();
+  await drawSignature(page);
+  await shot(page, '3-sign');
+  const posts = [];
+  const onReq = (q) => { if (q.method() === 'POST' && /safety-briefings|info-summaries/.test(q.url())) posts.push(q.url()); };
+  page.on('request', onReq);
+  const res = page.waitForResponse((x) => x.url().endsWith('/api/safety-briefings') && x.request().method() === 'POST', { timeout: 90000 });
+  await page.getByRole('button', { name: 'סיום תדריך ושמירה' }).click();
+  check((await res).status() === 200, 'W3: briefing with summary answered 200');
+  page.off('request', onReq);
+  check(posts.length === 1, 'W3: one save for the two documents');
+  const b = mock.db.safety_briefings.find((x) => x.worker_id === W3);
+  const s = mock.db.worker_info_summaries.find((x) => x.worker_id === W3);
+  check(!!b && s?.briefing_id === b.id && s.language === 'thai' && s.occupations.length === 2, 'W3: the summary is stored, linked to the briefing');
+  for (const [name, path] of [['briefing-thai', b?.file_url], ['summary-thai', s?.file_url]]) {
+    const pdf = pdfOf(mock, path);
+    keep(`${name}.pdf`, pdf);
+    check(!!pdf && pdf.length < 4_000_000, `W3: ${name}.pdf stored (${Math.round((pdf?.length ?? 0) / 1024)}KB)`);
+  }
+  await page.getByText('נמסרה:').waitFor({ timeout: 10000 });
+  check((await page.locator('li', { hasText: 'תמצית מידע לעובד' }).count()) === 0, 'W3: the issue is gone right after saving');
+
+  for (const [code, label] of [['hebrew', 'עברית'], ['arabic', 'ערבית'], ['english', 'אנגלית'], ['russian', 'רוסית'], ['sinhala', 'סינהלית (סרי לנקה)'], ['nepali', 'נפאלית']]) {
+    await page.getByRole('button', { name: 'מסור תמצית חדשה' }).click();
+    await page.getByRole('button', { name: /חתימה במערכת/ }).click();
+    await page.getByRole('button', { name: label, exact: true }).click();
+    await page.locator('#is-instructor').selectOption({ index: 1 });
+    await page.getByRole('button', { name: /המשך לתמצית/ }).click();
+    await page.getByRole('button', { name: /קראתי והבנתי/ }).click();
+    await drawSignature(page);
+    const r = page.waitForResponse((x) => x.url().endsWith('/api/info-summaries') && x.request().method() === 'POST', { timeout: 60000 });
+    await page.getByRole('button', { name: 'סיום ושמירה' }).click();
+    const row = await (await r).json();
+    const pdf = pdfOf(mock, row.file_url);
+    keep(`summary-${code}.pdf`, pdf);
+    check(row.language === code && !!pdf && pdf.length < 4_000_000, `summary alone in ${code} (${Math.round((pdf?.length ?? 0) / 1024)}KB)`);
+    await page.getByRole('button', { name: 'מסור תמצית חדשה' }).waitFor();
+  }
+}
+
+/** Site items: weekly check signed in the app, a scaffold facade added, rain reported. */
+async function siteScenario(page, mock) {
+  await page.goto(`/sites/${S1}`);
+  await page.getByRole('heading', { name: 'לוח חשמל ראשי' }).waitFor({ timeout: 20000 });
+  await shot(page, '4-site');
+  const cardOf = (title) => page.locator('div', { has: page.getByRole('heading', { name: title, exact: true }) }).last().locator('xpath=ancestor-or-self::div[contains(@class,"rounded-xl")][1]');
+  const sign = async (title, license) => {
+    const c = cardOf(title);
+    await c.getByRole('button', { name: 'חתום על בדיקה' }).click();
+    for (const ok of await c.getByRole('button', { name: 'תקין', exact: true }).all()) await ok.click();
+    await c.getByLabel('שם הבודק').fill('בודק לדוגמה');
+    if (license) await c.getByLabel('מספר רישיון או תעודה').fill('12345');
+    await drawSignature(page);
+    const r = page.waitForResponse((x) => /\/checks$/.test(x.url()) && x.request().method() === 'POST', { timeout: 60000 });
+    await c.getByRole('button', { name: 'אישור ושמירה' }).click();
+    const res = await r;
+    return { status: res.status(), row: await res.json() };
+  };
+  const weekly = await sign('בדיקת לוח שבועית — מנהל עבודה', false);
+  check(weekly.status === 200 && weekly.row.item_id === BOARD && weekly.row.method === 'signed' && weekly.row.expiry_date > day(5), 'site: weekly board check signed, next due in a week');
+  keep('site-check.pdf', pdfOf(mock, weekly.row.file_url));
+  check(!!pdfOf(mock, weekly.row.file_url), 'site: the signed check is stored as a PDF');
+
+  await page.getByRole('button', { name: /פיגום \(כל חזית/ }).click();
+  await page.getByLabel('שם לזיהוי באתר').fill('חזית צפונית');
+  await page.getByRole('button', { name: 'הוסף', exact: true }).click();
+  await page.getByRole('heading', { name: 'חזית צפונית' }).waitFor();
+  const approval = await sign('אישור בונה פיגומים לפני שימוש', true);
+  check(approval.status === 200 && approval.row.signer_license === '12345', 'site: scaffold facade approved by the builder');
+  const wk = await sign('בדיקת פיגום שבועית — מנהל עבודה', false);
+  check(wk.status === 200, 'site: weekly scaffold check signed');
+  await shot(page, '5-site-signed');
+  const scaffold = page.locator('div.bg-gray-50', { has: page.getByRole('heading', { name: 'חזית צפונית' }) }).last();
+  check(await scaffold.getByText('פג תוקף').count() === 0, 'site: the facade is in order');
+  await page.waitForTimeout(1100);
+  await scaffold.getByRole('button', { name: 'דיווח על אירוע' }).click();
+  await scaffold.getByRole('button', { name: 'גשם או רוח' }).click();
+  await scaffold.getByText('אין להשתמש לפני בדיקה חוזרת').waitFor();
+  check(await scaffold.getByText('פג תוקף').count() > 0, 'site: after rain the facade needs a new check');
+  await shot(page, '6-site-rain');
+  await sign('בדיקת פיגום שבועית — מנהל עבודה', false);
+  await page.waitForTimeout(300);
+  check(await scaffold.getByText('אין להשתמש לפני בדיקה חוזרת').count() === 0, 'site: the new check clears it');
 }
 
 // ── 4. Run ───────────────────────────────────────────────────────

@@ -258,6 +258,7 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
     { data: appointments },
     { data: profLicenses },
     { data: mgrLicenses },
+    { data: summaries },
   ] = await Promise.all([
     supabase.from('documents').select('file_url').eq('worker_id', workerId),
     supabase.from('safety_briefings').select('file_url, signature_url').eq('worker_id', workerId),
@@ -265,6 +266,7 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
     supabase.from('lifting_machine_appointments').select('operator_signature_url, appointer_signature_url, pdf_url').eq('worker_id', workerId),
     supabase.from('professional_licenses').select('file_url').eq('worker_id', workerId),
     supabase.from('manager_licenses').select('file_url').eq('worker_id', workerId),
+    supabase.from('worker_info_summaries').select('file_url').eq('worker_id', workerId),
   ]);
 
   collectPaths(docs as Record<string, unknown>[] | null, 'file_url');
@@ -273,6 +275,7 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
   collectPaths(appointments as Record<string, unknown>[] | null, 'operator_signature_url', 'appointer_signature_url', 'pdf_url');
   collectPaths(profLicenses as Record<string, unknown>[] | null, 'file_url');
   collectPaths(mgrLicenses as Record<string, unknown>[] | null, 'file_url');
+  collectPaths(summaries as Record<string, unknown>[] | null, 'file_url');
 
   // 3. Explicit pre-deletion: entity_notes (polymorphic, no FK to workers)
   await supabase.from('entity_notes').delete().eq('entity_type', 'worker').eq('entity_id', workerId);
@@ -287,7 +290,7 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
   await supabase.from('workers').update({ responsible_manager_id: null }).eq('responsible_manager_id', workerId);
 
   // 7. Delete worker row.
-  //    Cascade handles: documents, safety_briefings, height_restrictions, lifting_machine_appointments
+  //    Cascade handles: documents, safety_briefings, worker_info_summaries, height_restrictions, lifting_machine_appointments
   //    SET NULL handles: vehicles.assigned_manager_id
   //    Preserved: audit_logs (append-only, polymorphic, no FK)
   const { error: deleteErr } = await supabase

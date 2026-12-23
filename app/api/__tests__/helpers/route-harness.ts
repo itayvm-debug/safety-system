@@ -39,6 +39,7 @@ const CASCADES: Record<string, Array<{ table: string; fk: string }>> = {
     { table: 'safety_briefings', fk: 'worker_id' },
     { table: 'height_restrictions', fk: 'worker_id' },
     { table: 'lifting_machine_appointments', fk: 'worker_id' },
+    { table: 'worker_info_summaries', fk: 'worker_id' },
   ],
 };
 
@@ -208,6 +209,7 @@ function query(table: string) {
     is(c: string, v: unknown) { filters.push([c, r => (r[c] ?? null) === v, v]); return chain; },
     in(c: string, vs: unknown[]) { filters.push([c, r => vs.includes(r[c]), vs]); return chain; },
     order() { return chain; },
+    range(from: number, to: number) { void from; void to; return this; },
     limit(n: number) { limitN = n; return chain; },
     maybeSingle(): Promise<Result> {
       const r = exec();
@@ -245,7 +247,8 @@ function deleteRows(table: string, rows: Row[]) {
 
 function fakeClient() {
   return {
-    from: (table: string) => query(table),
+    // The view returns a subset of site_checks; the engine picks the latest either way
+    from: (table: string) => query(table === 'site_checks_latest' ? 'site_checks' : table),
     rpc: (fn: string, args: Row) => { harness.rpcCalls.push({ fn, args }); return Promise.resolve(harness.rpcResult); },
     storage: {
       from: (_bucket: string) => ({

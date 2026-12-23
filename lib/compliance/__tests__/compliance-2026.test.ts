@@ -51,6 +51,7 @@ function worker(over: Partial<WorkerWithDocuments> = {}): WorkerWithDocuments {
     father_name: null, birth_year: 1990, profession: null, address: null, is_archived: false, archived_at: null,
     archived_by: null, created_at: inDays(-400), updated_at: '',
     documents: [doc('id_document'), doc('height_permit')],
+    worker_info_summaries: [{ id: 'is1', company_id: 'c', worker_id: 'w', briefing_id: null, mode: 'system', occupations: ['labourer'], language: 'hebrew', instructor_id: 'i', conducted_by: null, file_url: 'briefings/s.pdf', given_at: '2026-01-01', created_at: '2026-01-01T00:00:00Z' }],
     safety_briefings: [briefing], height_restrictions: [], lifting_machine_appointments: [],
     professional_licenses: [], manager_licenses: [], vehicles: [],
     ...over,
@@ -201,7 +202,7 @@ describe('site checks', () => {
     id: 's', company_id: 'c', name: 'אתר בדיקה', address: null, manager_id: null, is_active: true,
     created_at: '', updated_at: '', site_checks: checks, manager: null, ...over,
   });
-  const allRequired = () => SITE_CHECK_TYPES.filter((t) => t.required).map((t) => check(t.code));
+  const allRequired = () => SITE_CHECK_TYPES.filter((t) => t.required && !t.itemKind).map((t) => check(t.code));
 
   it('expiry computed from the type interval; one-off documents have none', () => {
     expect(siteCheckExpiry('controller_visit', '2026-01-31')).toBe('2026-04-30');
@@ -210,7 +211,7 @@ describe('site checks', () => {
   });
   it('a new site lacks every required item; optional ones are not demanded', () => {
     const issues = buildSiteIssues(site([]));
-    expect(issues).toHaveLength(SITE_CHECK_TYPES.filter((t) => t.required).length);
+    expect(issues).toHaveLength(SITE_CHECK_TYPES.filter((t) => t.required && !t.itemKind).length);
     expect(issues.map((i) => i.id)).not.toContain('site-s-noise_survey');
     expect(issues[0].href).toBe('/sites/s');
     expect(getSiteStatus(site([]))).toBe('missing');

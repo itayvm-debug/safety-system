@@ -16,6 +16,7 @@ import {
 } from '@/types';
 import { getForeignTrainingState } from '@/lib/compliance/foreign-training';
 import { getOccupationalHealthState } from '@/lib/compliance/occupational-health';
+import { getInfoSummaryState } from '@/lib/compliance/info-summary';
 import { FOREMAN_REGISTRY_TYPE, foremanRegistry } from '@/lib/compliance/foreman';
 import { inspectionOverrunStatus, inspectionRequired } from '@/lib/compliance/inspection-classes';
 import { siteCheckStates } from '@/lib/compliance/site-checks';
@@ -211,6 +212,10 @@ export function getWorkerStatus(worker: WorkerWithDocuments): DocumentStatus {
     worstStatus = 'expiring_soon';
   }
 
+  // תמצית מידע לעובד (תקנה 7) — חובה לכל עובד, כולל העיסוק הרשום בכרטיס
+  const summaryStatus = getInfoSummaryState(worker).status;
+  if (STATUS_SEVERITY[summaryStatus] > STATUS_SEVERITY[worstStatus]) worstStatus = summaryStatus;
+
   // מינוי מפעיל מכונת הרמה — נדרש כשהעובד מסומן כמפעיל ואין אף מינוי
   if (
     worker.is_crane_operator &&
@@ -343,7 +348,7 @@ export function getLiftingEquipmentStatus(eq: LiftingEquipment): DocumentStatus 
 }
 
 /** סטטוס אתר — החמור מבין חובות האתר (lib/compliance/site-checks.ts). */
-export function getSiteStatus(site: Pick<Site, 'site_checks'>): DocumentStatus {
+export function getSiteStatus(site: Pick<Site, 'site_checks' | 'site_items'>): DocumentStatus {
   let worst: DocumentStatus = 'valid';
   for (const { status } of siteCheckStates(site, getDocumentStatus)) {
     if (STATUS_SEVERITY[status] > STATUS_SEVERITY[worst]) worst = status;
