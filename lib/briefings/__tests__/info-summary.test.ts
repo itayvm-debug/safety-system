@@ -39,6 +39,20 @@ describe('content', () => {
     expect(m.topics.map((t) => t.key).sort()).toEqual(Object.keys(TOPIC_LINES).sort());
   });
 
+  it.each(LANGS)('%s: infrastructure workers are warned about the sewer manhole as a confined space', (l) => {
+    const m = buildSummaryModel(l, content(l), briefing(l), ['pipelayer']);
+    const row = m.trades[0].rows.find((r) => r.scene === 'sewer_entry')!;
+    expect(row.control.length).toBeGreaterThan(100);
+    if (l === 'hebrew') {
+      expect(row.hazard).toContain('מקום מוקף, שוחת ביוב');
+      for (const t of ['אישור כניסה', 'בדיקת אוויר', 'אוורור', 'מדידת גזים', 'חבל', 'אדם בחוץ']) expect(row.control).toContain(t);
+    }
+    expect(m.trades[0].ppe.map((p) => p.key)).toEqual(expect.arrayContaining(['gas_meter', 'rescue']));
+    // The chapter: rescue equipment at the opening, and never going in after a collapsed worker
+    const chapter = m.topics.find((t) => t.key === 'confined')!;
+    expect([chapter.do.length, chapter.dont.length]).toEqual([3, 2]);
+  });
+
   it('only the chosen occupations appear, and a shared chapter appears once', () => {
     const m = buildSummaryModel('hebrew', content('hebrew'), briefing('hebrew'), ['tiler', 'earthworks', 'concrete_cutting']);
     expect(m.trades.map((t) => t.code)).toEqual(['tiler', 'earthworks', 'concrete_cutting']);

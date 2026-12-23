@@ -18,6 +18,14 @@ const phone = (x, y) => r(x - 3.5, y - 7, 7, 13, '#111827', { rx: 2, sw: 1 });
 const cup = (x, y) => p(`M${x - 5} ${y - 8} H${x + 5} L${x + 3} ${y + 5} H${x - 3} Z`, '#38bdf8', 1.5);
 const tree = (x) => r(x - 4, 120, 8, 56, '#92743f') + cloud(x, 104, 2, '#4ade80', 1);
 
+/** A sewer manhole cut open: street level at y = 92, the shaft between x = 156 and 226, the pipe at its bottom. */
+const SHAFT = 92;
+const shaft = () => r(-4, SHAFT, 470, 120, EARTH) + r(-6, 162, 480, 26, '#94a3b8') + r(146, SHAFT, 90, 104, CONC)
+  + r(156, SHAFT - 1, 70, 97, '#e2e8f0', { sw: 0 }) + line([[156, SHAFT], [156, 188]], '#1f2937', 1.8) + line([[226, SHAFT], [226, 188]], '#1f2937', 1.8)
+  + r(156, 186, 70, 10, '#8a9a5b', { sw: 0 }) + [106, 120, 134, 148, 162, 176].map((y) => line([[158, y], [170, y]], '#64748b', 3)).join('');
+const collapsed = () => fig({ x: 186, y: 180, s: 0.6, lean: 34, tilt: 24, mood: 'ouch', h1: [214, 186], h2: [180, 186], f1: [218, 184], f2: [212, 186] });
+const gas = () => cloud(208, 118, 0.7, '#84cc16', 0.7) + cloud(180, 138, 0.6, '#84cc16', 0.7);
+
 export const SCENES = {
   // ── falls ─────────────────────────────────────────────────────────────
   edge_fall: {
@@ -311,6 +319,21 @@ export const SCENES = {
   manhole: {
     bad: () => ground(G, CONC) + manhole(170, 172, { cover: 62 }) + fig({ x: 170, y: 146, mood: 'worry', h1: [202, 124], h2: [138, 124], f1: [174, 172], f2: [166, 172] }) + `<ellipse cx="170" cy="174" rx="27" ry="8" fill="#111827"/>` + ground(178) + cloud(214, 92, 1, '#84cc16', 0.6) + cloud(120, 80, 0.8, '#84cc16', 0.6) + sign(268, 60, 'no', 1.4),
     good: () => ground(G) + manhole(196) + line([[196, 60], [150, G]], STEEL, 5) + line([[196, 60], [242, G]], STEEL, 5) + line([[196, 60], [196, 172]], '#dc2626', 3) + c(196, 62, 6, YEL) + fig({ x: 92, h1: [126, 108], h2: { o: [14, -10] }, gloves: GL }) + r(120, 98, 14, 22, YEL) + r(123, 102, 8, 7, '#86efac', { sw: 1 }) + p('M127 120 Q150 150 190 172', 'none', 2.4) + paper(66, 34 + 100, { ok: true, s: 0.7 }) + at(280, G, r(-18, -34, 36, 30, '#2563eb') + c(0, -19, 10, '#e5e7eb')) + hose('M262 158 Q230 150 206 172', '#facc15'),
+  },
+  sewer_entry: {
+    bad: () => shaft() + gas() + fig({ x: 196, y: 154, s: 0.6, mood: 'worry', h1: { o: [14, -14] }, h2: { o: [-14, -10] } })
+      + `<ellipse cx="268" cy="88" rx="26" ry="6" fill="#64748b" stroke="#1f2937" stroke-width="2"/>` + sign(98, 54, 'no', 1.3) + arrow(191, 44, 191, 84),
+    good: () => shaft() + line([[191, 20], [138, SHAFT]], STEEL, 5) + line([[191, 20], [244, SHAFT]], STEEL, 5)
+      + p(`M264 78 Q214 70 214 100 V150`, 'none', 9) + p(`M264 78 Q214 70 214 100 V150`, 'none', 6, '#facc15') + r(262, 62, 34, 30, '#2563eb') + c(279, 77, 10, '#e5e7eb')
+      + line([[191, 22], [190, 136]], '#dc2626', 2.8) + fig({ x: 190, y: 154, s: 0.6, harness: true, gloves: GL, h1: { o: [16, 22] } }) + r(179, 141, 8, 11, YEL, { sw: 1.4 })
+      + fig({ x: 92, y: 60, s: 0.6, gloves: GL, h1: [118, 46], h2: { o: [14, 26] } }) + line([[191, 22], [112, 44]], '#dc2626', 2.8)
+      + c(191, 22, 6, YEL) + paper(48, 66, { ok: true, s: 0.8 }),
+  },
+  manhole_rescue: {
+    bad: () => shaft() + collapsed() + gas() + fig({ x: 182, y: 104, s: 0.6, mood: 'worry', face: -1, h1: [164, 88], h2: [160, 98], f1: [168, 132], f2: [166, 120] }) + arrow(252, 104, 252, 156),
+    good: () => shaft() + collapsed() + gas() + fig({ x: 92, y: 60, s: 0.6, h1: { o: [6, -11] }, h2: { o: [24, 6] } }) + phone(99, 28)
+      + r(116, 14, 62, 32, '#dc2626', { rx: 6 }) + '<text x="147" y="38" font-family="Arial" font-size="23" font-weight="700" fill="#fff" text-anchor="middle">102</text>'
+      + sign(191, 74, 'no', 1) + cone(248, SHAFT) + cone(284, SHAFT),
   },
   hidden_cable: {
     bad: () => wall(170, 150, 0, 200, '#f1f5f9') + cable('M250 0 V90 Q250 110 230 110 H190', false) + fig({ x: 108, lean: 8, mood: 'ouch', h1: [148, 100], h2: [150, 106], tool: drill(144, 100) }) + bolt(200, 104, 1.6) + ground(),

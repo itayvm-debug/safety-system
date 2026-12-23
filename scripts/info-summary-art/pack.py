@@ -30,6 +30,11 @@ SIGNS = {
                            f'<circle cx="50" cy="63" r="5.5" fill="{BLUE}"/>'),
     'welding': mandatory('<path d="M28 18 H72 Q77 18 77 26 V56 Q74 80 50 86 Q26 80 23 56 V26 Q23 18 28 18 Z"/>'
                          f'<rect x="33" y="34" width="34" height="15" rx="2" fill="{BLUE}"/>'),
+    'gas_meter': mandatory('<rect x="42" y="10" width="16" height="12" rx="3"/><rect x="28" y="20" width="44" height="66" rx="8"/>'
+                           f'<rect x="35" y="29" width="30" height="20" rx="2" fill="{BLUE}"/><path d="M38 41 L44 41 L48 33 L53 45 L56 39 L62 39" fill="none" stroke="#fff" stroke-width="2.6"/>'
+                           f'<circle cx="41" cy="60" r="4" fill="{BLUE}"/><circle cx="59" cy="60" r="4" fill="{BLUE}"/><circle cx="41" cy="74" r="4" fill="{BLUE}"/><circle cx="59" cy="74" r="4" fill="{BLUE}"/>'),
+    'rescue': mandatory('<path d="M50 10 L22 84 M50 10 L78 84" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M50 10 V46" stroke="#fff" stroke-width="3"/>'
+                        '<circle cx="50" cy="48" r="6.5"/><path d="M42 56 H58 Q61 56 61 60 V72 H56 V90 H44 V72 H39 V60 Q39 56 42 56 Z"/>'),
     'knees': mandatory('<path d="M36 12 H60 L64 40 Q66 50 60 58 V88 H40 V60 Q32 50 33 40 Z" fill="none" stroke="#fff" stroke-width="4"/>'
                        '<rect x="30" y="35" width="38" height="28" rx="11"/>'
                        f'<rect x="38" y="42" width="22" height="14" rx="6" fill="{BLUE}"/>'),
