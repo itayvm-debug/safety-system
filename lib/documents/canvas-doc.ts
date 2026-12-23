@@ -10,8 +10,8 @@ export const PAGE_W = 595;
 export const PAGE_H = 842;
 const SCALE = 2;
 export const PAGE_MARGIN = 36;
-const TOP = 44;
-const BOTTOM = PAGE_H - 34;
+export const PAGE_TOP = 44;
+export const PAGE_BOTTOM = PAGE_H - 34;
 const FONT = 'Arial, "Noto Sans", "Noto Sans Thai", "Leelawadee UI", "Noto Sans Sinhala", "Nirmala UI", "Noto Sans Devanagari", sans-serif';
 
 /** Words to wrap by. Thai has no spaces between words, so it needs the browser's segmenter. */
@@ -38,8 +38,8 @@ export interface TextStyle { size?: number; bold?: boolean; color?: string; inde
 export class CanvasDoc {
   readonly pages: HTMLCanvasElement[] = [];
   readonly width = PAGE_W - 2 * PAGE_MARGIN;
-  y = TOP;
-  private ctx!: CanvasRenderingContext2D;
+  y = PAGE_TOP;
+  protected ctx!: CanvasRenderingContext2D;
 
   constructor(readonly rtl: boolean, readonly locale = 'he') { this.newPage(); }
 
@@ -50,21 +50,21 @@ export class CanvasDoc {
     ctx.scale(SCALE, SCALE);
     ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, PAGE_W, PAGE_H);
     ctx.fillStyle = '#ea580c'; ctx.fillRect(PAGE_MARGIN, 24, this.width, 3);
-    this.ctx = ctx; this.pages.push(c); this.y = TOP;
+    this.ctx = ctx; this.pages.push(c); this.y = PAGE_TOP;
   }
 
-  ensure(height: number): void { if (this.y + height > BOTTOM && this.y > TOP) this.newPage(); }
+  ensure(height: number): void { if (this.y + height > PAGE_BOTTOM && this.y > PAGE_TOP) this.newPage(); }
   space(h: number): void { this.y += h; }
 
-  private font(size: number, bold: boolean) { this.ctx.font = `${bold ? 'bold ' : ''}${size}px ${FONT}`; }
+  protected font(size: number, bold: boolean) { this.ctx.font = `${bold ? 'bold ' : ''}${size}px ${FONT}`; }
   /** Tall scripts (Thai, Sinhala, Nepali) need more line height. */
-  private lineHeight(size: number) { return size * (['th', 'si', 'ne'].includes(this.locale) ? 1.6 : 1.4); }
-  private lines(text: string, width: number, size: number, bold: boolean): string[] {
+  protected lineHeight(size: number) { return size * (['th', 'si', 'ne'].includes(this.locale) ? 1.6 : 1.4); }
+  protected lines(text: string, width: number, size: number, bold: boolean): string[] {
     this.font(size, bold);
     return wrapText((s) => this.ctx.measureText(s).width, text, width, this.locale);
   }
   /** x is the distance from the reading-start edge. */
-  private draw(line: string, x: number, y: number, size: number, bold: boolean, color: string) {
+  protected draw(line: string, x: number, y: number, size: number, bold: boolean, color: string) {
     const { ctx } = this;
     this.font(size, bold);
     ctx.fillStyle = color;
@@ -72,7 +72,7 @@ export class CanvasDoc {
     ctx.textAlign = this.rtl ? 'right' : 'left';
     ctx.fillText(line, this.rtl ? PAGE_W - PAGE_MARGIN - x : PAGE_MARGIN + x, y);
   }
-  private rect(x: number, y: number, w: number, h: number, fill?: string, stroke?: string) {
+  protected rect(x: number, y: number, w: number, h: number, fill?: string, stroke?: string) {
     const left = this.rtl ? PAGE_W - PAGE_MARGIN - x - w : PAGE_MARGIN + x;
     if (fill) { this.ctx.fillStyle = fill; this.ctx.fillRect(left, y, w, h); }
     if (stroke) { this.ctx.strokeStyle = stroke; this.ctx.lineWidth = 0.8; this.ctx.strokeRect(left, y, w, h); }
@@ -108,7 +108,7 @@ export class CanvasDoc {
     const drawRow = (cells: readonly string[], head: boolean) => {
       const wrapped = cells.map((c, i) => this.lines(c, columns[i] * this.width - 2 * pad, size, head || i === 0));
       const h = Math.max(...wrapped.map((w) => w.length)) * lh + 2 * pad;
-      if (this.y + h > BOTTOM && this.y > TOP) { this.newPage(); if (header && !head) drawRow(header, true); }
+      if (this.y + h > PAGE_BOTTOM && this.y > PAGE_TOP) { this.newPage(); if (header && !head) drawRow(header, true); }
       let x = 0;
       wrapped.forEach((w, i) => {
         const cw = columns[i] * this.width;

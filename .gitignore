@@ -65,3 +65,6 @@ next-env.d.ts
 
 # Claude Code personal settings (project settings in .claude/settings.json are shared)
 .claude/settings.local.json
+
+# Printable illustrated information summaries (made by scripts/info-summary-art/print-all.mjs)
+/תמצית מידע לעובד - מאויר להדפסה/

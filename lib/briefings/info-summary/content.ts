@@ -1,27 +1,38 @@
 /** Builds the summary for a set of occupations in one language — the screen and the PDF use the same model. */
 import type { BriefingLanguage } from '@/types';
-import { OCCUPATIONS, TOPIC_LINES } from './catalog';
+import { BASE_PPE, OCCUPATIONS, TOPIC_LINES } from './catalog';
 
 export interface SummaryUi {
   title: string; basis: string; intro: string; name: string; id: string; occupations: string; date: string;
   instructor: string; company: string; trade_risks: string; hazard: string; control: string; ppe: string;
-  ppe_base: string; more: string; danger: string; dont: string; stop: string; ack_title: string; ack: string;
+  more: string; danger: string; dont: string; stop: string; ack_title: string; ack: string;
   signature: string; copy: string; page: string;
+  before: string; wrong: string; right: string; legend: string; emergency_title: string; emergency: string;
+  ambulance: string; police: string; fire: string; duties_title: string; rights_title: string;
 }
 export interface SummaryContent {
   ui: SummaryUi;
   ppe: Record<string, string>;
   trades: Record<string, { t: string; r: string[][] }>;
+  duties: string[];
+  rights: string[];
+  checks: Record<string, string>;
 }
+export interface SummaryRow { hazard: string; control: string; scene: string }
 export interface BriefingContent {
   topics: Array<{ key: string; title: string; risks: string; do: string[]; dont: string[] }>;
 }
 export interface SummaryModel {
   language: BriefingLanguage;
   ui: SummaryUi;
-  trades: Array<{ code: string; title: string; rows: Array<[string, string]>; ppe: string }>;
-  topics: Array<{ key: string; title: string; risks: string; do: string[]; dont: string[] }>;
+  trades: Array<{ code: string; title: string; rows: SummaryRow[]; ppe: Array<{ key: string; label: string }>; checks: string[] }>;
+  topics: Array<{ key: string; title: string; risks: string; do: string[]; dont: string[]; scene: string }>;
+  duties: string[];
+  rights: string[];
 }
+
+/** Pictures of the summary: static files, the same for every language. */
+export const pictureUrl = (name: string) => `/info-summary/${name}.png`;
 
 export const SUMMARY_LOCALE: Record<BriefingLanguage, string> = {
   hebrew: 'he', arabic: 'ar', english: 'en', russian: 'ru', thai: 'th', sinhala: 'si', nepali: 'ne',
@@ -38,13 +49,21 @@ export function buildSummaryModel(
     ui: content.ui,
     trades: chosen.map((o) => {
       const t = content.trades[o.code];
-      return { code: o.code, title: t.t, rows: t.r.map(([h, c]) => [h, c]), ppe: o.ppe.map((p) => content.ppe[p]).join(', ') };
+      return {
+        code: o.code, title: t.t,
+        rows: t.r.map(([hazard, control], i) => ({ hazard, control, scene: o.scenes[i] })),
+        // Work boots replace the safety shoes
+        ppe: [...BASE_PPE.filter((p) => p !== 'shoes' || !o.ppe.includes('boots')), ...o.ppe].map((key) => ({ key, label: content.ppe[key] })),
+        checks: o.checks.map((c) => content.checks[c]),
+      };
     }),
     topics: topicKeys.map((key) => {
       const t = briefing.topics.find((x) => x.key === key)!;
       const pick = TOPIC_LINES[key];
-      return { key, title: t.title, risks: t.risks, do: pick.do.map((i) => t.do[i]), dont: pick.dont.map((i) => t.dont[i]) };
+      return { key, title: t.title, risks: t.risks, do: pick.do.map((i) => t.do[i]), dont: pick.dont.map((i) => t.dont[i]), scene: pick.scene };
     }),
+    duties: content.duties,
+    rights: content.rights,
   };
 }
 

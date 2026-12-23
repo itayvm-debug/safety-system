@@ -310,7 +310,16 @@ async function summaryScenario(page, mock) {
   await page.getByRole('button', { name: /^המשך/ }).click();
   await page.getByRole('button', { name: /המשך לתמצית המידע/ }).click();
   await page.locator('article[lang]').waitFor({ timeout: 20000 });
+  const pictures = await page.locator('article[lang] img').evaluateAll(async (all) => {
+    all.forEach((i) => { i.loading = 'eager'; });
+    await Promise.all(all.map((i) => i.decode().catch(() => {})));
+    return { all: all.length, loaded: all.filter((i) => i.naturalWidth > 0).length };
+  });
+  check(pictures.all > 20 && pictures.loaded === pictures.all, `W3: every picture of the summary is shown (${pictures.loaded}/${pictures.all})`);
   await shot(page, '2-summary');
+  const file = page.waitForEvent('download', { timeout: 60000 });
+  await page.getByRole('button', { name: 'הורדה להדפסה' }).click();
+  check((await file).suggestedFilename().endsWith('.pdf'), 'W3: the empty form for printing is downloaded');
   await page.getByRole('button', { name: /קראתי והבנתי/ }).click();
   await drawSignature(page);
   await shot(page, '3-sign');

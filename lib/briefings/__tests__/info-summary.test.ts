@@ -1,16 +1,19 @@
 /** תמצית מידע לעובד: content parity in 7 languages, the ליקוי rule, and occupations parsing. */
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { inflateSync } from 'node:zlib';
 import type { WorkerInfoSummary, WorkerWithDocuments } from '@/types';
 import { BRIEFING_LANGUAGE_LABELS, type BriefingLanguage } from '@/types';
 import { OCCUPATIONS, parseOccupations, PROFESSION_TO_OCCUPATION, TOPIC_LINES } from '@/lib/briefings/info-summary/catalog';
-import { buildSummaryModel, type BriefingContent, type SummaryContent } from '@/lib/briefings/info-summary/content';
+import { buildSummaryModel, pictureUrl, type BriefingContent, type SummaryContent } from '@/lib/briefings/info-summary/content';
 import { getInfoSummaryState, suggestedOccupations } from '@/lib/compliance/info-summary';
 import { PROFESSIONS } from '@/lib/compliance/occupational-health';
 import { buildWorkerIssues } from '@/lib/documents/issues';
 import { getWorkerStatus } from '@/lib/documents/status';
 import { needsInfoSummary } from '@/lib/briefings/group';
 import { wrapText } from '@/lib/documents/canvas-doc';
+import { parseIndexedPng } from '@/lib/documents/indexed-png';
+import { chooseQuality } from '@/lib/documents/illustrated-doc';
 
 const LANGS = Object.keys(BRIEFING_LANGUAGE_LABELS) as BriefingLanguage[];
 const json = (p: string) => JSON.parse(readFileSync(p, 'utf8'));
@@ -18,6 +21,7 @@ const content = (l: string) => json(`lib/briefings/info-summary/${l}.json`) as S
 const briefing = (l: string) => json(`scripts/briefing-docs/content/${l}.json`) as BriefingContent;
 const shape = (c: SummaryContent) => ({
   ui: Object.keys(c.ui), ppe: Object.keys(c.ppe), trades: Object.entries(c.trades).map(([k, t]) => [k, t.r.length]),
+  checks: Object.keys(c.checks), duties: c.duties.length, rights: c.rights.length,
 });
 
 describe('content', () => {
@@ -27,8 +31,9 @@ describe('content', () => {
     expect(Object.keys(c.trades).sort()).toEqual(OCCUPATIONS.map((o) => o.code).sort());
     const m = buildSummaryModel(l, c, briefing(l), OCCUPATIONS.map((o) => o.code));
     for (const t of m.trades) {
-      expect(t.title && t.rows.length >= 3 && t.rows.flat().every((x) => typeof x === 'string' && x.length > 2)).toBe(true);
-      expect(t.ppe).not.toContain('undefined');
+      expect(t.title && t.rows.length === 4 && t.checks.length === 4).toBe(true);
+      const texts = [...t.rows.flatMap((r) => [r.hazard, r.control, r.scene]), ...t.checks, ...t.ppe.map((p) => p.label)];
+      expect(texts.every((x) => typeof x === 'string' && x.length > 2), t.code).toBe(true);
     }
     for (const t of m.topics) expect([t.title, t.risks, ...t.do, ...t.dont].every((x) => typeof x === 'string' && x)).toBe(true);
     expect(m.topics.map((t) => t.key).sort()).toEqual(Object.keys(TOPIC_LINES).sort());
@@ -38,6 +43,31 @@ describe('content', () => {
     const m = buildSummaryModel('hebrew', content('hebrew'), briefing('hebrew'), ['tiler', 'earthworks', 'concrete_cutting']);
     expect(m.trades.map((t) => t.code)).toEqual(['tiler', 'earthworks', 'concrete_cutting']);
     expect(new Set(m.topics.map((t) => t.key)).size).toBe(m.topics.length);
+  });
+
+  it('every risk, chapter, job and protective item has its picture, and no picture is left over', () => {
+    const m = buildSummaryModel('hebrew', content('hebrew'), briefing('hebrew'), OCCUPATIONS.map((o) => o.code));
+    const names = new Set([
+      ...m.trades.flatMap((t) => [`hero-${t.code}`, ...t.ppe.map((p) => `ppe-${p.key}`), ...t.rows.flatMap((r) => [`${r.scene}-bad`, `${r.scene}-good`])]),
+      ...m.topics.flatMap((t) => [`${t.scene}-bad`, `${t.scene}-good`]),
+    ]);
+    for (const n of names) expect(existsSync(`public${pictureUrl(n)}`), n).toBe(true);
+    expect(readdirSync('public/info-summary').map((f) => f.replace('.png', '')).filter((f) => !names.has(f))).toEqual([]);
+  });
+
+  it('every picture can be placed in the PDF as it is', () => {
+    for (const f of readdirSync('public/info-summary')) {
+      const png = parseIndexedPng(new Uint8Array(readFileSync(`public/info-summary/${f}`)));
+      const rows = inflateSync(png.data);
+      expect(rows.length, f).toBe(png.height * (1 + Math.ceil((png.width * png.bits) / 8)));
+      expect(png.palette.length % 3).toBe(0);
+    }
+  });
+
+  it('a long document gets smaller page images instead of failing the upload limit', () => {
+    expect(chooseQuality([5, 4, 3], 10)).toBe(0);
+    expect(chooseQuality([5, 4, 3], 4)).toBe(1);
+    expect(chooseQuality([5, 4, 3], 1)).toBe(2);
   });
 
   it('every profession in the worker card maps to an occupation', () => {
