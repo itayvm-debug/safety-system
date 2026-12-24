@@ -252,6 +252,11 @@ export function validAnswers(type: SiteCheckType, answers: unknown): answers is 
 // בדיקה שנמצא בה ליקוי נשמרת עם result = 'defect'. עד שנרשם תיקון (fixes_id) הסוג אדום, ובדיקה תקינה
 // רגילה לא נשמרת במקומו — כך תמיד רואים מתי הליקוי נמצא ומתי הוסר.
 
+/** בדיקה בידי בעל רישיון או תעודה (חשמלאי, בונה פיגומים, בודק מוסמך) — אפשר לצרף את התעודה שלו. */
+export function takesCertificate(type: SiteCheckType): boolean {
+  return !!type.sign?.license || (!type.sign && !!type.recheckOn);
+}
+
 export const MAX_CHECK_PHOTOS = 4;
 /** מי חותם על תיקון בסוג שאין לו בדיקה חתומה באפליקציה (למשל דוח בקר בטיחות) */
 export const DEFAULT_FIX_ROLE = 'מנהל עבודה';

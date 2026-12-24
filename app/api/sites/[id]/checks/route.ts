@@ -5,9 +5,10 @@ import { readJsonObject } from '@/lib/http/json-body';
 import { serverErrorResponse } from '@/lib/http/api-errors';
 import { dateField, optionalText } from '@/lib/validation/fields';
 import {
-  canHaveDefect, checkExpiry, DEFAULT_FIX_ROLE, fixSignedInApp, latestSiteCheck, MAX_CHECK_PHOTOS, siteCheckType, validAnswers,
+  canHaveDefect, checkExpiry, DEFAULT_FIX_ROLE, fixSignedInApp, latestSiteCheck, MAX_CHECK_PHOTOS, siteCheckType, takesCertificate, validAnswers,
 } from '@/lib/compliance/site-checks';
 import { freshPhotoPaths, freshUploadPath, FILE_REQUIRED_MESSAGE } from '@/lib/compliance/files';
+import { normalizeStoragePath } from '@/lib/storage/authorize';
 import type { SiteCheck, SiteCheckDefect } from '@/types';
 
 type Params = { params: Promise<{ id: string }> };
@@ -25,7 +26,7 @@ export async function POST(request: NextRequest, { params }: Params) {
   const { companyId } = context;
   const { id: siteId } = await params;
 
-  const jsonIn = await readJsonObject(request, ['check_type', 'performed_at', 'file_url', 'notes', 'item_id', 'method', 'signer_name', 'signer_license', 'result', 'defect_note', 'fix_note', 'fixes_id']);
+  const jsonIn = await readJsonObject(request, ['check_type', 'performed_at', 'file_url', 'notes', 'item_id', 'method', 'signer_name', 'signer_license', 'result', 'defect_note', 'fix_note', 'fixes_id', 'license_file_url']);
   if (!jsonIn.ok) return jsonIn.error;
   const body = jsonIn.body;
 
@@ -84,6 +85,21 @@ export async function POST(request: NextRequest, { params }: Params) {
     .from('sites').select('id').eq('id', siteId).eq('company_id', companyId).maybeSingle();
   if (!site) return NextResponse.json({ error: 'האתר לא נמצא' }, { status: 404 });
 
+  // The signer's certificate: a new upload, or one already saved on a check of this company
+  let certificate: string | null = null;
+  if (body.license_file_url) {
+    if (!takesCertificate(type)) return refuse('בבדיקה הזו אין צורך בתעודה.');
+    certificate = freshUploadPath(body.license_file_url, companyId);
+    if (!certificate) {
+      const saved = normalizeStoragePath(body.license_file_url);
+      const { data: known } = saved
+        ? await supabase.from('site_checks').select('id').eq('company_id', companyId).eq('license_file_url', saved).limit(1).maybeSingle()
+        : { data: null };
+      if (!known) return refuse('התעודה לא נמצאה. העלה אותה שוב.');
+      certificate = saved;
+    }
+  }
+
   // A check of a board / scaffold / excavation belongs to one item of this site, of the matching kind.
   let itemId: string | null = null;
   if (type.itemKind) {
@@ -129,6 +145,7 @@ export async function POST(request: NextRequest, { params }: Params) {
       fix_note: fixesId ? fixNote.value : null,
       fixes_id: fixesId,
       photo_urls: photos,
+      license_file_url: certificate,
       created_by: context.userId,
     })
     .select()

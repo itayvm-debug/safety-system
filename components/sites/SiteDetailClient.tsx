@@ -12,10 +12,11 @@ import FileUploadZone from '@/components/FileUploadZone';
 import DownloadFileButton from '@/components/DownloadFileButton';
 import { getDocumentStatus, getSiteStatus } from '@/lib/documents/status';
 import {
-  canHaveDefect, defectText, fixDelay, fixOf, fixSignedInApp, openDefects, siteCheckStates, type SiteCheckState, type SiteCheckType,
+  canHaveDefect, defectText, fixDelay, fixOf, fixSignedInApp, openDefects, siteCheckStates, takesCertificate, type SiteCheckState, type SiteCheckType,
 } from '@/lib/compliance/site-checks';
 import { formatDateIL } from '@/lib/utils/date';
 import SignCheckForm from './SignCheckForm';
+import CertificateField, { type Certificate } from './CertificateField';
 import CheckPhotos, { type CheckPhoto } from './CheckPhotos';
 import SiteItemsSection from './SiteItemsSection';
 import { send } from './site-api';
@@ -230,6 +231,7 @@ function AddCheckForm({ siteId, itemId, type, fixes, label, onCancel, onAdded }:
   const [detail, setDetail] = useState(''); // what was found, or what was fixed
   const [photos, setPhotos] = useState<CheckPhoto[]>([]);
   const [photoBusy, setPhotoBusy] = useState(false);
+  const [certificate, setCertificate] = useState<Certificate | null>(null);
   const isFix = fixes.length > 0 && !bad;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -241,6 +243,7 @@ function AddCheckForm({ siteId, itemId, type, fixes, label, onCancel, onAdded }:
     setBusy(true);
     const r = await send(`/api/sites/${siteId}/checks`, 'POST', {
       check_type: type.code, item_id: itemId, performed_at: date, file_url: fileUrl, notes: notes || null, photo_urls: photos.map((p) => p.path),
+      license_file_url: certificate?.path ?? null,
       result: bad ? 'defect' : 'ok',
       ...(bad ? { defect_note: detail } : isFix ? { fixes_id: fixes[0].id, fix_note: detail } : {}),
     });
@@ -258,6 +261,7 @@ function AddCheckForm({ siteId, itemId, type, fixes, label, onCancel, onAdded }:
       </label>
       <FileUploadZone folder="documents" ariaLabel={label} onUploaded={(p) => setFileUrl(p)}
         currentFileName={fileUrl ? 'הקובץ הועלה' : undefined} />
+      {takesCertificate(type) && <CertificateField value={certificate} onChange={setCertificate} onBusy={setPhotoBusy} />}
       {canHaveDefect(type) && (
         <>
           <div className="flex items-center gap-1" role="group" aria-label={`תוצאה — ${label}`}>
@@ -312,6 +316,7 @@ function HistoryRow({ check, fix, canManage, onRemoved }: { check: SiteCheck; /*
         {check.fix_note && <span className="block text-green-700">הליקוי תוקן: {check.fix_note}</span>}
       </span>
       <DownloadFileButton path={check.file_url} className="text-xs text-orange-500 hover:text-orange-600 disabled:opacity-50" />
+      {check.license_file_url && <DownloadFileButton path={check.license_file_url} label="תעודה" className="text-xs text-gray-500 hover:text-gray-700 disabled:opacity-50" />}
       {(check.photo_urls ?? []).map((p, i) => (
         <DownloadFileButton key={p} path={p} label={`תמונה ${i + 1}`} className="text-xs text-gray-500 hover:text-gray-700 disabled:opacity-50" />
       ))}

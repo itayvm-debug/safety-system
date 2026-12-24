@@ -22,10 +22,10 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
     .delete()
     .eq('id', id)
     .eq('company_id', context.companyId)
-    .select('file_url, photo_urls')
+    .select('file_url, photo_urls, license_file_url')
     .maybeSingle();
   if (dbError) return serverErrorResponse(dbError, '/api/site-checks/[id]');
   if (!data) return NextResponse.json({ error: 'הרשומה לא נמצאה' }, { status: 404 });
-  await cleanupAfterChange('record_deleted', supabase, [(data as { file_url: string | null }).file_url, ...((data as { photo_urls?: string[] | null }).photo_urls ?? [])]);
+  await cleanupAfterChange('record_deleted', supabase, [(data as { file_url: string | null }).file_url, (data as { license_file_url?: string | null }).license_file_url, ...((data as { photo_urls?: string[] | null }).photo_urls ?? [])]);
   return NextResponse.json({ ok: true });
 }

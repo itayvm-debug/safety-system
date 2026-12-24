@@ -4,7 +4,7 @@
  * המסמך נשמר כקובץ של הרשומה ב-site_checks, בדיוק כמו מסמך שהועלה.
  */
 import type { Site, SiteCheck, SiteItem } from '@/types';
-import { IllustratedDoc, illustratedPdf, loadImage } from '@/lib/documents/illustrated-doc';
+import { IllustratedDoc, illustratedPdf, loadImage, MAX_PDF_BYTES } from '@/lib/documents/illustrated-doc';
 import { formatDateIL } from '@/lib/utils/date';
 import { checkExpiry, defectText, fixDelay, siteItemKind, type CheckAnswer, type SiteCheckType } from './site-checks';
 
@@ -25,6 +25,8 @@ export interface SignedCheck {
   notes: string | null;
   signatureDataUrl: string;
   photos: readonly HTMLImageElement[];
+  /** תעודת החותם: תמונה בעמוד משלה; PDF מצורף בסוף */
+  certificate: { image: HTMLImageElement } | { pdf: ArrayBuffer } | null;
   /** תיקון: הליקויים שנסגרים (החדש קודם), מה תוקן, ותמונות מרישום הליקוי */
   fix: { defects: readonly SiteCheck[]; note: string; beforePhotos: readonly HTMLImageElement[] } | null;
 }
@@ -242,6 +244,7 @@ export async function generateSiteCheckPdf(c: SignedCheck): Promise<Blob> {
     ...(c.item ? [[siteItemKind(c.item.kind)?.label ?? 'פריט', c.item.name] as [string, string]] : []),
     [c.fix ? 'תאריך התיקון' : 'תאריך הבדיקה', formatDateIL(c.date)],
     [c.fix ? 'אישר את התיקון' : 'שם הבודק', `${c.signerName}, ${c.signerRole}`],
+    ...(c.certificate ? [['תעודת החותם', 'צורפה לרשומה'] as [string, string]] : []),
     ...(next ? [['הבדיקה הבאה עד', formatDateIL(next)] as [string, string]] : []),
   ]);
 
@@ -266,6 +269,29 @@ export async function generateSiteCheckPdf(c: SignedCheck): Promise<Blob> {
       : 'בדקתי את כל הסעיפים שרשומים כאן ומצאתי שהם תקינים.', signature);
   // After the signature, so that it stays next to the results and not alone on a last page
   drawPhotos(doc, c.fix ? pairPhotos(c.fix.beforePhotos, c.photos) : c.photos.map((img) => ({ img, caption: bad ? 'הליקוי' : 'מהבדיקה' })));
+  if (c.certificate && 'image' in c.certificate) {
+    doc.newPage();
+    doc.section(`תעודת החותם: ${c.signerName}`, 200);
+    doc.image(c.certificate.image, 0, doc.y, doc.width, doc.left);
+  }
   doc.drawFooter();
-  return illustratedPdf([doc.finish()], c.fix ? `תיקון ליקוי - ${c.type.label}` : c.type.label, () => { throw new Error('no pictures'); });
+  const pdf = await illustratedPdf([doc.finish()], c.fix ? `תיקון ליקוי - ${c.type.label}` : c.type.label, () => { throw new Error('no pictures'); });
+  return c.certificate && 'pdf' in c.certificate ? withPdfPages(pdf, c.certificate.pdf) : pdf;
+}
+
+/**
+ * The certificate's own pages after the signed document. A locked or damaged file, or one too big for the
+ * upload limit, is left out: the certificate is stored on the record in any case.
+ */
+export async function withPdfPages(signed: Blob, extra: ArrayBuffer): Promise<Blob> {
+  try {
+    const { PDFDocument } = await import('pdf-lib');
+    const [doc, more] = [await PDFDocument.load(await signed.arrayBuffer()), await PDFDocument.load(extra)];
+    for (const page of await doc.copyPages(more, more.getPageIndices())) doc.addPage(page);
+    const bytes = await doc.save();
+    return bytes.length <= MAX_PDF_BYTES ? new Blob([bytes.buffer as ArrayBuffer], { type: 'application/pdf' }) : signed;
+  } catch (e) {
+    console.warn('[site-check] certificate pages not added:', e);
+    return signed;
+  }
 }

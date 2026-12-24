@@ -434,6 +434,28 @@ async function siteScenario(page, mock) {
   check(await board.getByText('ממתין לתיקון').count() === 0, 'site: the history shows when the defect was found and removed');
   await shot(page, '4e-site-fixed');
 
+  // The electrician's certificate: a photo, then the saved one again, then a PDF
+  const quarterly = cardOf('בדיקת מפסקי פחת במכשיר — רבעונית');
+  const electrician = async (attach) => {
+    await quarterly.getByRole('button', { name: 'חתום על בדיקה' }).click();
+    await fill(quarterly, ['תקין', 'תקין']);
+    await quarterly.getByLabel('שם הבודק').fill('חשמלאי לדוגמה');
+    await quarterly.getByLabel('מספר רישיון או תעודה').fill('54321');
+    await attach();
+    await quarterly.getByText(/^התעודה צורפה/).waitFor({ timeout: 20000 });
+    return submit(quarterly, 'אישור ושמירה');
+  };
+  const certificateInput = quarterly.getByLabel('תעודה או רישיון של הבודק', { exact: true });
+  const first = await electrician(() => certificateInput.setInputFiles(join(REPO, 'public', 'branding', 'safedoc-hero.png')));
+  check(first.status === 200 && !!first.row.license_file_url, 'site: the electrician’s certificate is attached');
+  keep('site-check-certificate.pdf', pdfOf(mock, first.row.file_url));
+  const again = await electrician(() => quarterly.getByRole('button', { name: /^התעודה של חשמלאי לדוגמה/ }).click());
+  check(again.status === 200 && again.row.license_file_url === first.row.license_file_url, 'site: the saved certificate is used again');
+  const asPdf = await electrician(() => certificateInput.setInputFiles({ name: 'cert.pdf', mimeType: 'application/pdf', buffer: pdfOf(mock, weekly.row.file_url) }));
+  check(asPdf.status === 200 && /\.pdf$/.test(asPdf.row.license_file_url), 'site: a PDF certificate is attached');
+  keep('site-check-certificate-pdf.pdf', pdfOf(mock, asPdf.row.file_url));
+  await shot(page, '4f-site-certificate');
+
   await page.getByRole('button', { name: /פיגום \(כל חזית/ }).click();
   await page.getByLabel('שם לזיהוי באתר').fill('חזית צפונית');
   await page.getByRole('button', { name: 'הוסף', exact: true }).click();

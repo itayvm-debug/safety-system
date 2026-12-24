@@ -7,13 +7,14 @@
 import { useState } from 'react';
 import type { SiteCheck, SiteItem } from '@/types';
 import SignaturePad from '@/components/documents/SignaturePad';
-import { DEFAULT_FIX_ROLE, type CheckAnswer, type SiteCheckType } from '@/lib/compliance/site-checks';
+import { DEFAULT_FIX_ROLE, takesCertificate, type CheckAnswer, type SiteCheckType } from '@/lib/compliance/site-checks';
 import { generateSiteCheckPdf, loadPhotos } from '@/lib/compliance/site-check-document';
 import { fetchStoredFile } from '@/lib/storage/share-file';
 import { uploadGeneratedPdf } from '@/lib/uploads/client-upload';
 import { toUserMessage } from '@/lib/http/user-messages';
 import { todayIsrael } from '@/lib/validation/fields';
 import type { SiteWithCompany } from './SiteDetailClient';
+import CertificateField, { type Certificate } from './CertificateField';
 import CheckPhotos, { type CheckPhoto } from './CheckPhotos';
 import { send } from './site-api';
 
@@ -43,9 +44,17 @@ export default function SignCheckForm({ site, item, type, fixes, onCancel, onAdd
   const [notes, setNotes] = useState('');
   const [photos, setPhotos] = useState<CheckPhoto[]>([]);
   const [photoBusy, setPhotoBusy] = useState(false);
+  const [certificate, setCertificate] = useState<Certificate | null>(null);
+  const [certificateBusy, setCertificateBusy] = useState(false);
   const [signature, setSignature] = useState('');
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
+
+  /** Certificates saved on this site for the same role, the latest check of each file, up to 3 */
+  const saved = (site.site_checks ?? [])
+    .filter((c) => c.license_file_url && c.signer_name && c.signer_role === role)
+    .sort((a, b) => b.performed_at.localeCompare(a.performed_at))
+    .filter((c, i, all) => all.findIndex((x) => x.license_file_url === c.license_file_url) === i).slice(0, 3);
 
   const bad = answers.some((a) => a === 'bad');
   // Still not in order: saved as another failed check, and the defect stays open
@@ -59,6 +68,7 @@ export default function SignCheckForm({ site, item, type, fixes, onCancel, onAdd
     name.trim().length < 2 && 'כתוב את שם הבודק',
     type.sign?.license && !license.trim() && 'כתוב מספר רישיון או תעודה',
     photoBusy && 'התמונה עוד עולה',
+    certificateBusy && 'התעודה עוד עולה',
     !signature && 'חתום',
   ].filter(Boolean) as string[];
 
@@ -66,6 +76,18 @@ export default function SignCheckForm({ site, item, type, fixes, onCancel, onAdd
   async function photosBefore(): Promise<string[]> {
     const files = await Promise.all(fixes.flatMap((d) => d.photo_urls ?? []).slice(0, 4).map(fetchStoredFile));
     return files.map((f) => URL.createObjectURL(f));
+  }
+
+  async function certificateContent() {
+    if (!certificate) return null;
+    const file = certificate.file ?? await fetchStoredFile(certificate.path);
+    if (/\.pdf$/i.test(certificate.path)) return { pdf: await file.arrayBuffer() };
+    const url = URL.createObjectURL(file);
+    try {
+      const { images } = await loadPhotos([url]);
+      if (!images[0]) throw new Error('certificate could not be drawn');
+      return { image: images[0] };
+    } finally { URL.revokeObjectURL(url); }
   }
 
   async function save() {
@@ -81,7 +103,7 @@ export default function SignCheckForm({ site, item, type, fixes, onCancel, onAdd
         company: site.company_name ?? '', logoUrl: logoSrc(site.company_logo), site, item, type, date,
         answers: answers as CheckAnswer[], defectNotes: defectNotes.map((n) => n.trim()),
         signerName: name.trim(), signerRole: role, signerLicense: license.trim() || null, notes: notes.trim() || null, signatureDataUrl: signature,
-        photos: after.images, fix: isFix ? { defects: fixes, note: fixNote.trim(), beforePhotos: before.images } : null,
+        photos: after.images, certificate: await certificateContent(), fix: isFix ? { defects: fixes, note: fixNote.trim(), beforePhotos: before.images } : null,
       });
       setStatus('שומר...');
       path = await uploadGeneratedPdf(pdf, 'documents', 'site-check.pdf');
@@ -95,6 +117,7 @@ export default function SignCheckForm({ site, item, type, fixes, onCancel, onAdd
     const r = await send(`/api/sites/${site.id}/checks`, 'POST', {
       check_type: type.code, item_id: item?.id ?? null, performed_at: date, file_url: path, notes: notes || null,
       method: 'signed', signer_name: name, signer_license: license || null, photo_urls: photos.map((p) => p.path),
+      license_file_url: certificate?.path ?? null,
       ...(type.sign ? { answers, defect_notes: defectNotes } : {}),
       result: bad ? 'defect' : 'ok',
       ...(isFix ? { fixes_id: fixes[0].id, fix_note: fixNote } : {}),
@@ -161,6 +184,13 @@ export default function SignCheckForm({ site, item, type, fixes, onCancel, onAdd
           <span className="block text-xs text-gray-500 mb-1">מספר רישיון או תעודה</span>
           <input value={license} maxLength={60} onChange={(e) => setLicense(e.target.value)} className={input} />
         </label>
+      )}
+      {takesCertificate(type) && (
+        <CertificateField value={certificate} onChange={setCertificate} onBusy={setCertificateBusy} saved={saved}
+          onUseSaved={(c) => {
+            setCertificate({ path: c.license_file_url!, label: c.signer_name!, file: null });
+            setName(c.signer_name!); setLicense(c.signer_license ?? '');
+          }} />
       )}
       <label className="block">
         <span className="block text-xs text-gray-500 mb-1">הערות (רשות)</span>

@@ -153,6 +153,10 @@ async function nameParts(db: Db, companyId: string, path: string, entityType: st
       const site = c?.sites as Row | undefined;
       return [site?.name as string | null, (c?.site_items as Row | null)?.name as string | null, siteCheckType(String(c?.check_type ?? ''))?.label ?? 'מסמך אתר', c?.result === 'defect' ? 'לא תקין' : c?.fixes_id ? 'תיקון ליקוי' : null, formatNameDate(c?.performed_at)];
     }
+    case 'site_check_certificates': {
+      const c = await one(db.from('site_checks').select('signer_name, signer_license').eq('company_id', companyId).eq('license_file_url', path).limit(1).maybeSingle());
+      return [c?.signer_name as string | null, 'תעודה', c?.signer_license as string | null];
+    }
     case 'site_check_photos': {
       const c = await one(db.from('site_checks').select('check_type, performed_at, sites!inner(name, company_id), site_items(name)').eq('company_id', companyId).contains('photo_urls', [path]).limit(1).maybeSingle());
       return [(c?.sites as Row | undefined)?.name as string | null, (c?.site_items as Row | null)?.name as string | null, siteCheckType(String(c?.check_type ?? ''))?.label ?? 'בדיקת אתר', 'תמונה', formatNameDate(c?.performed_at)];

@@ -159,6 +159,31 @@ describe('a defect and its repair', () => {
   });
 });
 
+describe('the signer’s certificate', () => {
+  const quarterly = (over = {}) => check({ check_type: 'rcd_test', answers: ['ok', 'ok'], signer_license: '123', ...over });
+  const last = () => harness.rows('site_checks').at(-1) as Record<string, unknown>;
+  it('a new file is saved, and can be used again on the next check', async () => {
+    const path = file();
+    expect((await quarterly({ license_file_url: path })).status).toBe(200);
+    expect(last().license_file_url).toBe(path);
+    Object.assign(harness.rows('site_checks')[0], { license_file_url: 'documents/old-certificate.pdf', created_at: '2026-01-01T00:00:00Z' });
+    expect((await quarterly({ license_file_url: 'documents/old-certificate.pdf' })).status).toBe(200);
+    harness.rows('site_checks')[1].created_at = '2026-01-01T00:00:01Z';
+    expect((await quarterly()).status).toBe(200);
+    expect(last().license_file_url).toBeNull();
+    const may = (companyId: string) => authorizeStorageObjectAccess({ companyId, path: 'documents/old-certificate.pdf', supabase: createServiceClient() });
+    expect(await may(COMPANY_A)).toMatchObject({ allowed: true, entityType: 'site_check_certificates' });
+    expect((await may(COMPANY_B)).allowed).toBe(false);
+  });
+  it('refuses a file of another company, an unknown path, and a check that takes no certificate', async () => {
+    harness.rows('site_checks').push({ id: 'b', company_id: COMPANY_B, license_file_url: 'documents/b.pdf' });
+    expect((await quarterly({ license_file_url: 'documents/b.pdf' })).status).toBe(400);
+    expect((await quarterly({ license_file_url: issueUploadPath(COMPANY_B, 'documents', 'pdf') })).status).toBe(400);
+    expect((await quarterly({ license_file_url: 'documents/none.pdf' })).status).toBe(400);
+    expect((await check({ license_file_url: file() })).status).toBe(400);
+  });
+});
+
 describe('status', () => {
   const item = (over: Partial<SiteItem> = {}): SiteItem => ({ id: 'i1', company_id: 'c', site_id: 's', kind: 'scaffold', name: 'צפון', is_active: true, recheck_at: null, recheck_reason: null, reapprove_at: null, created_at: '', ...over });
   const done = (check_type: string, performed_at: string, over: Partial<SiteCheck> = {}): SiteCheck => ({

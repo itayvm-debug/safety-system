@@ -112,7 +112,7 @@ export async function authorizeStorageObjectAccess(
   const [
     workersRes, docsRes, vehiclesRes, vehicleLicensesRes, vehicleInsurancesRes,
     heavyEquipmentRes, heavyEquipmentInsurancesRes, liftingEquipmentRes,
-    lmaRes, instructorsRes, foreignTrainingRes, siteCheckRes, occExamRes, infoSummaryRes, checkPhotoRes,
+    lmaRes, instructorsRes, foreignTrainingRes, siteCheckRes, occExamRes, infoSummaryRes, checkPhotoRes, certificateRes,
   ] = await Promise.all([
     supabase.from('workers').select('id, photo_url').eq('company_id', companyId),
     supabase
@@ -158,6 +158,7 @@ export async function authorizeStorageObjectAccess(
     supabase.from('worker_info_summaries').select('id').eq('file_url', path).eq('company_id', companyId).limit(1).maybeSingle(),
     // Photos of a site check (2026-12-24)
     supabase.from('site_checks').select('id').eq('company_id', companyId).contains('photo_urls', [path]).limit(1).maybeSingle(),
+    supabase.from('site_checks').select('id').eq('company_id', companyId).eq('license_file_url', path).limit(1).maybeSingle(),
   ]);
 
   const companyWorkers: Array<{ id: string; photo_url: string | null }> =
@@ -202,6 +203,7 @@ export async function authorizeStorageObjectAccess(
   if ((foreignTrainingRes as { data: unknown }).data) return { allowed: true, entityType: 'foreign_worker_trainings' };
   if ((siteCheckRes as { data: unknown }).data) return { allowed: true, entityType: 'site_checks' };
   if ((checkPhotoRes as { data: unknown }).data) return { allowed: true, entityType: 'site_check_photos' };
+  if ((certificateRes as { data: unknown }).data) return { allowed: true, entityType: 'site_check_certificates' };
   if ((occExamRes as { data: unknown }).data) return { allowed: true, entityType: 'occupational_health_exams' };
   if ((infoSummaryRes as { data: unknown }).data) return { allowed: true, entityType: 'worker_info_summaries' };
 

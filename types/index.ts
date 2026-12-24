@@ -359,6 +359,8 @@ export interface SiteCheck {
   fix_note?: string | null;
   fixes_id?: string | null;
   photo_urls?: string[];
+  /** תעודה / רישיון של החותם (תמונה או PDF) */
+  license_file_url?: string | null;
   created_at: string;
 }
 
