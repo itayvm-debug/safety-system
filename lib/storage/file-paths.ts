@@ -138,7 +138,7 @@ export async function validateFileFields(
 }
 
 /** Every column, in every table, that may hold a path in the `worker-files` bucket. */
-export const FILE_REFERENCE_COLUMNS: ReadonlyArray<{ table: string; column: string }> = [
+export const FILE_REFERENCE_COLUMNS: ReadonlyArray<{ table: string; column: string; array?: boolean }> = [
   { table: 'workers', column: 'photo_url' },
   { table: 'documents', column: 'file_url' },
   { table: 'safety_briefings', column: 'file_url' },
@@ -166,6 +166,7 @@ export const FILE_REFERENCE_COLUMNS: ReadonlyArray<{ table: string; column: stri
   { table: 'briefing_instructors', column: 'signature_url' },
   { table: 'foreign_worker_trainings', column: 'file_url' },
   { table: 'site_checks', column: 'file_url' },
+  { table: 'site_checks', column: 'photo_urls', array: true },
   { table: 'occupational_health_exams', column: 'file_url' },
   { table: 'worker_info_summaries', column: 'file_url' },
 ];
@@ -176,8 +177,8 @@ export const FILE_REFERENCE_COLUMNS: ReadonlyArray<{ table: string; column: stri
  */
 export async function isStoragePathReferenced(supabase: Supabase, path: string): Promise<boolean> {
   const results = await Promise.all(
-    FILE_REFERENCE_COLUMNS.map(({ table, column }) =>
-      (supabase.from(table).select('id').eq(column, path).limit(1) as unknown as Promise<{
+    FILE_REFERENCE_COLUMNS.map(({ table, column, array }) =>
+      ((array ? supabase.from(table).select('id').contains(column, [path]) : supabase.from(table).select('id').eq(column, path)).limit(1) as unknown as Promise<{
         data: unknown[] | null;
         error: unknown;
       }>).then(

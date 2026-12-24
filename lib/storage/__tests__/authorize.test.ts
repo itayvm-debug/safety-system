@@ -78,6 +78,7 @@ function buildMockSupabase(
           const chain: Record<string, unknown> = {
             eq:          vi.fn().mockReturnThis(),
             in:          vi.fn().mockReturnThis(),
+            contains:    vi.fn().mockReturnThis(),
             limit:       vi.fn().mockReturnThis(),
             maybeSingle: vi.fn().mockResolvedValue({ data: single, error: null }),
             then(

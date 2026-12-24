@@ -12,4 +12,12 @@ export function freshUploadPath(value: unknown, companyId: string): string | nul
   return path;
 }
 
+/** Photos added to a site check: fresh uploads of this company, images only. null = not valid. */
+export function freshPhotoPaths(value: unknown, companyId: string, max: number): string[] | null {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value) || value.length > max) return null;
+  const paths = value.map((v) => freshUploadPath(v, companyId));
+  return paths.every((p): p is string => !!p && /\.(jpe?g|png|webp)$/i.test(p)) ? paths as string[] : null;
+}
+
 export const FILE_REQUIRED_MESSAGE = 'יש להעלות קובץ (המסמך החתום, אישור או צילום).';

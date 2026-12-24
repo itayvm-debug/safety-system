@@ -107,7 +107,7 @@ const doc = (worker_id, doc_type, expiry_date) => ({
 const SEED = {
   profiles: [{ id: U, is_active: true, role: 'user', full_name: 'QA' }],
   company_members: [{ id: '44444444-4444-4444-8444-444444444444', user_id: U, company_id: C, role: 'admin', is_active: true }],
-  companies: [{ id: C, name: 'Isolated QA', settings: {}, is_active: true, logo_url: null }],
+  companies: [{ id: C, name: 'Isolated QA', settings: {}, is_active: true, logo_url: '/company-logo.png' }],
   workers: [worker(W1, NAME1, 'P1000001'), worker(W2, NAME2, 'P1000002'), { ...worker(W3, NAME3, 'P1000003'), profession: 'מרצף' }],
   documents: [
     doc(W1, 'id_document', null), doc(W1, 'work_visa', day(300)), doc(W1, 'height_permit', day(300)),
@@ -387,6 +387,52 @@ async function siteScenario(page, mock) {
   check(weekly.status === 200 && weekly.row.item_id === BOARD && weekly.row.method === 'signed' && weekly.row.expiry_date > day(5), 'site: weekly board check signed, next due in a week');
   keep('site-check.pdf', pdfOf(mock, weekly.row.file_url));
   check(!!pdfOf(mock, weekly.row.file_url), 'site: the signed check is stored as a PDF');
+
+  // Not in order → saved with what was found and a photo; then the repair, a day later
+  const board = cardOf('בדיקת לוח שבועית — מנהל עבודה');
+  const fill = async (c, lines) => {
+    for (const [i, name] of lines.entries()) await c.getByRole('listitem').nth(i).getByRole('button', { name, exact: true }).click();
+  };
+  const photo = async (c) => {
+    const n = await c.locator('img[alt^="תמונה"]').count();
+    await c.locator('input[type=file]').setInputFiles(join(REPO, 'public', 'branding', 'safedoc-brand-illustration.png'));
+    await c.locator('img[alt^="תמונה"]').nth(n).waitFor({ timeout: 20000 });
+  };
+  const submit = async (c, name) => {
+    await drawSignature(page);
+    const r = page.waitForResponse((x) => /\/checks$/.test(x.url()) && x.request().method() === 'POST', { timeout: 60000 });
+    await c.getByRole('button', { name, exact: true }).click();
+    const res = await r;
+    return { status: res.status(), row: await res.json() };
+  };
+  await board.getByRole('button', { name: 'חתום על בדיקה' }).click();
+  await fill(board, ['תקין', 'לא תקין', 'לא תקין', 'תקין']);
+  await board.getByLabel(/^מה לא תקין: הלוח/).fill('דלת הלוח שבורה ולא ננעלת');
+  await board.getByLabel(/^מה לא תקין: כבלים/).fill('כבל מאריך עם בידוד קרוע ליד השקע השני, הכבל מונח על הרצפה באזור מעבר של כלים');
+  await board.getByLabel('שם הבודק').fill('בודק לדוגמה');
+  await photo(board);
+  await shot(page, '4b-site-defect-form');
+  const defect = await submit(board, 'שמור כלא תקין');
+  check(defect.status === 200 && defect.row.result === 'defect' && defect.row.defects.length === 2 && defect.row.photo_urls.length === 1, 'site: a failed check is saved with what was found and a photo');
+  keep('site-check-defect.pdf', pdfOf(mock, defect.row.file_url));
+  await board.getByText('ממתין לתיקון').waitFor();
+  await shot(page, '4c-site-defect-open');
+  mock.db.site_checks.find((c) => c.id === defect.row.id).performed_at = day(-1);
+  mock.db.site_checks.find((c) => c.id === weekly.row.id).performed_at = day(-7);
+  await page.reload();
+  await board.getByRole('button', { name: 'הליקוי תוקן', exact: true }).click();
+  await fill(board, ['תקין', 'תקין', 'תקין', 'תקין']);
+  await board.getByLabel('מה תוקן').fill('הוחלפה דלת הלוח והותקן מנעול חדש. הכבל המאריך הוחלף והורם מהרצפה.');
+  await board.getByLabel('שם הבודק').fill('בודק לדוגמה');
+  await photo(board);
+  await shot(page, '4d-site-fix-form');
+  const fixed = await submit(board, 'הליקוי תוקן, שמור');
+  check(fixed.status === 200 && fixed.row.fixes_id === defect.row.id && fixed.row.result === 'ok', 'site: the repair is recorded and closes the defect');
+  keep('site-check-fixed.pdf', pdfOf(mock, fixed.row.file_url));
+  await board.getByRole('button', { name: /^היסטוריה/ }).click();
+  await board.getByText(/הוסר ב-.*אחרי יום אחד/).waitFor();
+  check(await board.getByText('ממתין לתיקון').count() === 0, 'site: the history shows when the defect was found and removed');
+  await shot(page, '4e-site-fixed');
 
   await page.getByRole('button', { name: /פיגום \(כל חזית/ }).click();
   await page.getByLabel('שם לזיהוי באתר').fill('חזית צפונית');

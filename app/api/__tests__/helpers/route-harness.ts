@@ -208,6 +208,7 @@ function query(table: string) {
     neq(c: string, v: unknown) { filters.push([c, r => r[c] !== v, v]); return chain; },
     is(c: string, v: unknown) { filters.push([c, r => (r[c] ?? null) === v, v]); return chain; },
     in(c: string, vs: unknown[]) { filters.push([c, r => vs.includes(r[c]), vs]); return chain; },
+    contains(c: string, vs: unknown[]) { filters.push([c, r => Array.isArray(r[c]) && vs.every(v => (r[c] as unknown[]).includes(v)), vs]); return chain; },
     order() { return chain; },
     range(from: number, to: number) { void from; void to; return this; },
     limit(n: number) { limitN = n; return chain; },

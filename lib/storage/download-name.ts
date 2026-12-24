@@ -149,9 +149,13 @@ async function nameParts(db: Db, companyId: string, path: string, entityType: st
       return [...workerParts(s?.workers as Row), 'תמצית מידע לעובד', formatNameDate(s?.given_at)];
     }
     case 'site_checks': {
-      const c = await one(db.from('site_checks').select('check_type, performed_at, sites!inner(name, company_id), site_items(name)').eq('company_id', companyId).eq('file_url', path).limit(1).maybeSingle());
+      const c = await one(db.from('site_checks').select('check_type, performed_at, result, fixes_id, sites!inner(name, company_id), site_items(name)').eq('company_id', companyId).eq('file_url', path).limit(1).maybeSingle());
       const site = c?.sites as Row | undefined;
-      return [site?.name as string | null, (c?.site_items as Row | null)?.name as string | null, siteCheckType(String(c?.check_type ?? ''))?.label ?? 'מסמך אתר', formatNameDate(c?.performed_at)];
+      return [site?.name as string | null, (c?.site_items as Row | null)?.name as string | null, siteCheckType(String(c?.check_type ?? ''))?.label ?? 'מסמך אתר', c?.result === 'defect' ? 'לא תקין' : c?.fixes_id ? 'תיקון ליקוי' : null, formatNameDate(c?.performed_at)];
+    }
+    case 'site_check_photos': {
+      const c = await one(db.from('site_checks').select('check_type, performed_at, sites!inner(name, company_id), site_items(name)').eq('company_id', companyId).contains('photo_urls', [path]).limit(1).maybeSingle());
+      return [(c?.sites as Row | undefined)?.name as string | null, (c?.site_items as Row | null)?.name as string | null, siteCheckType(String(c?.check_type ?? ''))?.label ?? 'בדיקת אתר', 'תמונה', formatNameDate(c?.performed_at)];
     }
     default:
       return [];

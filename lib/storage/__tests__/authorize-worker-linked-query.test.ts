@@ -26,6 +26,7 @@ function recordingClient(manyWorkers: number, hitTable: string | null) {
         const chain: Record<string, unknown> = {
           eq: vi.fn((col: string, val: unknown) => { call.eq.push([col, val]); return chain; }),
           in: vi.fn(() => { call.inCalls++; return chain; }),
+          contains: vi.fn(() => chain),
           limit: vi.fn(() => chain),
           maybeSingle: vi.fn(() => Promise.resolve({ data: table === hitTable ? { id: 'x' } : null, error: null })),
           then: (ok: (v: unknown) => unknown) => Promise.resolve({ data: isList && table === 'workers' ? workers : [], error: null }).then(ok),

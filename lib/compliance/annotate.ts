@@ -31,7 +31,7 @@ export const WORKER_COMPLIANCE_EMBED = `${FOREIGN_TRAINING_EMBED}, ${OCCUPATIONA
 export const SITE_SELECT =
   '*, site_items!site_items_site_id_fkey(id,company_id,site_id,kind,name,is_active,recheck_at,recheck_reason,reapprove_at,recheck_undo,created_at), manager:workers!sites_manager_id_fkey(id,full_name)';
 export const SITE_CHECK_COLUMNS =
-  'id,company_id,site_id,check_type,performed_at,expiry_date,file_url,notes,created_at,item_id,method,signer_name,signer_role,signer_license';
+  'id,company_id,site_id,check_type,performed_at,expiry_date,file_url,notes,created_at,item_id,method,signer_name,signer_role,signer_license,result,defects,fix_note,fixes_id,photo_urls';
 
 export async function loadCompanyCompliance(supabase: Supabase, companyId: string): Promise<CompanyCompliance> {
   let data: unknown = null;

@@ -11,16 +11,23 @@ import StatusBadge from '@/components/StatusBadge';
 import FileUploadZone from '@/components/FileUploadZone';
 import DownloadFileButton from '@/components/DownloadFileButton';
 import { getDocumentStatus, getSiteStatus } from '@/lib/documents/status';
-import { siteCheckStates, type SiteCheckState } from '@/lib/compliance/site-checks';
+import {
+  canHaveDefect, defectText, fixDelay, fixOf, fixSignedInApp, openDefects, siteCheckStates, type SiteCheckState, type SiteCheckType,
+} from '@/lib/compliance/site-checks';
 import { formatDateIL } from '@/lib/utils/date';
 import SignCheckForm from './SignCheckForm';
+import CheckPhotos, { type CheckPhoto } from './CheckPhotos';
 import SiteItemsSection from './SiteItemsSection';
 import { send } from './site-api';
 import { ManagerSelect } from './SitesClient';
 import { intervalLabel } from '@/lib/compliance/interval-label';
 
-/** GET /api/sites/[id] adds the company name, printed on checks signed in the app. */
-export type SiteWithCompany = Site & { company_name?: string };
+/** GET /api/sites/[id] adds the company's name and logo, printed on checks signed in the app. */
+export type SiteWithCompany = Site & { company_name?: string; company_logo?: string | null };
+
+export function DefectBadge() {
+  return <span className="inline-flex shrink-0 items-center rounded-full border border-red-300 bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800">לא תקין</span>;
+}
 
 export default function SiteDetailClient({ siteId, canManage }: { siteId: string; canManage: boolean }) {
   const router = useRouter();
@@ -147,7 +154,8 @@ export function CheckCard({ site, state, canManage, history, onAdded, onRemoved 
   site: SiteWithCompany; state: SiteCheckState; canManage: boolean; history: SiteCheck[];
   onAdded: (c: SiteCheck) => void; onRemoved: (id: string) => void;
 }) {
-  const { type, item, latest, status } = state;
+  const { type, item, latest, status, defect } = state;
+  const open = defect ? openDefects(history, type.code, item?.id ?? null) : [];
   const [adding, setAdding] = useState<null | 'sign' | 'upload'>(null);
   const interval = type.days === 1 ? 'בכל יום עבודה' : type.days === 7 ? 'אחת לשבוע' : type.months ? intervalLabel(type.months) : '';
   const formLabel = item ? `${type.label}, ${item.name}` : type.label;
@@ -165,24 +173,30 @@ export function CheckCard({ site, state, canManage, history, onAdded, onRemoved 
             {type.regulation}{interval && ` · ${interval}`}
           </p>
         </div>
-        <StatusBadge status={status} size="sm" />
+        {defect ? <DefectBadge /> : <StatusBadge status={status} size="sm" />}
       </div>
       <p className="text-xs text-gray-500">{type.hint}</p>
+      {open.length > 0 && (
+        <div role="status" className="space-y-1 rounded-lg bg-red-50 p-2 text-sm text-red-800">
+          {open.map((d) => <p key={d.id}><strong>ליקוי מ-{formatDateIL(d.performed_at)}:</strong> {defectText(d.defects)}</p>)}
+          <p>ממתין לתיקון{!fixSignedInApp(type) && '. אחרי התיקון נדרש דוח חדש של הבודק'}.</p>
+        </div>
+      )}
       {latest && (
         <div className="text-sm text-gray-700 flex items-center gap-3 flex-wrap">
-          <span>אחרון: {formatDateIL(latest.performed_at)}{latest.expiry_date ? ` · ${type.days ? 'הבדיקה הבאה עד' : 'בתוקף עד'} ${formatDateIL(latest.expiry_date)}` : ''}{latest.signer_name ? ` · חתם: ${latest.signer_name}` : ''}</span>
+          <span>אחרון: {formatDateIL(latest.performed_at)}{latest.expiry_date && !defect ? ` · ${type.days ? 'הבדיקה הבאה עד' : 'בתוקף עד'} ${formatDateIL(latest.expiry_date)}` : ''}{latest.signer_name ? ` · חתם: ${latest.signer_name}` : ''}</span>
           <DownloadFileButton path={latest.file_url} className="text-sm text-orange-500 hover:text-orange-600 disabled:opacity-50" />
         </div>
       )}
       <div className="flex items-center gap-3">
-        {canManage && !adding && type.sign && (
+        {canManage && !adding && (defect ? fixSignedInApp(type) : type.sign) && (
           <button type="button" onClick={() => setAdding('sign')} className="rounded-lg bg-orange-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-orange-600">
-            חתום על בדיקה
+            {defect ? 'הליקוי תוקן' : 'חתום על בדיקה'}
           </button>
         )}
         {canManage && !adding && (
           <button type="button" onClick={() => setAdding('upload')} className="text-sm text-orange-600 hover:text-orange-700">
-            {type.sign ? 'העלה מסמך' : latest ? '+ עדכון / בדיקה חדשה' : '+ הוסף'}
+            {defect ? 'העלה דוח חדש' : type.sign ? 'העלה מסמך' : latest ? '+ עדכון / בדיקה חדשה' : '+ הוסף'}
           </button>
         )}
         {history.length > 0 && (
@@ -191,14 +205,14 @@ export function CheckCard({ site, state, canManage, history, onAdded, onRemoved 
           </button>
         )}
       </div>
-      {adding === 'sign' && <SignCheckForm site={site} item={item} type={type}
+      {adding === 'sign' && <SignCheckForm site={site} item={item} type={type} fixes={open}
         onCancel={() => setAdding(null)} onAdded={(c) => { onAdded(c); setAdding(null); }} />}
-      {adding === 'upload' && <AddCheckForm siteId={site.id} itemId={item?.id ?? null} typeCode={type.code} label={formLabel}
+      {adding === 'upload' && <AddCheckForm siteId={site.id} itemId={item?.id ?? null} type={type} fixes={open} label={formLabel}
         onCancel={() => setAdding(null)} onAdded={(c) => { onAdded(c); setAdding(null); }} />}
       {showHistory && (
         <ul className="space-y-1 border-t border-gray-100 pt-2">
-          {history.slice().sort((a, b) => b.performed_at.localeCompare(a.performed_at)).map((c) => (
-            <HistoryRow key={c.id} check={c} canManage={canManage} onRemoved={onRemoved} />
+          {history.slice().sort((a, b) => b.performed_at.localeCompare(a.performed_at) || b.created_at.localeCompare(a.created_at)).map((c) => (
+            <HistoryRow key={c.id} check={c} fix={c.result === 'defect' ? fixOf(c, history) : null} canManage={canManage} onRemoved={onRemoved} />
           ))}
         </ul>
       )}
@@ -206,20 +220,30 @@ export function CheckCard({ site, state, canManage, history, onAdded, onRemoved 
   );
 }
 
-function AddCheckForm({ siteId, itemId, typeCode, label, onCancel, onAdded }: {
-  siteId: string; itemId: string | null; typeCode: string; label: string; onCancel: () => void; onAdded: (c: SiteCheck) => void;
+function AddCheckForm({ siteId, itemId, type, fixes, label, onCancel, onAdded }: {
+  siteId: string; itemId: string | null; type: SiteCheckType; fixes: SiteCheck[]; label: string; onCancel: () => void; onAdded: (c: SiteCheck) => void;
 }) {
   const [date, setDate] = useState('');
   const [notes, setNotes] = useState('');
   const [fileUrl, setFileUrl] = useState<string | null>(null);
+  const [bad, setBad] = useState(false);
+  const [detail, setDetail] = useState(''); // what was found, or what was fixed
+  const [photos, setPhotos] = useState<CheckPhoto[]>([]);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const isFix = fixes.length > 0 && !bad;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   async function save() {
     setError('');
     if (!fileUrl) { setError('יש להעלות קובץ.'); return; }
+    if ((bad || isFix) && !detail.trim()) { setError(bad ? 'כתוב מה לא תקין.' : 'כתוב מה תוקן.'); return; }
     setBusy(true);
-    const r = await send(`/api/sites/${siteId}/checks`, 'POST', { check_type: typeCode, item_id: itemId, performed_at: date, file_url: fileUrl, notes: notes || null });
+    const r = await send(`/api/sites/${siteId}/checks`, 'POST', {
+      check_type: type.code, item_id: itemId, performed_at: date, file_url: fileUrl, notes: notes || null, photo_urls: photos.map((p) => p.path),
+      result: bad ? 'defect' : 'ok',
+      ...(bad ? { defect_note: detail } : isFix ? { fixes_id: fixes[0].id, fix_note: detail } : {}),
+    });
     setBusy(false);
     if (!r.ok) { setError(r.userMessage); return; }
     onAdded(r.data as SiteCheck);
@@ -234,12 +258,29 @@ function AddCheckForm({ siteId, itemId, typeCode, label, onCancel, onAdded }: {
       </label>
       <FileUploadZone folder="documents" ariaLabel={label} onUploaded={(p) => setFileUrl(p)}
         currentFileName={fileUrl ? 'הקובץ הועלה' : undefined} />
+      {canHaveDefect(type) && (
+        <>
+          <div className="flex items-center gap-1" role="group" aria-label={`תוצאה — ${label}`}>
+            <span className="ml-2 text-sm text-gray-700">תוצאת הבדיקה:</span>
+            {([[false, 'תקין', 'border-green-500 bg-green-50 text-green-800'], [true, 'לא תקין', 'border-red-500 bg-red-50 text-red-800']] as const).map(([v, text, on]) => (
+              <button key={text} type="button" aria-pressed={bad === v} onClick={() => { if (bad !== v) { setBad(v); setDetail(''); } }}
+                className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium ${bad === v ? on : 'border-gray-200 text-gray-500'}`}>{text}</button>
+            ))}
+          </div>
+          {(bad || isFix) && (
+            <textarea aria-label={bad ? `מה לא תקין — ${label}` : `מה תוקן — ${label}`} placeholder={bad ? 'מה לא תקין?' : 'מה תוקן?'} rows={2} maxLength={1000}
+              value={detail} onChange={(e) => setDetail(e.target.value)}
+              className={`w-full rounded-lg border px-2 py-1.5 text-sm ${bad ? 'border-red-300' : 'border-gray-200'}`} />
+          )}
+          {(bad || isFix) && <CheckPhotos photos={photos} onChange={setPhotos} onBusy={setPhotoBusy} label="תמונות (רשות)" />}
+        </>
+      )}
       <input aria-label={`הערות — ${label}`} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={1000} placeholder="הערות (רשות)"
         className="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-sm" />
       {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
       <div className="flex gap-2">
         <button type="button" onClick={onCancel} className="px-3 py-1.5 text-sm border border-gray-300 rounded-lg text-gray-600">ביטול</button>
-        <button type="button" onClick={save} disabled={busy}
+        <button type="button" onClick={save} disabled={busy || photoBusy}
           className="px-5 py-1.5 bg-orange-500 text-white text-sm rounded-lg hover:bg-orange-600 disabled:opacity-50">
           {busy ? 'שומר...' : 'שמור'}
         </button>
@@ -248,7 +289,7 @@ function AddCheckForm({ siteId, itemId, typeCode, label, onCancel, onAdded }: {
   );
 }
 
-function HistoryRow({ check, canManage, onRemoved }: { check: SiteCheck; canManage: boolean; onRemoved: (id: string) => void }) {
+function HistoryRow({ check, fix, canManage, onRemoved }: { check: SiteCheck; /** the repair that closed this defect */ fix: SiteCheck | null; canManage: boolean; onRemoved: (id: string) => void }) {
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -261,9 +302,20 @@ function HistoryRow({ check, canManage, onRemoved }: { check: SiteCheck; canMana
   }
   return (
     <li className="text-sm text-gray-600 flex items-center gap-3 flex-wrap">
-      <span>{formatDateIL(check.performed_at)}{check.signer_name ? ` · ${check.signer_name}` : ''}{check.notes ? ` · ${check.notes}` : ''}</span>
+      <span>{formatDateIL(check.performed_at)}{check.signer_name ? ` · ${check.signer_name}` : ''}{check.notes ? ` · ${check.notes}` : ''}
+        {check.result === 'defect' && (
+          <span className="block text-red-700">
+            לא תקין: {defectText(check.defects)}
+            <strong className={fix ? 'text-green-700' : ''}> · {fix ? `הוסר ב-${formatDateIL(fix.performed_at)}, ${fixDelay(check.performed_at, fix.performed_at)}` : 'עוד לא תוקן'}</strong>
+          </span>
+        )}
+        {check.fix_note && <span className="block text-green-700">הליקוי תוקן: {check.fix_note}</span>}
+      </span>
       <DownloadFileButton path={check.file_url} className="text-xs text-orange-500 hover:text-orange-600 disabled:opacity-50" />
-      {canManage && (confirm ? (
+      {(check.photo_urls ?? []).map((p, i) => (
+        <DownloadFileButton key={p} path={p} label={`תמונה ${i + 1}`} className="text-xs text-gray-500 hover:text-gray-700 disabled:opacity-50" />
+      ))}
+      {canManage && !fix && (confirm ? (
         <span className="flex items-center gap-2">
           <span className="text-xs">למחוק?</span>
           <button type="button" onClick={() => setConfirm(false)} className="text-xs text-gray-500">ביטול</button>

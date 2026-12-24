@@ -10,7 +10,7 @@
  * הסטטוס לפי הרשומה האחרונה (performed_at); התוקף מחושב בשרת ונשמר ב-expiry_date.
  */
 import { addDays, addMonths, differenceInCalendarDays, format, parseISO } from 'date-fns';
-import type { DocumentStatus, Site, SiteCheck, SiteItem } from '@/types';
+import type { DocumentStatus, Site, SiteCheck, SiteCheckDefect, SiteItem } from '@/types';
 import { todayIsrael } from '@/lib/validation/fields';
 
 export type SiteItemKind =
@@ -163,10 +163,14 @@ export function siteCheckExpiry(code: string, performedAt: string): string | nul
 }
 
 export function latestSiteCheck(checks: SiteCheck[] | null | undefined, code: string, itemId: string | null = null): SiteCheck | null {
-  const sorted = (checks ?? [])
+  return sortChecks(checks, code, itemId)[0] ?? null;
+}
+
+/** Records of one type of one item, newest first. */
+function sortChecks(checks: SiteCheck[] | null | undefined, code: string, itemId: string | null): SiteCheck[] {
+  return (checks ?? [])
     .filter((c) => c.check_type === code && (c.item_id ?? null) === itemId)
     .sort((a, b) => b.performed_at.localeCompare(a.performed_at) || b.created_at.localeCompare(a.created_at));
-  return sorted[0] ?? null;
 }
 
 /** An event reported on the item (rain, stoppage, change, defect) after which no check was recorded yet. */
@@ -193,11 +197,14 @@ export interface SiteCheckState {
   status: DocumentStatus;
   /** ממתין לבדיקה חוזרת אחרי אירוע */
   recheck: boolean;
+  /** בבדיקה האחרונה נמצא ליקוי, ועוד לא נרשם שתוקן */
+  defect: boolean;
 }
 
 /** שם הליקוי: סוג הבדיקה, ובפריט גם שמו ("בדיקת לוח שבועית · לוח ראשי"). */
-export function siteCheckLabel(state: Pick<SiteCheckState, 'type' | 'item' | 'recheck'>): string {
+export function siteCheckLabel(state: Pick<SiteCheckState, 'type' | 'item' | 'recheck' | 'defect'>): string {
   const base = state.item ? `${state.type.label} · ${state.item.name}` : state.type.label;
+  if (state.defect) return `${base} (נמצא ליקוי, ממתין לתיקון)`;
   return state.recheck ? `${base} (נדרשת בדיקה חוזרת)` : base;
 }
 
@@ -213,14 +220,15 @@ export function siteCheckStates(
 ): SiteCheckState[] {
   const state = (type: SiteCheckType, item: SiteItem | null): SiteCheckState => {
     const latest = latestSiteCheck(site.site_checks, type.code, item?.id ?? null);
-    const recheck = latest !== null && awaitsRecheck(type, item, latest);
+    const defect = latest?.result === 'defect';
+    const recheck = latest !== null && !defect && awaitsRecheck(type, item, latest);
     const required = type.required || latest !== null;
-    const status = recheck
+    const status = recheck || defect
       ? 'expired'
       : type.days && latest?.file_url
         ? dayCheckStatus(type, latest, today)
         : getStatus(latest?.file_url ?? null, latest?.expiry_date ?? null, required, type.months != null || !!type.days);
-    return { type, item, latest, status, recheck };
+    return { type, item, latest, status, recheck, defect };
   };
   const items = (site.site_items ?? [])
     .filter((i) => i.is_active)
@@ -233,9 +241,61 @@ export function siteCheckStates(
 }
 
 /** Answers of a check signed in the app, one per checklist line: "na" only where the line allows it. */
-export type CheckAnswer = 'ok' | 'na';
+export type CheckAnswer = 'ok' | 'na' | 'bad';
 export function validAnswers(type: SiteCheckType, answers: unknown): answers is CheckAnswer[] {
   const sign = type.sign;
   return !!sign && Array.isArray(answers) && answers.length === sign.checklist.length
-    && answers.every((a, i) => a === 'ok' || (a === 'na' && !!sign.optional?.includes(i)));
+    && answers.every((a, i) => a === 'ok' || a === 'bad' || (a === 'na' && !!sign.optional?.includes(i)));
+}
+
+// ── ליקוי ותיקון (החלטת בעלים 2026-12-24) ──
+// בדיקה שנמצא בה ליקוי נשמרת עם result = 'defect'. עד שנרשם תיקון (fixes_id) הסוג אדום, ובדיקה תקינה
+// רגילה לא נשמרת במקומו — כך תמיד רואים מתי הליקוי נמצא ומתי הוסר.
+
+export const MAX_CHECK_PHOTOS = 4;
+/** מי חותם על תיקון בסוג שאין לו בדיקה חתומה באפליקציה (למשל דוח בקר בטיחות) */
+export const DEFAULT_FIX_ROLE = 'מנהל עבודה';
+
+/** סוג שיכול לצאת "לא תקין": בדיקה, ביקור או מדידה — לא תוכנית, מינוי או שלט. */
+export function canHaveDefect(type: SiteCheckType): boolean {
+  return !!(type.sign || type.months || type.days);
+}
+
+/**
+ * אפשר לרשום תיקון בחתימה באפליקציה. בבדיקה של בודק חיצוני שמחייבת בדיקה חוזרת אחרי תיקון
+ * (לוח שנתי, תסקיר) רק דוח חדש של הבודק סוגר את הליקוי.
+ */
+export function fixSignedInApp(type: SiteCheckType): boolean {
+  return !!type.sign || (canHaveDefect(type) && !type.recheckOn);
+}
+
+/** הליקויים הפתוחים של סוג אחד בפריט אחד, החדש קודם: כל מה שנרשם אחרי הבדיקה התקינה האחרונה. */
+export function openDefects(checks: SiteCheck[] | null | undefined, code: string, itemId: string | null = null): SiteCheck[] {
+  const sorted = sortChecks(checks, code, itemId);
+  const firstOk = sorted.findIndex((c) => c.result !== 'defect');
+  return firstOk === -1 ? sorted : sorted.slice(0, firstOk);
+}
+
+/** רשומת התיקון שסגרה את הליקוי (הרשומה התקינה הראשונה אחריו), או null. */
+export function fixOf(defect: SiteCheck, checks: SiteCheck[] | null | undefined): SiteCheck | null {
+  const sorted = sortChecks(checks, defect.check_type, defect.item_id ?? null);
+  const at = sorted.findIndex((c) => c.id === defect.id);
+  for (let i = at - 1; i >= 0; i--) if (sorted[i].result !== 'defect') return sorted[i];
+  return null;
+}
+
+export function defectText(defects: SiteCheckDefect[] | null | undefined): string {
+  return (defects ?? []).map((d) => (d.line ? `${d.line}: ${d.note}` : d.note)).join(' · ');
+}
+
+/** "באותו יום", "אחרי יום אחד", "אחרי 3 ימים" */
+export function fixDelay(foundAt: string, fixedAt: string): string {
+  const days = differenceInCalendarDays(parseISO(fixedAt), parseISO(foundAt));
+  if (days <= 0) return 'באותו יום';
+  return days === 1 ? 'אחרי יום אחד' : days === 2 ? 'אחרי יומיים' : `אחרי ${days} ימים`;
+}
+
+/** תוקף רשומת תיקון: תיקון בלי בדיקה מחדש לא מאריך את תוקף הדוח המקורי. */
+export function checkExpiry(type: SiteCheckType, performedAt: string, repairOnlyOf: SiteCheck | null): string | null {
+  return siteCheckExpiry(type.code, repairOnlyOf ? repairOnlyOf.performed_at : performedAt);
 }

@@ -67,6 +67,7 @@ function buildWorkersMock(
         return chain;
       });
       chain.in    = vi.fn().mockReturnValue(chain);
+      chain.contains = vi.fn().mockReturnValue(chain);
       chain.limit = vi.fn().mockReturnValue(chain);
       chain.order = vi.fn().mockReturnValue(chain);
 
@@ -135,6 +136,7 @@ function buildAuthMock(
         return chain;
       });
       chain.in    = vi.fn().mockReturnValue(chain);
+      chain.contains = vi.fn().mockReturnValue(chain);
       chain.limit = vi.fn().mockReturnValue(chain);
 
       chain.maybeSingle = vi.fn().mockImplementation(() => {

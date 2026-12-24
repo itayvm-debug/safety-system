@@ -37,6 +37,7 @@ function fakeSupabase(opts: { refs?: string[]; failTables?: string[]; removeErro
       return {
         select() {
           return {
+            contains(column: string, value: string[]) { return this.eq(column, value[0]); },
             eq(column: string, value: string) {
               return {
                 limit() {
@@ -206,6 +207,12 @@ describe('removeStorageIfUnreferenced', () => {
     const { client, removed } = fakeSupabase({ failTables: ['manager_licenses'] });
     const r = await removeStorageIfUnreferenced(client, ['documents/x.pdf']);
     expect(r.kept).toEqual(['documents/x.pdf']);
+    expect(removed).toEqual([]);
+  });
+
+  it('keeps a photo that a site check still shows (an array column)', async () => {
+    const { client, removed } = fakeSupabase({ refs: ['site_checks.photo_urls=documents/p.jpg'] });
+    expect((await removeStorageIfUnreferenced(client, ['documents/p.jpg'])).kept).toEqual(['documents/p.jpg']);
     expect(removed).toEqual([]);
   });
 

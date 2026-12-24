@@ -19,8 +19,13 @@ export async function GET(_request: NextRequest, { params }: Params) {
   if (dbError) return serverErrorResponse(dbError, '/api/sites/[id]');
   if (!data) return NextResponse.json({ error: 'האתר לא נמצא' }, { status: 404 });
   try {
-    // The company name is printed on checks signed in the app
-    return NextResponse.json({ ...await withCheckHistory(supabase, context.companyId, data), company_name: context.companyName });
+    // The company's name and logo are printed on checks signed in the app; no logo = the name alone
+    const [site, company] = await Promise.all([
+      withCheckHistory(supabase, context.companyId, data),
+      supabase.from('companies').select('logo_url').eq('id', context.companyId).maybeSingle(),
+    ]);
+    if (company.error) console.error('[sites] logo lookup failed');
+    return NextResponse.json({ ...site, company_name: context.companyName, company_logo: (company.data as { logo_url?: string | null } | null)?.logo_url ?? null });
   } catch (e) {
     return serverErrorResponse(e, '/api/sites/[id]');
   }

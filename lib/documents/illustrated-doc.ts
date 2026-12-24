@@ -95,7 +95,7 @@ export class IllustratedDoc extends CanvasDoc {
     this.pictures.push({ page: this.pages.length - 1, name, x: this.physical(x, w), y, w, h });
   }
 
-  private physical(x: number, w: number): number {
+  protected physical(x: number, w: number): number {
     return this.rtl ? PAGE_W - PAGE_MARGIN - x - w : PAGE_MARGIN + x;
   }
 }

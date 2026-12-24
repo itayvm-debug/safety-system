@@ -6,7 +6,10 @@ import { COMPANY_A, COMPANY_B, harness, idParams, jsonRequest } from '@/app/api/
 import { issueUploadPath } from '@/lib/storage/file-paths';
 import { todayIsrael } from '@/lib/validation/fields';
 import type { Site, SiteCheck, SiteItem } from '@/types';
-import { awaitsRecheck, siteCheckExpiry, siteCheckStates, SITE_CHECK_TYPES, SITE_ITEM_KINDS } from '@/lib/compliance/site-checks';
+import { DELETE as DELETE_CHECK } from '@/app/api/site-checks/[id]/route';
+import { authorizeStorageObjectAccess } from '@/lib/storage/authorize';
+import { createServiceClient } from '@/lib/supabase/server';
+import { canHaveDefect, fixDelay, fixOf, openDefects, siteCheckLabel, awaitsRecheck, siteCheckExpiry, siteCheckStates, SITE_CHECK_TYPES, SITE_ITEM_KINDS } from '@/lib/compliance/site-checks';
 import { getDocumentStatus, getSiteStatus } from '@/lib/documents/status';
 import { buildSiteIssues } from '@/lib/documents/issues';
 import { POST as CREATE_SITE } from '../route';
@@ -82,6 +85,80 @@ describe('routes', () => {
   });
 });
 
+describe('a defect and its repair', () => {
+  const photo = () => issueUploadPath(COMPANY_A, 'documents', 'jpg');
+  const bad = (over = {}) => check({ result: 'defect', answers: ['ok', 'bad', 'ok', 'ok'], defect_notes: ['', 'הדלת שבורה', '', ''], ...over });
+  const last = () => harness.rows('site_checks').at(-1) as Record<string, unknown>;
+  const fix = (over = {}) => check({ fixes_id: last().id, fix_note: 'הדלת הוחלפה', ...over });
+  /** The harness has no clock: give the stored records their order. */
+  const stamp = () => harness.rows('site_checks').forEach((r, i) => { r.created_at ??= `2026-01-01T00:00:0${i}Z`; });
+
+  it('is saved with the line, what was found and the photos', async () => {
+    const p = photo();
+    expect((await bad({ photo_urls: [p] })).status).toBe(200);
+    expect(last()).toMatchObject({ result: 'defect', defects: [{ line: 'הלוח סגור, שלם ונעול', note: 'הדלת שבורה' }], photo_urls: [p], fixes_id: null });
+  });
+  it.each([
+    ['no description', { defect_notes: ['', ' ', '', ''] }], ['a failed line sent as ok', { result: 'ok' }], ['no failed line', { answers: ['ok', 'ok', 'ok', 'ok'] }],
+    ['a photo of another company', () => ({ photo_urls: [issueUploadPath(COMPANY_B, 'documents', 'jpg')] })], ['a PDF as a photo', () => ({ photo_urls: [file()] })],
+    ['too many photos', () => ({ photo_urls: [1, 2, 3, 4, 5].map(photo) })],
+  ])('refuses %s', async (_l, over) => {
+    expect((await bad(typeof over === 'function' ? over() : over)).status).toBe(400);
+    expect(harness.rows('site_checks')).toHaveLength(0);
+  });
+  it('an ok check cannot hide it; the repair closes it and needs a description', async () => {
+    await bad(); stamp();
+    const id = last().id;
+    expect((await check()).status).toBe(409);
+    expect((await fix({ fix_note: '' })).status).toBe(400);
+    expect((await fix({ performed_at: '2026-01-01' })).status).toBe(400);
+    expect((await fix()).status).toBe(200); stamp();
+    expect(last()).toMatchObject({ result: 'ok', fixes_id: id, fix_note: 'הדלת הוחלפה', expiry_date: siteCheckExpiry('rcd_weekly', today) });
+    // closed: not again, and the next regular check is free
+    expect((await check({ fixes_id: id, fix_note: 'שוב' })).status).toBe(409);
+    expect((await check()).status).toBe(200);
+  });
+  it('checked again and still not in order: another record, still open', async () => {
+    await bad(); stamp();
+    expect((await bad()).status).toBe(200); stamp();
+    expect((await check()).status).toBe(409);
+    expect((await fix()).status).toBe(200);
+  });
+  it('a repaired defect is not deleted; an open one may be', async () => {
+    await bad(); stamp();
+    const id = String(last().id);
+    await fix();
+    const del = (x: string) => DELETE_CHECK(jsonRequest('/x', 'DELETE'), idParams(x));
+    expect((await del(id)).status).toBe(409);
+    expect(harness.rows('site_checks')).toHaveLength(2);
+    await del(String(last().id));
+    await del(id);
+    expect(harness.rows('site_checks')).toHaveLength(0);
+  });
+  it('uploaded reports: a controller’s visit is closed by signature and keeps its date; an inspector’s needs a new report; a plan has no defect', async () => {
+    const post = (body: object) => ADD_CHECK(jsonRequest('/x', 'POST', { performed_at: today, file_url: file(), ...body }), idParams('s-a'));
+    const visit = { check_type: 'controller_visit', performed_at: '2026-10-20', result: 'defect', defect_note: 'חסר מעקה' };
+    expect((await post({ ...visit, defect_note: '' })).status).toBe(400);
+    expect((await post(visit)).status).toBe(200); stamp();
+    expect((await post({ check_type: 'controller_visit', method: 'signed', signer_name: 'מנהל', fixes_id: last().id, fix_note: 'הותקן מעקה' })).status).toBe(200);
+    expect(last()).toMatchObject({ signer_role: 'מנהל עבודה', expiry_date: siteCheckExpiry('controller_visit', '2026-10-20') });
+    const annual = { check_type: 'temp_electric', item_id: 'board' };
+    expect((await post({ ...annual, result: 'defect', defect_note: 'הארקה' })).status).toBe(200); stamp();
+    const closing = { ...annual, fixes_id: last().id, fix_note: 'תוקנה ההארקה' };
+    expect((await post({ ...closing, method: 'signed', signer_name: 'מנהל' })).status).toBe(400);
+    expect((await post(closing)).status).toBe(200);
+    expect((await post({ check_type: 'safety_plan', result: 'defect', defect_note: 'x' })).status).toBe(400);
+    expect(SITE_CHECK_TYPES.filter((t) => !canHaveDefect(t)).some((t) => t.sign)).toBe(false);
+  });
+  it('photos open only for their own company', async () => {
+    const p = photo();
+    await bad({ photo_urls: [p] });
+    const may = (companyId: string) => authorizeStorageObjectAccess({ companyId, path: p, supabase: createServiceClient() });
+    expect(await may(COMPANY_A)).toMatchObject({ allowed: true, entityType: 'site_check_photos' });
+    expect((await may(COMPANY_B)).allowed).toBe(false);
+  });
+});
+
 describe('status', () => {
   const item = (over: Partial<SiteItem> = {}): SiteItem => ({ id: 'i1', company_id: 'c', site_id: 's', kind: 'scaffold', name: 'צפון', is_active: true, recheck_at: null, recheck_reason: null, reapprove_at: null, created_at: '', ...over });
   const done = (check_type: string, performed_at: string, over: Partial<SiteCheck> = {}): SiteCheck => ({
@@ -112,6 +189,19 @@ describe('status', () => {
     expect(status('scaffold_weekly', rain, after, '2026-12-07')?.status).toBe('valid');
     const backdated = [...c, done('scaffold_weekly', '2026-12-06', { id: 'late', created_at: '2026-12-07T07:00:00Z' })];
     expect(status('scaffold_weekly', rain, backdated, '2026-12-07')?.status).toBe('expired');
+  });
+  it('an open defect is red until its repair, and the history says when it was found and removed', () => {
+    const found = done('scaffold_weekly', '2026-12-07', { result: 'defect', defects: [{ line: 'דרכי גישה', note: 'סולם שבור' }] });
+    const before = [done('scaffold_weekly', '2026-12-06'), found];
+    const open = status('scaffold_weekly', [item()], before, '2026-12-07')!;
+    expect(open).toMatchObject({ status: 'expired', defect: true });
+    expect(siteCheckLabel(open)).toContain('נמצא ליקוי');
+    expect(openDefects(before, 'scaffold_weekly', 'i1')).toEqual([found]);
+    const fixed = [...before, done('scaffold_weekly', '2026-12-08', { fixes_id: found.id })];
+    expect(status('scaffold_weekly', [item()], fixed, '2026-12-08')).toMatchObject({ status: 'valid', defect: false });
+    expect(fixOf(found, fixed)?.performed_at).toBe('2026-12-08');
+    expect(openDefects(fixed, 'scaffold_weekly', 'i1')).toEqual([]);
+    expect([fixDelay('2026-12-07', '2026-12-07'), fixDelay('2026-12-07', '2026-12-08'), fixDelay('2026-12-07', '2026-12-10')]).toEqual(['באותו יום', 'אחרי יום אחד', 'אחרי 3 ימים']);
   });
   it('every active facade counts on its own, by name; an inactive one does not', () => {
     const site = { id: 's', name: 'אתר', is_active: true, site_checks: [], site_items: [item(), item({ id: 'i2', name: 'דרום' }), item({ id: 'i3', name: 'פורק', is_active: false })] } as unknown as Site;

@@ -352,8 +352,18 @@ export interface SiteCheck {
   signer_name?: string | null;
   signer_role?: string | null;
   signer_license?: string | null;
+  /** defect = נבדק ונמצא לא תקין; הליקויים ב-defects */
+  result?: 'ok' | 'defect';
+  defects?: SiteCheckDefect[] | null;
+  /** רשומת תיקון: מה תוקן, ואיזה ליקוי היא סוגרת */
+  fix_note?: string | null;
+  fixes_id?: string | null;
+  photo_urls?: string[];
   created_at: string;
 }
+
+/** line = הסעיף ברשימת הבדיקה; null = ליקוי שנרשם לפי מסמך */
+export interface SiteCheckDefect { line: string | null; note: string }
 
 export type PowerType = 'mechanical' | 'electric' | 'hydraulic' | 'pneumatic';
 

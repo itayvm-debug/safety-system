@@ -10,7 +10,7 @@ import {
 import { STATUS_SEVERITY } from '@/lib/documents/status';
 import { formatDateIL } from '@/lib/utils/date';
 import type { DocumentStatus } from '@/types';
-import { CheckCard, type SiteWithCompany } from './SiteDetailClient';
+import { CheckCard, DefectBadge, type SiteWithCompany } from './SiteDetailClient';
 import { send } from './site-api';
 
 interface Props {
@@ -137,13 +137,14 @@ function ItemCard({ site, item, states, canManage, onChanged, onDeleted, onAdded
           <h3 className="font-bold text-gray-900">{item.name}</h3>
           <p className="text-xs text-gray-500">{kind?.label}{item.is_active ? '' : ' · לא פעיל, לא נספר בליקויים'}</p>
         </div>
-        {item.is_active && <StatusBadge status={worst} size="sm" />}
+        {item.is_active && (states.some((s) => s.defect) ? <DefectBadge /> : <StatusBadge status={worst} size="sm" />)}
       </div>
       {awaiting && item.recheck_at && (
         <p className="rounded-lg bg-red-50 p-2 text-sm text-red-800">
           דווח ב-{formatDateIL(item.recheck_at)}: {RECHECK_REASONS[item.recheck_reason as RecheckReason] ?? 'אירוע'}. אין להשתמש לפני בדיקה חוזרת.
         </p>
       )}
+      {states.some((s) => s.defect) && <p className="rounded-lg bg-red-50 p-2 text-sm text-red-800">נמצא ליקוי. אין להשתמש עד שהוא יתוקן והתיקון יירשם.</p>}
       {states.map((st) => (
         <CheckCard key={st.type.code} site={site} state={st} canManage={canManage}
           history={(site.site_checks ?? []).filter((c) => c.check_type === st.type.code && c.item_id === item.id)}

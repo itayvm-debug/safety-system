@@ -53,6 +53,7 @@ function matches(row, key, raw) {
     case 'neq': return str(v) !== rest;
     case 'is': return rest === 'null' ? v === null || v === undefined : str(v) === rest;
     case 'in': return rest.replace(/^\(|\)$/g, '').split(',').map((x) => x.replace(/^"|"$/g, '')).includes(str(v));
+    case 'cs': return Array.isArray(v) && rest.replace(/^\{|\}$/g, '').split(',').every((x) => v.includes(x.replace(/^"|"$/g, '')));
     case 'gt': return str(v) > rest;
     case 'gte': return str(v) >= rest;
     case 'lt': return str(v) < rest;
@@ -124,6 +125,15 @@ export function createMockSupabase(seed) {
     if (st) {
       const [, sign, bucket, path] = st;
       const key = `${bucket}/${decodeURIComponent(path)}`;
+      // A signed link: the stored bytes (an image or PDF, without the multipart envelope of the upload)
+      if (sign && req.method === 'GET') {
+        const stored = storage.get(key);
+        if (!stored) return send(res, 404, { message: 'not found' });
+        const png = stored.indexOf(Buffer.from([0x89, 0x50, 0x4e, 0x47])), jpg = stored.indexOf(Buffer.from([0xff, 0xd8, 0xff])), pdf = stored.indexOf('%PDF');
+        const start = [png, jpg, pdf].filter((n) => n >= 0).sort((a, b) => a - b)[0] ?? 0;
+        res.writeHead(200, { 'Content-Type': start === pdf ? 'application/pdf' : start === png ? 'image/png' : 'image/jpeg', 'Access-Control-Allow-Origin': '*' });
+        return res.end(stored.subarray(start));
+      }
       if (sign) return send(res, 200, { signedURL: `/object/sign/${key}?token=mock` });
       if (req.method === 'POST' || req.method === 'PUT') {
         storage.set(key, body);
