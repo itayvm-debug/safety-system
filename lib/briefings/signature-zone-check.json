@@ -1,13 +1,14 @@
 {
   "arabic.pdf": {
-    "bytes": 547190,
+    "bytes": 558375,
     "layout": true,
     "pageSize": [
       595,
       842
     ],
-    "pages": 6,
+    "pages": 7,
     "pageSignatureNonWhite": [
+      0,
       0,
       0,
       0,
@@ -17,14 +18,15 @@
     "detailsNonWhite": 0
   },
   "english.pdf": {
-    "bytes": 498323,
+    "bytes": 507069,
     "layout": true,
     "pageSize": [
       595,
       842
     ],
-    "pages": 7,
+    "pages": 8,
     "pageSignatureNonWhite": [
+      0,
       0,
       0,
       0,
@@ -35,14 +37,15 @@
     "detailsNonWhite": 0
   },
   "hebrew.pdf": {
-    "bytes": 442991,
+    "bytes": 450750,
     "layout": true,
     "pageSize": [
       595,
       842
     ],
-    "pages": 6,
+    "pages": 7,
     "pageSignatureNonWhite": [
+      0,
       0,
       0,
       0,
@@ -52,14 +55,15 @@
     "detailsNonWhite": 0
   },
   "nepali.pdf": {
-    "bytes": 609112,
+    "bytes": 614673,
     "layout": true,
     "pageSize": [
       595,
       842
     ],
-    "pages": 7,
+    "pages": 8,
     "pageSignatureNonWhite": [
+      0,
       0,
       0,
       0,
@@ -70,14 +74,15 @@
     "detailsNonWhite": 0
   },
   "overrides/natan-valdman/arabic.pdf": {
-    "bytes": 544062,
+    "bytes": 555244,
     "layout": true,
     "pageSize": [
       595,
       842
     ],
-    "pages": 6,
+    "pages": 7,
     "pageSignatureNonWhite": [
+      0,
       0,
       0,
       0,
@@ -87,14 +92,15 @@
     "detailsNonWhite": 0
   },
   "overrides/natan-valdman/english.pdf": {
-    "bytes": 495192,
+    "bytes": 503943,
     "layout": true,
     "pageSize": [
       595,
       842
     ],
-    "pages": 7,
+    "pages": 8,
     "pageSignatureNonWhite": [
+      0,
       0,
       0,
       0,
@@ -105,24 +111,7 @@
     "detailsNonWhite": 0
   },
   "overrides/natan-valdman/hebrew.pdf": {
-    "bytes": 439859,
-    "layout": true,
-    "pageSize": [
-      595,
-      842
-    ],
-    "pages": 6,
-    "pageSignatureNonWhite": [
-      0,
-      0,
-      0,
-      0,
-      0
-    ],
-    "detailsNonWhite": 0
-  },
-  "overrides/natan-valdman/nepali.pdf": {
-    "bytes": 610093,
+    "bytes": 447622,
     "layout": true,
     "pageSize": [
       595,
@@ -139,8 +128,27 @@
     ],
     "detailsNonWhite": 0
   },
+  "overrides/natan-valdman/nepali.pdf": {
+    "bytes": 611561,
+    "layout": true,
+    "pageSize": [
+      595,
+      842
+    ],
+    "pages": 8,
+    "pageSignatureNonWhite": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "detailsNonWhite": 0
+  },
   "overrides/natan-valdman/russian.pdf": {
-    "bytes": 512779,
+    "bytes": 519158,
     "layout": true,
     "pageSize": [
       595,
@@ -161,14 +169,15 @@
     "detailsNonWhite": 0
   },
   "overrides/natan-valdman/sinhala.pdf": {
-    "bytes": 618188,
+    "bytes": 620396,
     "layout": true,
     "pageSize": [
       595,
       842
     ],
-    "pages": 10,
+    "pages": 11,
     "pageSignatureNonWhite": [
+      0,
       0,
       0,
       0,
@@ -182,14 +191,15 @@
     "detailsNonWhite": 0
   },
   "overrides/natan-valdman/thai.pdf": {
-    "bytes": 515691,
+    "bytes": 525594,
     "layout": true,
     "pageSize": [
       595,
       842
     ],
-    "pages": 7,
+    "pages": 8,
     "pageSignatureNonWhite": [
+      0,
       0,
       0,
       0,
@@ -200,7 +210,7 @@
     "detailsNonWhite": 0
   },
   "russian.pdf": {
-    "bytes": 515909,
+    "bytes": 522289,
     "layout": true,
     "pageSize": [
       595,
@@ -221,14 +231,15 @@
     "detailsNonWhite": 0
   },
   "sinhala.pdf": {
-    "bytes": 616712,
+    "bytes": 623518,
     "layout": true,
     "pageSize": [
       595,
       842
     ],
-    "pages": 10,
+    "pages": 11,
     "pageSignatureNonWhite": [
+      0,
       0,
       0,
       0,
@@ -242,14 +253,15 @@
     "detailsNonWhite": 0
   },
   "thai.pdf": {
-    "bytes": 518795,
+    "bytes": 528699,
     "layout": true,
     "pageSize": [
       595,
       842
     ],
-    "pages": 7,
+    "pages": 8,
     "pageSignatureNonWhite": [
+      0,
       0,
       0,
       0,

@@ -31,7 +31,7 @@ export function needsBriefing(worker: Pick<WorkerWithDocuments, 'safety_briefing
 /** What is given in the session: the general briefing with the information summary, or the summary alone. */
 export type GroupKind = 'both' | 'summary';
 
-/** No information summary, or the recorded profession is not covered by it. */
+/** No information summary, expired or expiring within 14 days, or the recorded profession is not covered by it. */
 export function needsInfoSummary(worker: Pick<WorkerWithDocuments, 'worker_info_summaries' | 'profession'>): boolean {
   return getInfoSummaryState(worker).status !== 'valid';
 }

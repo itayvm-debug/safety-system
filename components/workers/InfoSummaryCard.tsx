@@ -61,6 +61,7 @@ export default function InfoSummaryCard({ worker, summaries, onChange }: Props) 
       {s ? (
         <div className="mb-3 space-y-0.5 text-sm text-gray-500">
           <p>נמסרה: {formatDateIL(s.given_at)}</p>
+          {state.expiry && <p>תוקף עד: {formatDateIL(state.expiry)}</p>}
           <p>עבודות: {occupationLabels(s.occupations)}</p>
           <p>שפה: {BRIEFING_LANGUAGE_LABELS[s.language]}</p>
           {s.conducted_by && <p>מדריך: {s.conducted_by}</p>}
@@ -220,6 +221,7 @@ function UploadForm({ worker, initial, onClose, onSaved }: {
       <label className="block">
         <span className="mb-1 block text-sm font-medium text-gray-700">תאריך המסירה</span>
         <input type="date" aria-label="תאריך המסירה" dir="ltr" value={date} max={today} onChange={(e) => setDate(e.target.value)} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
+        <span className="mt-1 block text-xs text-gray-500">התמצית בתוקף שנה מתאריך המסירה.</span>
       </label>
       <LanguagePicker value={language} onChange={setLanguage} />
       <OccupationPicker value={occupations} onChange={setOccupations} title="אילו עבודות כתובות במסמך?" />

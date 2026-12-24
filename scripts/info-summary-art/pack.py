@@ -35,6 +35,13 @@ SIGNS = {
                            f'<circle cx="41" cy="60" r="4" fill="{BLUE}"/><circle cx="59" cy="60" r="4" fill="{BLUE}"/><circle cx="41" cy="74" r="4" fill="{BLUE}"/><circle cx="59" cy="74" r="4" fill="{BLUE}"/>'),
     'rescue': mandatory('<path d="M50 10 L22 84 M50 10 L78 84" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M50 10 V46" stroke="#fff" stroke-width="3"/>'
                         '<circle cx="50" cy="48" r="6.5"/><path d="M42 56 H58 Q61 56 61 60 V72 H56 V90 H44 V72 H39 V60 Q39 56 42 56 Z"/>'),
+    'face': mandatory('<path d="M22 30 Q50 10 78 30 L76 38 Q50 24 24 38 Z"/><path d="M27 42 Q50 30 73 42 V68 Q66 86 50 88 Q34 86 27 68 Z" fill="none" stroke="#fff" stroke-width="5"/>'
+                      '<path d="M37 72 L55 48 M50 77 L64 58" stroke="#fff" stroke-width="3.5"/>'),
+    'breath': mandatory('<path d="M36 24 Q50 14 64 24 L68 46 Q62 60 50 62 Q38 60 32 46 Z"/>'
+                        f'<rect x="38" y="28" width="24" height="12" rx="4" fill="{BLUE}"/><circle cx="50" cy="51" r="5" fill="{BLUE}"/>'
+                        '<path d="M50 60 Q48 76 62 74" fill="none" stroke="#fff" stroke-width="4.5"/><rect x="62" y="58" width="14" height="30" rx="6"/><rect x="66" y="52" width="6" height="6"/>'),
+    'insulated': mandatory('<path d="M30 88 V50 L24 40 Q22 33 28 34 L36 44 V20 Q36 15 40 15 Q44 15 44 20 V38 V14 Q44 9 48.5 9 Q53 9 53 14 V38 V18 Q53 13 57 13 Q61 13 61 18 V42 V26 Q61 21 65 21 Q69 21 69 26 V60 Q69 70 64 76 V88 Z"/>'
+                           f'<path d="M54 46 L42 64 H50 L46 80 L60 60 H51 Z" fill="{BLUE}"/>'),
     'knees': mandatory('<path d="M36 12 H60 L64 40 Q66 50 60 58 V88 H40 V60 Q32 50 33 40 Z" fill="none" stroke="#fff" stroke-width="4"/>'
                        '<rect x="30" y="35" width="38" height="28" rx="11"/>'
                        f'<rect x="38" y="42" width="22" height="14" rx="6" fill="{BLUE}"/>'),

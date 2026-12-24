@@ -43,7 +43,7 @@ function manager(vehicles: Vehicle[]): WorkerWithDocuments {
     father_name: null, birth_year: 1990, profession: null, address: null, is_archived: false, archived_at: null,
     archived_by: null, created_at: '', updated_at: '',
     documents: [doc('id_document', { expiry_date: null }), doc('height_permit')],
-    worker_info_summaries: [{ id: 'is1', company_id: 'c', worker_id: 'w', briefing_id: null, mode: 'system', occupations: ['labourer'], language: 'hebrew', instructor_id: 'i', conducted_by: null, file_url: 'briefings/s.pdf', given_at: '2026-01-01', created_at: '2026-01-01T00:00:00Z' }],
+    worker_info_summaries: [{ id: 'is1', company_id: 'c', worker_id: 'w', briefing_id: null, mode: 'system', occupations: ['labourer'], language: 'hebrew', instructor_id: 'i', conducted_by: null, file_url: 'briefings/s.pdf', given_at: new Date().toISOString().slice(0, 10), created_at: '2026-01-01T00:00:00Z' }],
     safety_briefings: [briefing], height_restrictions: [], lifting_machine_appointments: [],
     // 2026-12-08: a site manager must have a valid foreman registration — present here so only the vehicles count
     professional_licenses: [], manager_licenses: [{ id: 'reg', worker_id: 'w', license_type: 'רישום במרשם מנהלי עבודה', vehicle_number: null, file_url: 'reg.pdf', expiry_date: '2030-01-01', created_at: '', updated_at: '' }], vehicles,

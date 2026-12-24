@@ -247,7 +247,7 @@ export default function GroupBriefingFlow() {
           <p className="mb-3 text-sm text-gray-600">
             {kind === 'both'
               ? 'סמן את העובדים שמשתתפים. כל עובד חותם פעם אחת, ונשמרים לו שני מסמכים: תדריך כללי ותמצית מידע.'
-              : 'למי שהתדריך הכללי שלו בתוקף וחסרה לו רק תמצית מידע. כל עובד חותם בתורו.'}
+              : 'למי שהתדריך הכללי שלו בתוקף, ורק תמצית המידע חסרה או שתוקפה נגמר. כל עובד חותם בתורו.'}
           </p>
           <label htmlFor="gb-search" className="sr-only">חיפוש עובד</label>
           <input id="gb-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="חיפוש לפי שם, מספר עובד או ת״ז…"

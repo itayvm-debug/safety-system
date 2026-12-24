@@ -39,6 +39,7 @@ const script = output[0].code;
 const browser = await chromium.launch();
 const open = async () => {
   const page = await browser.newPage();
+  page.on('console', (m) => { if (m.type() === 'error') { console.error(m.text()); process.exitCode = 1; } });
   await page.route('http://local.test/**', (route) => {
     const path = new URL(route.request().url()).pathname;
     return path === '/' ? route.fulfill({ contentType: 'text/html', body: '<!doctype html>' })

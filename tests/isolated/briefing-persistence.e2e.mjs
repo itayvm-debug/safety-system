@@ -340,6 +340,11 @@ async function summaryScenario(page, mock) {
     check(!!pdf && pdf.length < 4_000_000, `W3: ${name}.pdf stored (${Math.round((pdf?.length ?? 0) / 1024)}KB)`);
   }
   await page.getByText('נמסרה:').waitFor({ timeout: 10000 });
+  // Owner, 2026-12-24: valid for one year from delivery, shown on the card
+  const [gy, gm, gd] = (s?.given_at ?? '').slice(0, 10).split('-');
+  const until = `${gm === '02' && gd === '29' ? '28' : gd}.${gm}.${Number(gy) + 1}`;
+  const shown = await page.getByText('תוקף עד:').allTextContents();
+  check(shown.some((t) => t.includes(until) || t.includes(until.replace(/\b0/g, '')) || t.includes(until.replaceAll('.', '/'))), `W3: the card shows the summary's validity (${until}; ${shown.join(' | ')})`);
   check((await page.locator('li', { hasText: 'תמצית מידע לעובד' }).count()) === 0, 'W3: the issue is gone right after saving');
 
   for (const [code, label] of [['hebrew', 'עברית'], ['arabic', 'ערבית'], ['english', 'אנגלית'], ['russian', 'רוסית'], ['sinhala', 'סינהלית (סרי לנקה)'], ['nepali', 'נפאלית']]) {

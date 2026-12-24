@@ -1,4 +1,3 @@
-import { differenceInDays, parseISO, startOfDay } from 'date-fns';
 import {
   Document,
   DocumentStatus,
@@ -14,6 +13,7 @@ import {
   REQUIRED_DOCUMENT_TYPES_FOR_FOREIGN,
   REQUIRED_DOCUMENT_TYPES_FOR_ISRAELI,
 } from '@/types';
+import { statusFromExpiry } from '@/lib/documents/expiry-status';
 import { getForeignTrainingState } from '@/lib/compliance/foreign-training';
 import { getOccupationalHealthState } from '@/lib/compliance/occupational-health';
 import { getInfoSummaryState } from '@/lib/compliance/info-summary';
@@ -51,22 +51,6 @@ export function getDocumentStatus(
   if (!fileUrl) return 'missing';
   if (!expiryDate) return requiresExpiry ? 'missing' : 'valid';
   return statusFromExpiry(expiryDate);
-}
-
-/**
- * תאריך תוקף → סטטוס. תאריך שלא ניתן לפענח נחשב 'missing' (לא ניתן לאמת תוקף),
- * ולא 'valid' כפי שקרה קודם (השוואות NaN החזירו false).
- */
-function statusFromExpiry(expiryDate: string): DocumentStatus {
-  const parsed = parseISO(expiryDate);
-  if (Number.isNaN(parsed.getTime())) return 'missing';
-
-  const today = startOfDay(new Date());
-  const daysLeft = differenceInDays(startOfDay(parsed), today);
-
-  if (daysLeft < 0) return 'expired';
-  if (daysLeft <= 14) return 'expiring_soon';
-  return 'valid';
 }
 
 /**

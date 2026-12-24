@@ -20,11 +20,16 @@ export interface SummaryContent {
 }
 export interface SummaryRow { hazard: string; control: string; scene: string }
 export interface BriefingContent {
+  page_sign: string;
+  fields: { expiry: string };
   topics: Array<{ key: string; title: string; risks: string; do: string[]; dont: string[] }>;
 }
 export interface SummaryModel {
   language: BriefingLanguage;
   ui: SummaryUi;
+  /** "I have read this page. Worker's signature:" and "Valid until", as in the general briefing. */
+  pageSign: string;
+  expiry: string;
   trades: Array<{ code: string; title: string; rows: SummaryRow[]; ppe: Array<{ key: string; label: string }>; checks: string[] }>;
   topics: Array<{ key: string; title: string; risks: string; do: string[]; dont: string[]; scene: string }>;
   duties: string[];
@@ -47,6 +52,8 @@ export function buildSummaryModel(
   return {
     language,
     ui: content.ui,
+    pageSign: briefing.page_sign,
+    expiry: briefing.fields.expiry,
     trades: chosen.map((o) => {
       const t = content.trades[o.code];
       return {

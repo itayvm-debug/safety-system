@@ -294,7 +294,8 @@ class Deck:
     def topic_card(self, slide, y, number, topic):
         made = []
         bar_h = 24
-        made.append(self.rect(slide, M, y, CW, bar_h, NAVY))
+        bar = self.rect(slide, M, y, CW, bar_h, NAVY)
+        made.append(bar)
         badge = self.rect(slide, self.x_start(M + 5, 18), y + 3, 18, 18, AMBER, shape=OVAL)
         made.append(badge)
         num = self.textbox(slide, self.x_start(M + 3, 22), y + 3, 22, [{'text': str(number)}], size=10, color=NAVY,
@@ -303,6 +304,9 @@ class Deck:
         made.append(num)
         title = self.textbox(slide, self.x_start(M + 28, CW - 36), y, CW - 36, [{'text': topic['title']}], size=13,
                              color='#ffffff', bold=True)
+        if title.Height > bar_h + 6:  # a long title takes two lines: the bar grows with it
+            bar_h = title.Height
+            bar.Height = bar_h
         title.Top = y + (bar_h - title.Height) / 2
         made.append(title)
 

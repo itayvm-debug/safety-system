@@ -26,7 +26,7 @@ const rows = [
   {
     category: 'תמציות מידע לעובד',
     table: 'worker_info_summaries',
-    retention: 'כל תקופת ההעסקה (אין תאריך תפוגה)',
+    retention: 'כל תקופת ההעסקה',
     basis: 'חובה חוקית',
   },
   {

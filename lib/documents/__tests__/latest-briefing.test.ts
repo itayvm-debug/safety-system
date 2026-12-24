@@ -37,7 +37,7 @@ function worker(briefings: SafetyBriefing[]): WorkerWithDocuments {
       { id: 'd1', company_id: 'c', worker_id: 'w1', doc_type: 'id_document', license_name: null, file_url: 'id.jpg', expiry_date: null, is_required: true, uploaded_at: '', updated_at: '' },
       { id: 'd2', company_id: 'c', worker_id: 'w1', doc_type: 'height_permit', license_name: null, file_url: 'h.pdf', expiry_date: ymd(addDays(new Date(), 300)), is_required: true, uploaded_at: '', updated_at: '' },
     ],
-    worker_info_summaries: [{ id: 'is1', company_id: 'c', worker_id: 'w', briefing_id: null, mode: 'system', occupations: ['labourer'], language: 'hebrew', instructor_id: 'i', conducted_by: null, file_url: 'briefings/s.pdf', given_at: '2026-01-01', created_at: '2026-01-01T00:00:00Z' }],
+    worker_info_summaries: [{ id: 'is1', company_id: 'c', worker_id: 'w', briefing_id: null, mode: 'system', occupations: ['labourer'], language: 'hebrew', instructor_id: 'i', conducted_by: null, file_url: 'briefings/s.pdf', given_at: new Date().toISOString().slice(0, 10), created_at: '2026-01-01T00:00:00Z' }],
     safety_briefings: briefings,
     height_restrictions: [],
     lifting_machine_appointments: [],

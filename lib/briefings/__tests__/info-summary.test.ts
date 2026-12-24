@@ -1,5 +1,5 @@
 /** תמצית מידע לעובד: content parity in 7 languages, the ליקוי rule, and occupations parsing. */
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import type { WorkerInfoSummary, WorkerWithDocuments } from '@/types';
@@ -13,7 +13,7 @@ import { getWorkerStatus } from '@/lib/documents/status';
 import { needsInfoSummary } from '@/lib/briefings/group';
 import { wrapText } from '@/lib/documents/canvas-doc';
 import { parseIndexedPng } from '@/lib/documents/indexed-png';
-import { chooseQuality } from '@/lib/documents/illustrated-doc';
+import { chooseQuality, IllustratedDoc } from '@/lib/documents/illustrated-doc';
 
 const LANGS = Object.keys(BRIEFING_LANGUAGE_LABELS) as BriefingLanguage[];
 const json = (p: string) => JSON.parse(readFileSync(p, 'utf8'));
@@ -51,6 +51,25 @@ describe('content', () => {
     // The chapter: rescue equipment at the opening, and never going in after a collapsed worker
     const chapter = m.topics.find((t) => t.key === 'confined')!;
     expect([chapter.do.length, chapter.dont.length]).toEqual([3, 2]);
+  });
+
+  // The external review of 2026-12-24: hazards that were missing from the trades where they kill
+  it.each(LANGS)('%s: power lines, boreholes and closed spaces are in every trade that meets them', (l) => {
+    const c = content(l);
+    const control = (trade: string, scene: string) => {
+      const m = buildSummaryModel(l, c, briefing(l), [trade]);
+      return m.trades[0].rows.find((r) => r.scene === scene)!.control;
+    };
+    for (const [trade, scene] of [['rebar', 'rod_power'], ['scaffolder', 'rod_power'], ['crane', 'crane_power']]) {
+      const text = control(trade, scene);
+      for (const n of [/3[.,]25/, /33/, /(^|\D)5(\D|$)/]) expect(text, `${trade}: ${n}`).toMatch(n);
+    }
+    expect(c.trades.plumber.r[2]).toEqual(c.trades.pipelayer.r[1]); // the same sewer manhole
+    expect(c.trades.piling.r[1][1].length).toBeGreaterThan(50);
+    for (const code of ['plumber', 'pipelayer', 'waterproofing']) {
+      const t = buildSummaryModel(l, c, briefing(l), [code]).trades[0];
+      expect(t.checks, code).toContain(c.checks.confined);
+    }
   });
 
   it('only the chosen occupations appear, and a shared chapter appears once', () => {
@@ -96,7 +115,37 @@ describe('parseOccupations', () => {
   });
 });
 
+describe('worker signature on every page', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it('each page but the last carries the strip with the signature; the last is signed in its table', () => {
+    const pages: { images: unknown[]; texts: string[] }[] = [];
+    vi.stubGlobal('document', {
+      createElement: () => {
+        const log = { images: [] as unknown[], texts: [] as string[] };
+        pages.push(log);
+        const ctx = new Proxy({} as Record<string, unknown>, {
+          get: (t, k: string) => t[k] ?? (k === 'measureText' ? (x: string) => ({ width: x.length * 5 })
+            : k === 'drawImage' ? (img: unknown) => log.images.push(img) : k === 'fillText' ? (x: string) => log.texts.push(x) : () => {}),
+          set: (t, k: string, v) => { t[k] = v; return true; },
+        });
+        return { width: 0, height: 0, getContext: () => ctx, toDataURL: () => 'data:image/jpeg;base64,AAAA' };
+      },
+    });
+    const doc = new IllustratedDoc(true);
+    const signature = { naturalWidth: 300, naturalHeight: 100 } as HTMLImageElement;
+    doc.signPages('קראתי עמוד זה', signature);
+    doc.newPage();
+    doc.newPage();
+    doc.finish();
+    const drawn = pages.filter((p) => p.images.includes(signature));
+    expect(drawn).toHaveLength(2);
+    for (const p of drawn) expect(p.texts.join(' ')).toContain('קראתי עמוד זה');
+  });
+});
+
 describe('ליקוי', () => {
+  beforeEach(() => { vi.useFakeTimers({ now: new Date('2026-12-24T10:00:00') }); });
+  afterEach(() => { vi.useRealTimers(); });
   const s = (over: Partial<WorkerInfoSummary> = {}): WorkerInfoSummary => ({
     id: 's', company_id: 'c', worker_id: 'w', briefing_id: null, mode: 'system', occupations: ['tiler'], language: 'hebrew',
     instructor_id: 'i', conducted_by: null, file_url: 'briefings/s.pdf', given_at: '2026-12-01', created_at: '2026-12-01T08:00:00Z', ...over,
@@ -107,6 +156,19 @@ describe('ליקוי', () => {
     expect(getWorkerStatus(w)).toBe('missing');
     expect(buildWorkerIssues(w).find((i) => i.id === 'worker-w-info-summary')?.problem).toBe('תמצית מידע לעובד');
     expect(buildWorkerIssues({ ...w, worker_info_summaries: [s()] }).some((i) => i.id.endsWith('-info-summary'))).toBe(false);
+  });
+  it('valid for one year from the day it was given, like the briefing (owner, 2026-12-24)', () => {
+    const state = (given_at: string) => getInfoSummaryState({ worker_info_summaries: [s({ given_at })] });
+    expect(state('2026-12-24')).toMatchObject({ status: 'valid', expiry: '2027-12-24' });
+    expect(state('2026-01-08')).toMatchObject({ status: 'valid', expiry: '2027-01-08' });
+    expect(state('2026-01-07')).toMatchObject({ status: 'expiring_soon', reason: 'expiring' });
+    expect(state('2025-12-24')).toMatchObject({ status: 'expiring_soon' }); // the last valid day
+    expect(state('2025-12-23')).toMatchObject({ status: 'expired', reason: 'expired' });
+    expect(state('2024-02-29').expiry).toBe('2025-02-28');
+    const w = { id: 'w', full_name: 'x', documents: [], safety_briefings: [], height_restrictions: [], lifting_machine_appointments: [], is_active: true,
+      worker_info_summaries: [s({ given_at: '2025-12-23' })] } as unknown as WorkerWithDocuments;
+    expect(buildWorkerIssues(w).find((i) => i.id === 'worker-w-info-summary')).toMatchObject({ status: 'expired', problem: 'תמצית מידע לעובד' });
+    expect(needsInfoSummary(w)).toBe(true);
   });
   it('the recorded profession changed to one the summary does not cover → a new summary (7(ג))', () => {
     expect(getInfoSummaryState({ profession: 'מרצף', worker_info_summaries: [s()] }).status).toBe('valid');

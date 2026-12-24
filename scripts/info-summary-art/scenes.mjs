@@ -68,10 +68,6 @@ export const SCENES = {
     bad: () => scaf(30, 100, [92], { rails: false, top: 50 }) + ground() + fig({ x: 104, y: 44, s: 0.85, lean: 18, h1: { o: [30, 4] }, h2: { o: [20, 8] } }) + at(196, 88, tube([[-24, 0], [24, 0]], STEEL, 4), { rot: 40 }) + arrow(206, 104, 216, 122) + fig({ x: 226, y: 130, s: 0.86, helmet: null, mood: 'ouch', h1: { o: [10, -24] }, h2: { o: [-14, -22] } }) + burst(226, 74, 11),
     good: () => scaf(30, 110, [92], { top: 56 }) + ground() + fig({ x: 118, y: 46, s: 0.84, lean: 10, h1: [156, 32], h2: [148, 40] }) + line([[158, 32], [158, 128]], '#dc2626', 3) + tube([[142, 134], [176, 134]], STEEL, 4) + barrier(184, 76) + fig({ x: 290, y: 130, face: -1, s: 0.86 }),
   },
-  sc_tag: {
-    bad: () => ground() + scaf(120, 130, [110], { rails: false, top: 50, brace: false }) + r(150, 104, 36, 6, WOOD) + ladder(100, G, 122, 88) + fig({ x: 84, y: 112, h1: [112, 86], h2: [116, 96], f1: [104, 150], f2: [82, 166], mood: 'worry' }) + sign(270, 60, 'no', 1.4),
-    good: () => ground() + scaf(150, 130, [110], { top: 50 }) + r(134, 118, 26, 32, '#dc2626') + `<circle cx="147" cy="131" r="8" fill="none" stroke="#fff" stroke-width="3"/>` + line([[141, 125], [153, 137]], '#fff', 3) + barrier(96, 52) + fig({ x: 62, h1: { o: [20, -10] } }) + stopHand(92, 66),
-  },
   sc_mobile: {
     bad: () => ground() + scaf(150, 90, [92], { wheels: true, top: 46, rails: false }) + fig({ x: 194, y: 44, s: 0.85, lean: -16, mood: 'ouch', h1: { o: [26, -14] }, h2: { o: [-24, -10] } }) + fig({ x: 98, lean: 24, h1: [146, 98], h2: [146, 112] }) + arrow(252, 150, 292, 150),
     good: () => ground() + scaf(130, 100, [98], { wheels: 'lock', top: 56 }) + fig({ x: 178, y: 50, s: 0.85, h1: { o: [26, -4] }, glasses: true, gloves: GL }) + wall(262, 60) + tick(112, 168, 1) + tick(248, 168, 1),
@@ -235,6 +231,14 @@ export const SCENES = {
     good: () => ground(G, EARTH) + tube([[236, 0], [236, G]], '#64748b', 7) + [30, 54, 78, 102, 126, 150].map((y) => p(`M216 ${y + 8} Q236 ${y + 16} 256 ${y} `, 'none', 6, '#475569')).join('') + barrier(150, 52) + fig({ x: 82, ears: true, glasses: true, gloves: GL, h1: { o: [20, -10] } }) + stopHand(118, 60),
   },
   // ── lifting ───────────────────────────────────────────────────────────
+  rod_power: {
+    bad: () => ground() + powerline(30) + fig({ x: 128, y: 118, mood: 'ouch', h1: [156, 84], h2: [146, 100] }) + tube([[132, 128], [206, 42]], '#92400e', 4.6) + bolt(214, 42, 1.7) + burst(206, 42, 12),
+    good: () => ground() + powerline(26, 196, 320) + pylon(208, 18) + sign(272, 78, 'bolt', 1.3) + tube([[272, 94], [272, G]], STEEL, 3) + tube([[28, 98], [150, 98]], '#92400e', 4.6) + fig({ x: 88, gloves: GL, h1: [112, 98], h2: [76, 98] }) + barrier(178, 60),
+  },
+  load_reach: {
+    bad: () => slab(0, 118, 160, 14) + r(20, 132, 14, 60, CONC) + load(252, 78, 72, r(-36, 0, 72, 26, '#94a3b8')) + fig({ x: 150, y: 70, lean: 34, tilt: -10, mood: 'ouch', h1: [212, 76], h2: [208, 90], f1: [132, 116], f2: [148, 116] }) + arrow(190, 122, 190, 176),
+    good: () => slab(0, 118, 176, 14) + r(20, 132, 14, 60, CONC) + rail(20, 172, 118) + load(250, 62, 72, r(-36, 0, 72, 26, '#94a3b8')) + p('M95 68 Q150 112 216 88', 'none', 2.6, '#dc2626') + fig({ x: 84, y: 64, h1: [116, 74], h2: [104, 80], gloves: GL }),
+  },
   load_over: {
     bad: () => ground() + load(190, 58, 80, r(-40, 0, 80, 26, '#94a3b8'), { rot: 8 }) + fig({ x: 192, y: 130, s: 0.86, helmet: null, mood: 'worry', h1: { o: [14, 26] } }) + arrow(250, 70, 250, 120),
     good: () => ground() + load(220, 62, 80, r(-40, 0, 80, 26, '#94a3b8')) + p('M188 90 Q150 120 112 96', 'none', 2.6, '#dc2626') + fig({ x: 82, h1: [114, 96], h2: [104, 104], gloves: GL }) + barrier(168, 100),
@@ -266,10 +270,6 @@ export const SCENES = {
   signal_one: {
     bad: () => ground() + load(170, 34, 50, r(-25, 0, 50, 20, '#94a3b8')) + fig({ x: 70, h1: { o: [16, -30] } }) + fig({ x: 250, face: -1, shirt: '#16a34a', h1: { o: [30, 12] } }) + p('M166 78 q0 -12 10 -12 q12 0 10 10 q-2 6 -8 9 v6', 'none', 5, '#dc2626') + c(178, 102, 3.4, '#dc2626', 0),
     good: () => ground() + load(238, 44, 60, r(-30, 0, 60, 22, '#94a3b8')) + fig({ x: 110, vest: '#bef264', h1: { o: [18, -30] }, h2: { o: [-20, 2] }, gloves: GL }) + sign(48, 100, 'ok', 1.4),
-  },
-  sling_hand: {
-    bad: () => ground() + load(204, 90, 80, r(-40, 0, 80, 40, '#94a3b8'), { up: 34 }) + fig({ x: 122, lean: 10, mood: 'ouch', h1: [166, 90], h2: [160, 102] }) + burst(168, 90, 13) + arrow(260, 80, 260, 46),
-    good: () => ground() + load(224, 90, 80, r(-40, 0, 80, 40, '#94a3b8'), { up: 34 }) + fig({ x: 72, h1: [106, 98], h2: [98, 108], gloves: GL }) + p('M106 98 Q150 140 186 126', 'none', 2.6, '#dc2626'),
   },
   rebar_load: {
     bad: () => ground() + hook(178, 0, 44) + line([[178, 44], [186, 74]], '#111827', 3) + at(180, 78, [0, 5, 10].map((q) => tube([[-70, q], [70, q]], '#92400e', 2.4)).join(''), { rot: 24 }) + fig({ x: 208, y: 134, s: 0.78, helmet: null, mood: 'ouch', h1: { o: [10, -26] } }) + arrow(262, 128, 262, 160),
@@ -307,10 +307,6 @@ export const SCENES = {
   pipe_under: {
     bad: () => trench(96, 224, 76) + load(160, 74, 50, extpipe(0, 14, 17)) + fig({ x: 160, y: 154, s: 0.74, mood: 'ouch', h1: { o: [12, -24] }, h2: { o: [-12, -24] } }) + arrow(204, 82, 204, 120),
     good: () => trench(140, 250, 76, { shore: true }) + load(194, 84, 50, extpipe(0, 14, 17)) + fig({ x: 66, y: 62, h1: { o: [22, -16] }, gloves: GL }) + stopHand(104, 34),
-  },
-  pipe_roll: {
-    bad: () => ground(G, EARTH) + [[218, 160], [250, 160], [282, 160], [234, 132], [266, 132]].map(([a, b]) => extpipe(a, b, 16)).join('') + extpipe(182, 158, 16) + arrow(182, 128, 150, 140) + fig({ x: 128, mood: 'ouch', lean: -20, h1: { o: [24, -10] }, h2: { o: [18, -20] } }),
-    good: () => ground(G, EARTH) + [[178, 160], [210, 160], [242, 160], [194, 132], [226, 132]].map(([a, b]) => extpipe(a, b, 16)).join('') + p(`M142 176 h20 v-14 Z`, WOOD) + p('M278 176 h-20 v-14 Z', WOOD) + line([[158, 150], [194, 114], [226, 114], [262, 150]], '#dc2626', 3) + fig({ x: 82, h1: { o: [20, 4] } }),
   },
   dig_cable: {
     bad: () => p('M0 200 V112 H96 L130 150 L200 150 L226 112 H460 V200 Z', EARTH) + cable('M0 160 H150', false) + cable('M182 160 H460', false) + excavator(70, 112, { s: 0.82, arm: [[70, -42], [118, 36]] }) + bolt(166, 146, 1.6) + burst(166, 152, 12),
@@ -389,10 +385,6 @@ export const SCENES = {
     bad: () => ground() + r(196, 134, 84, 12, STEEL) + line([[206, 146], [206, G]], '#1f2937', 5) + line([[270, 146], [270, G]], '#1f2937', 5) + fig({ x: 122, lean: 22, mood: 'ouch', h1: [172, 108], h2: { o: [12, 32] }, tool: grinder(168, 106, { rot: 10, guard: false, broken: true }) }) + p('M206 92 l14 -8 l2 13 Z', '#e5e7eb') + p('M178 76 l12 -8 l3 12 Z', '#e5e7eb') + arrow(196, 86, 162, 64) + sparks(214, 128, 1),
     good: () => ground() + r(196, 134, 84, 12, STEEL) + line([[206, 146], [206, G]], '#1f2937', 5) + line([[270, 146], [270, G]], '#1f2937', 5) + fig({ x: 122, lean: 22, glasses: true, shield: true, ears: true, gloves: GL, h1: [172, 108], h2: [186, 108], tool: grinder(168, 106, { rot: 10 }) }) + r(236, 122, 18, 12, '#dc2626'),
   },
-  disc_pipe: {
-    bad: () => ground() + tube([[180, 140], [300, 128]], '#94a3b8', 12) + fig({ x: 118, lean: 26, mood: 'ouch', helmet: null, h1: [170, 114], h2: { o: [8, 32] }, tool: grinder(166, 112, { rot: 6, guard: false }) }) + sparks(196, 118, -1, 7) + burst(156, 74, 10),
-    good: () => ground() + tube([[180, 138], [300, 138]], '#94a3b8', 12) + [226, 276].map((x) => p(`M${x - 14} 176 L${x} 146 L${x + 14} 176`, 'none', 5, '#374151') + r(x - 9, 128, 18, 7, '#dc2626')).join('') + fig({ x: 118, lean: 26, glasses: true, shield: true, ears: true, gloves: GL, h1: [170, 114], h2: [184, 114], tool: grinder(166, 112, { rot: 6 }) }),
-  },
   knife_cut: {
     bad: () => ground() + r(130, 128, 130, 10, '#f1f5f9') + line([[142, 138], [136, G]], '#1f2937', 5) + line([[248, 138], [254, G]], '#1f2937', 5) + fig({ x: 128, lean: 20, mood: 'ouch', h1: [172, 116], h2: [150, 122], tool: at(172, 116, knife(0, 0, 0), { flip: true }) }) + p('M148 128 q6 9 0 14 q-6 -5 0 -14', '#dc2626', 1) + cloud(216, 104, 1.1, '#e2e8f0', 1),
     good: () => ground() + r(130, 128, 150, 10, '#f1f5f9') + line([[142, 138], [136, G]], '#1f2937', 5) + line([[268, 138], [274, G]], '#1f2937', 5) + r(150, 121, 110, 6, STEEL) + fig({ x: 124, lean: 20, glasses: true, mask: true, gloves: '#16a34a', h1: [172, 114], h2: [150, 120], tool: knife(172, 114, 14) }) + arrow(204, 98, 246, 98, '#16a34a', 3.6),
@@ -408,10 +400,6 @@ export const SCENES = {
   noise: {
     bad: () => ground() + jack(196, G) + fig({ x: 152, lean: 14, mood: 'ouch', h1: [184, 116], h2: [206, 116] }) + waves(214, 60, 1) + waves(126, 52, -1) + sparks(202, 168, 1, 4),
     good: () => ground() + jack(176, G) + fig({ x: 132, lean: 14, ...PPE, h1: [164, 116], h2: [186, 116] }) + fig({ x: 272, y: 126, face: -1, s: 0.92, ears: true, h1: { o: [14, 10] } }) + p('M224 50 a18 18 0 1 1 18 18', 'none', 4, '#16a34a') + p('M224 50 l-7 -2 m7 2 l5 -7', 'none', 4, '#16a34a'),
-  },
-  untrained: {
-    bad: () => ground() + fig({ x: 116, helmet: null, vest: null, mood: 'worry', h1: { o: [28, 12] }, h2: { o: [24, 18] }, tool: grinder(144, 98, { guard: false }) }) + p('M196 52 q0 -16 14 -16 q16 0 14 14 q-2 8 -12 12 v10', 'none', 6, '#dc2626') + c(212, 86, 4, '#dc2626', 0) + sparks(190, 110, 1),
-    good: () => ground() + fig({ x: 206, face: -1, vest: '#bef264', h1: { o: [28, 8] }, h2: { o: [14, 28] } }) + fig({ x: 104, glasses: true, gloves: GL, h1: { o: [22, 16] }, h2: { o: [28, 18] }, tool: grinder(124, 104, { s: 0.9 }) }) + sign(280, 60, 'ok', 1.3),
   },
   spray_gun: {
     bad: () => ground() + fig({ x: 116, mood: 'worry', h1: [152, 90], h2: { o: [14, 30] } }) + p('M150 82 h24 v7 h-14 l-2 14 h-8 Z', '#64748b') + p('M176 86 L236 70 V104 Z', 'rgba(37,99,235,.45)', 0) + fig({ x: 252, face: -1, mood: 'ouch', helmet: null, h1: { o: [18, -8] }, h2: { o: [12, -20] } }),
@@ -445,10 +433,6 @@ export const SCENES = {
   torch_burn: {
     bad: () => ground() + r(196, 160, 70, 16, '#1f2937', { rx: 8 }) + fig({ x: 128, lean: 30, mood: 'ouch', h1: [174, 122], h2: { o: [16, 34] } }) + tube([[172, 120], [196, 134]], '#94a3b8', 3) + at(198, 136, flame(0, 0, 1.1), { rot: 110 }) + burst(174, 122, 12) + flame(262, 160, 0.9),
     good: () => ground() + r(206, 160, 70, 16, '#1f2937', { rx: 8 }) + fig({ x: 128, lean: 24, glasses: true, gloves: '#92400e', shirt: '#92400e', h1: [170, 116], h2: { o: [14, 34] } }) + tube([[168, 114], [194, 134]], '#94a3b8', 3) + at(196, 136, flame(0, 0, 0.9), { rot: 110 }) + ext(46) + ext(66, G, 0.01),
-  },
-  torch_fire: {
-    bad: () => ground() + cyl(206, G, '#2563eb') + bucket(240, G, '#a855f7') + flame(224, 176, 1.8) + flame(256, 176, 1.2) + fig({ x: 122, face: -1, h1: { o: [12, 26] } }) + cloud(236, 78, 1.4, '#57534e'),
-    good: () => ground() + cyl(284, G, '#2563eb') + fig({ x: 146, glasses: true, gloves: '#92400e', h1: { o: [26, 14] } }) + ext(186) + r(222, 164, 30, 12, '#1f2937', { rx: 6 }) + p('M60 60 a22 22 0 1 0 .1 0', '#fff') + line([[60, 82], [60, 68]], '#1f2937', 3) + line([[60, 82], [72, 88]], '#1f2937', 3),
   },
   solder_fire: {
     bad: () => wall(210, 110, 0, 200, '#f1f5f9') + ground() + tube([[236, 0], [236, 176]], '#b45309', 6) + r(196, 146, 40, 30, WOOD) + flame(214, 148, 1.5) + fig({ x: 146, mood: 'ouch', h1: [186, 100], h2: { o: [10, 30] } }) + tube([[186, 100], [204, 96]], '#94a3b8', 3) + at(206, 96, flame(0, 0, 0.8), { rot: 90 }),
@@ -490,10 +474,6 @@ export const SCENES = {
     bad: () => ground() + fig({ x: 128, lean: 14, mood: 'ouch', h1: { o: [22, 20] }, h2: { o: [26, 10] }, tool: tube([[146, 80], [204, 164]], WOOD, 3.4) + p('M194 160 l18 -8 l12 22 h-24 Z', '#facc15') }) + cloud(222, 142, 1.8) + cloud(188, 92, 1.4),
     good: () => ground() + fig({ x: 118, lean: 8, mask: true, glasses: true, gloves: GL, h1: { o: [22, 20] }, h2: { o: [18, 26] }, tool: tube([[138, 96], [186, 170]], '#94a3b8', 4) + r(176, 168, 28, 7, '#374151') }) + hose('M138 96 Q210 70 238 136', '#94a3b8') + r(222, 132, 46, 38, '#dc2626', { rx: 6 }) + c(232, 172, 5, '#374151') + c(258, 172, 5, '#374151'),
   },
-  demo_dust: {
-    bad: () => ground() + p('M210 176 V50 H280 V176 Z', '#d6a08a') + hammer(196, 96, 70, 1.2) + fig({ x: 154, lean: 10, mood: 'ouch', helmet: null, h1: [190, 98], h2: [180, 100] }) + cloud(214, 86, 1.7) + r(180, 60, 10, 8, '#d6a08a', { rot: 30 }) + r(166, 78, 8, 7, '#d6a08a', { rot: 50 }) + waves(240, 40, 1),
-    good: () => ground() + p('M210 176 V50 H280 V176 Z', '#d6a08a') + fig({ x: 154, lean: 10, ...PPE, h1: [190, 98], h2: [180, 100] }) + hammer(196, 96, 70, 1.2) + tank(26, 40) + hose('M60 56 Q140 10 206 60') + drops(212, 62, 7) + barrier(20, 70),
-  },
   demo_power: {
     bad: () => ground() + p('M190 176 V44 H300 V176 Z', '#d6a08a') + cable('M300 80 H230 Q214 80 214 104', false) + fig({ x: 138, lean: 8, mood: 'ouch', h1: [184, 100], h2: { o: [18, 20] } }) + hammer(190, 100, 70, 1.1) + bolt(214, 104, 1.8) + flame(256, 176, 1.1),
     good: () => ground() + p('M200 176 V44 H310 V176 Z', '#d6a08a') + board(214, 70, { open: false, lock: true }) + c(284, 110, 11, '#facc15') + line([[284, 96], [284, 124]], '#dc2626', 5) + r(276, 130, 18, 13, '#dc2626') + fig({ x: 126, h1: { o: [24, 6] } }) + paper(158, 92, { ok: true, s: 0.9 }),
@@ -503,10 +483,6 @@ export const SCENES = {
     bad: () => ground() + rebar(196, 280, G, 56, 6, false) + fig({ x: 160, y: 104, lean: 52, tilt: -14, mood: 'ouch', h1: { o: [30, 12] }, h2: { o: [26, -6] }, f1: { o: [-26, 42] }, f2: { o: [-36, 30] } }) + burst(214, 114, 12) + r(116, 170, 24, 6, WOOD),
     good: () => ground() + rebar(196, 290, G, 56, 6, true) + r(40, 168, 130, 8, WOOD) + fig({ x: 110, y: 114, gloves: GL, h1: { o: [22, 12] } }),
   },
-  rebar_walk: {
-    bad: () => slab(0, 150, 440, 50) + [142, 130].map((y) => line([[20, y + 6], [300, y + 6]], '#92400e', 3.4)).join('') + Array.from({ length: 12 }, (_, i) => c(30 + i * 24, 143, 3, '#92400e', 1)).join('') + fig({ x: 150, y: 96, lean: 40, mood: 'ouch', h1: { o: [28, 10] }, h2: { o: [24, -10] }, f1: [166, 146], f2: [130, 134] }) + burst(166, 146, 10),
-    good: () => slab(0, 156, 440, 44) + line([[20, 148], [300, 148]], '#92400e', 3.4) + Array.from({ length: 12 }, (_, i) => c(30 + i * 24, 148, 3, '#92400e', 1)).join('') + r(30, 134, 240, 8, WOOD) + fig({ x: 140, y: 82, gloves: GL, h1: { o: [12, 30] }, f1: { o: [14, 48] }, f2: { o: [-14, 48] } }) + rail(230, 300, 156),
-  },
   nails: {
     bad: () => ground() + nails(150, G, 70) + planks(230, G, 60, 2) + bucket(70, G) + cable('M90 172 Q130 160 150 178', false) + fig({ x: 158, y: 110, lean: 16, mood: 'ouch', h1: { o: [24, -10] }, h2: { o: [-20, -8] }, f1: [182, 154], f2: [138, 168] }) + burst(190, 162, 11),
     good: () => ground() + at(256, G, p('M-44 -40 H44 L36 0 H-36 Z', '#16a34a') + r(-24, -52, 50, 7, WOOD, { rot: -14 }) + r(-10, -60, 40, 7, WOOD, { rot: 18 })) + planks(20, G, 60, 4) + fig({ x: 146, gloves: GL, h1: { o: [28, 6] }, h2: { o: [24, 12] } }) + r(172, 84, 44, 7, WOOD, { rot: -12 }),
@@ -514,10 +490,6 @@ export const SCENES = {
   waste_bin: {
     bad: () => scaf(26, 84, [84], { rails: false, top: 40 }) + ground() + fig({ x: 96, y: 38, s: 0.82, lean: 16, h1: { o: [28, 0] } }) + r(148, 58, 26, 20, '#b6bcc6', { rot: 24 }) + r(176, 90, 20, 16, WOOD, { rot: 40 }) + arrow(204, 96, 210, 120) + fig({ x: 224, y: 132, s: 0.82, helmet: null, mood: 'ouch', h1: { o: [10, -26] }, h2: { o: [-10, -26] } }),
     good: () => slab(0, 70, 120, 12) + rail(70, 118, 70) + p('M120 52 L142 60 L190 140 L172 146 Z', '#f59e0b') + line([[136, 78], [150, 70]], '#1f2937', 2) + line([[152, 104], [166, 96]], '#1f2937', 2) + ground() + at(212, G, p('M-50 -40 H50 L42 0 H-42 Z', '#16a34a')) + barrier(270, 44) + fig({ x: 58, y: 30, s: 0.72, h1: { o: [28, 10] } }),
-  },
-  slip: {
-    bad: () => ground() + water(150, 90) + fig({ x: 176, y: 138, lean: -52, mood: 'ouch', h1: { o: [-18, 24] }, h2: { o: [24, -20] }, f1: { o: [46, 0] }, f2: { o: [40, 26] }, foot: -40 }) + bucket(270, G, '#60a5fa') + motion(214, 100, 1),
-    good: () => ground() + fig({ x: 124, lean: 12, h1: { o: [22, 18] }, h2: { o: [26, 8] }, tool: tube([[142, 82], [196, 168]], WOOD, 3.4) + p('M184 164 h26 l6 12 h-36 Z', '#e2e8f0') }) + at(262, G, p('M-14 0 L-3 -40 H3 L14 0 Z', '#facc15') + p('M0 -30 V-16', 'none', 4) + c(0, -9, 2.4, '#1f2937', 0)),
   },
   knees: {
     bad: () => ground() + [180, 212, 244].map((x) => r(x, 170, 30, 6, '#e7c9a0')).join('') + fig({ x: 132, y: 142, lean: 58, tilt: -10, mood: 'ouch', h1: [196, 164], h2: [178, 164], f1: [118, 172], f2: [104, 172] }) + burst(122, 128, 11) + burst(152, 166, 10),

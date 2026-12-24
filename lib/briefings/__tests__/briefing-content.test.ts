@@ -80,18 +80,34 @@ describe('briefing content (all 7 languages)', () => {
     }
   });
 
-  it('third review (2026-12-16): the safety data sheet comes first; Thai cutting vs grinding disc', () => {
-    // first aid on contact: the material's safety data sheet first, water as the default (some materials
-    // need another step first, e.g. brushing off a dry powder)
-    const heContact = heText('hazmat').do[4];
-    expect(heContact).toContain('אם אין הוראה אחרת');
-    expect(heContact.indexOf('גיליון הבטיחות')).toBeLessThan(heContact.indexOf('שטוף'));
-    const enContact = content('english').topics.find((x) => x.key === 'hazmat')!.do[4];
-    expect(enContact.indexOf('safety data sheet')).toBeLessThan(enContact.indexOf('rinse'));
+  it('contact with a material: rinse at once, unless the label forbids water; Thai cutting vs grinding disc', () => {
+    // External review, 2026-12-24: looking for the safety data sheet must not delay rinsing. The exception from
+    // the third review (2026-12-16) stays: some materials must not meet water, and their label says so.
+    const contact = (l: string) => content(l).topics.find((x) => x.key === 'hazmat')!.do[4];
+    const heContact = contact('hebrew');
+    expect(heContact.indexOf('שטוף מיד')).toBeGreaterThan(0);
+    expect(heContact.indexOf('שטוף מיד')).toBeLessThan(heContact.indexOf('גיליון הבטיחות'));
+    expect(heContact).toContain('אם התווית אוסרת שטיפה במים');
+    const en = contact('english');
+    expect(en.indexOf('Rinse at once')).toBeLessThan(en.indexOf('safety data sheet'));
+    expect(en).toContain('if the label forbids water');
+    for (const l of ['hebrew', 'arabic', 'english', 'russian', 'thai', 'sinhala', 'nepali']) for (const n of ['15', '101']) expect(contact(l), l).toContain(n);
     // Thai: a cutting disc for cutting, a grinding disc for grinding (not "grind with a cutting disc")
     const thTools = content('thai').topics.find((x) => x.key === 'tools')!.do[2];
     expect(thTools).toContain('ใบเจียร');
     expect(thTools).not.toContain('เจียด้วยใบตัด');
+  });
+
+  it('external review (2026-12-24): the hazards that were missing are in every language', () => {
+    for (const l of ['hebrew', 'arabic', 'english', 'russian', 'thai', 'sinhala', 'nepali']) {
+      const t = Object.fromEntries(content(l).topics.map((x) => [x.key, x]));
+      expect([t.height.do.length, t.height.dont.length], l).toEqual([8, 4]); // harness on platforms, tools, ladders, below others
+      expect([t.emergency.do.length, t.electric.do.length, t.lifting.dont.length, t.dust.dont.length], l).toEqual([6, 5, 4, 3]);
+      expect(t.emergency.do[5], l).toContain('102');
+    }
+    expect(heText('height').do[5]).toContain('בבמת הרמה');
+    expect(heText('electric').do[4]).toContain('נשאר בתא');
+    expect(heText('dust').dont[2]).toContain('אסבסט');
   });
 
   it('face-to-face in the worker declaration; renewal before a new risk', () => {

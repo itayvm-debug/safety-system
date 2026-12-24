@@ -39,6 +39,8 @@ export class CanvasDoc {
   readonly pages: HTMLCanvasElement[] = [];
   readonly width = PAGE_W - 2 * PAGE_MARGIN;
   y = PAGE_TOP;
+  /** Content ends here; raised when a page carries a signature strip. */
+  bottom = PAGE_BOTTOM;
   protected ctx!: CanvasRenderingContext2D;
 
   constructor(readonly rtl: boolean, readonly locale = 'he') { this.newPage(); }
@@ -53,7 +55,7 @@ export class CanvasDoc {
     this.ctx = ctx; this.pages.push(c); this.y = PAGE_TOP;
   }
 
-  ensure(height: number): void { if (this.y + height > PAGE_BOTTOM && this.y > PAGE_TOP) this.newPage(); }
+  ensure(height: number): void { if (this.y + height > this.bottom && this.y > PAGE_TOP) this.newPage(); }
   space(h: number): void { this.y += h; }
 
   protected font(size: number, bold: boolean) { this.ctx.font = `${bold ? 'bold ' : ''}${size}px ${FONT}`; }
@@ -108,7 +110,7 @@ export class CanvasDoc {
     const drawRow = (cells: readonly string[], head: boolean) => {
       const wrapped = cells.map((c, i) => this.lines(c, columns[i] * this.width - 2 * pad, size, head || i === 0));
       const h = Math.max(...wrapped.map((w) => w.length)) * lh + 2 * pad;
-      if (this.y + h > PAGE_BOTTOM && this.y > PAGE_TOP) { this.newPage(); if (header && !head) drawRow(header, true); }
+      if (this.y + h > this.bottom && this.y > PAGE_TOP) { this.newPage(); if (header && !head) drawRow(header, true); }
       let x = 0;
       wrapped.forEach((w, i) => {
         const cw = columns[i] * this.width;

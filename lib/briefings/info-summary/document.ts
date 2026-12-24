@@ -1,12 +1,12 @@
 /**
- * The signed summary as a PDF (browser only): pages in the worker's language with the details and the
- * signature, then — for any other language — the Hebrew text (regulation 7(b): Hebrew and another
+ * The signed summary as a PDF (browser only): pages in the worker's language, each signed, with the full
+ * details, validity and signature on the last one (owner, 2026-12-24, as in the general briefing), then — for any other language — the Hebrew text (regulation 7(b): Hebrew and another
  * language the worker understands). Same pattern as the general briefing (lib/briefings/hebrew-copy.ts).
  */
 import type { BriefingInstructor, BriefingLanguage, WorkerInfoSummary, WorkerWithDocuments } from '@/types';
-import { PAGE_BOTTOM } from '@/lib/documents/canvas-doc';
-import { IllustratedDoc, illustratedPdf, type FinishedDoc } from '@/lib/documents/illustrated-doc';
+import { IllustratedDoc, illustratedPdf, loadImage, type FinishedDoc } from '@/lib/documents/illustrated-doc';
 import { formatDateIL } from '@/lib/utils/date';
+import { briefingExpiryDate } from '@/lib/briefings/expiry';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
 import { toUserMessage } from '@/lib/http/user-messages';
 import { uploadGeneratedPdf, UploadError } from '@/lib/uploads/client-upload';
@@ -23,6 +23,8 @@ const NAVY = '#1e3a5f', ORANGE = '#9a3412', RED = '#b91c1c', GREEN = '#15803d';
 
 /** A signed summary, the Hebrew copy of one, or an empty form to print. */
 type Signing = { signature: string } | 'copy' | 'form';
+
+const validUntil = (date: string) => formatDateIL(briefingExpiryDate(date)) || '';
 
 /** Details, how to read the pictures, the worker's jobs, emergency numbers, duties and rights. */
 function drawCover(doc: IllustratedDoc, m: SummaryModel, d: SummaryDetails, signing: Signing): void {
@@ -43,7 +45,7 @@ function drawCover(doc: IllustratedDoc, m: SummaryModel, d: SummaryDetails, sign
     [ui.id, blank ? '' : footerIdText(d.worker)],
     [ui.occupations, m.trades.map((t) => t.title).join(' · ')],
     [ui.date, d.date && formatDateIL(d.date)],
-    [ui.instructor, d.instructor],
+    [m.expiry, validUntil(d.date)],
   ], [0.27, 0.73]);
   doc.text(ui.intro, { size: 10.5, gap: 2 });
   doc.text(ui.legend, { size: 10.5, bold: true, gap: 8 });
@@ -114,7 +116,7 @@ function drawTrade(doc: IllustratedDoc, m: SummaryModel, t: SummaryModel['trades
   const W = doc.width;
   doc.newPage();
   const top = 34;
-  const available = PAGE_BOTTOM - top;
+  const available = doc.bottom - top;
 
   /** Lays the page out at a text scale; `paint` draws it, otherwise only the height is returned. */
   const layout = (f: number, picW: number, spare: number, paint: boolean): number => {
@@ -192,10 +194,57 @@ function drawTrade(doc: IllustratedDoc, m: SummaryModel, t: SummaryModel['trades
   };
 
   // The largest text and pictures that fit the page
-  const options = [[1.1, 158], [1.05, 154], [1, 150], [0.95, 146], [0.9, 142], [0.85, 136], [0.8, 130], [0.74, 124]] as const;
-  const [f, picW] = options.find(([a, b]) => layout(a, b, 0, false) <= available) ?? options[options.length - 1];
+  const options = [[1.1, 158], [1.05, 154], [1, 150], [0.95, 146], [0.9, 142], [0.85, 136], [0.8, 130], [0.74, 120], [0.7, 110]] as const;
+  const fitting = options.find(([a, b]) => layout(a, b, 0, false) <= available);
+  if (!fitting) console.error(`[info-summary] ${m.language} ${t.code}: the page is too long`);
+  const [f, picW] = fitting ?? options[options.length - 1];
   const spare = Math.max(0, Math.min(14, (available - layout(f, picW, 0, false)) / t.rows.length - 0.5));
   doc.y = top + layout(f, picW, spare, true);
+}
+
+/** The last page: what the worker confirms, all the details, the validity and the signature. */
+function drawConfirmation(doc: IllustratedDoc, m: SummaryModel, d: SummaryDetails, signature: HTMLImageElement | null, stopH: number): void {
+  const { ui } = m;
+  const form = !signature;
+  const labelW = doc.width * 0.3, valueW = doc.width - labelW;
+  const label = { size: 10, bold: true }, value = { size: 10 };
+  const rows = [
+    ...(d.company || form ? [[ui.company, d.company]] : []),
+    [ui.name, d.worker.full_name],
+    [ui.id, form ? '' : footerIdText(d.worker)],
+    [ui.occupations, m.trades.map((t) => t.title).join(' · ')],
+    [ui.date, d.date && formatDateIL(d.date)],
+    [m.expiry, validUntil(d.date)],
+    [ui.instructor, d.instructor],
+  ].map(([l, v]) => ({ l, v, h: Math.max(form ? 24 : 0, doc.measure(l, labelW - 12, label), doc.measure(v, valueW - 12, value)) + 8 }));
+  const signH = 72;
+  const title = { size: 13, bold: true, color: ORANGE }, ack = { size: 11 };
+  const titleH = doc.measure(ui.ack_title, doc.width, title), ackH = doc.measure(ui.ack, doc.width, ack);
+  doc.ensure(stopH + 6 + titleH + ackH + 12 + rows.reduce((n, r) => n + r.h, 0) + signH);
+  drawStop(doc, m, stopH);
+  doc.y += doc.block(ui.ack_title, 0, doc.y, doc.width, title) + 4;
+  doc.y += doc.block(ui.ack, 0, doc.y, doc.width, ack) + 8;
+  const cells = (h: number) => {
+    doc.panel(0, doc.y, labelW, h, '#fff7ed', '#94a3b8', 0);
+    doc.panel(labelW, doc.y, valueW, h, '#ffffff', '#94a3b8', 0);
+  };
+  for (const r of rows) {
+    cells(r.h);
+    doc.block(r.l, 6, doc.y + (r.h - doc.measure(r.l, labelW - 12, label)) / 2, labelW - 12, label);
+    doc.block(r.v, labelW + 6, doc.y + (r.h - doc.measure(r.v, valueW - 12, value)) / 2, valueW - 12, value);
+    doc.y += r.h;
+  }
+  cells(signH);
+  doc.block(ui.signature, 6, doc.y + (signH - doc.measure(ui.signature, labelW - 12, label)) / 2, labelW - 12, label);
+  if (signature) doc.image(signature, labelW + 8, doc.y + 4, valueW - 16, signH - 8);
+  doc.y += signH;
+}
+
+const STOP = { size: 12, bold: true, color: RED };
+function drawStop(doc: IllustratedDoc, m: SummaryModel, h: number): void {
+  doc.panel(0, doc.y, doc.width, h, '#fef2f2', RED);
+  doc.block(m.ui.stop, 12, doc.y + 8, doc.width - 24, STOP);
+  doc.y += h + 6;
 }
 
 /** The chapters of the general briefing that touch the worker's jobs, one card each. */
@@ -232,29 +281,16 @@ function drawTopics(doc: IllustratedDoc, m: SummaryModel): void {
 }
 
 async function drawSummary(m: SummaryModel, d: SummaryDetails, signing: Signing): Promise<FinishedDoc> {
-  const { ui } = m;
   const doc = new IllustratedDoc(isRtlLanguage(m.language), SUMMARY_LOCALE[m.language]);
+  const signature = typeof signing === 'object' ? await loadImage(signing.signature) : null;
+  if (signing !== 'copy') doc.signPages(m.pageSign, signature);
   drawCover(doc, m, d, signing);
   for (const t of m.trades) drawTrade(doc, m, t);
   drawTopics(doc, m);
 
-  const stop = { size: 12, bold: true, color: RED };
-  const stopH = doc.measure(ui.stop, doc.width - 24, stop) + 16;
-  // Kept together with the acknowledgement and the signature
-  doc.ensure(stopH + (signing === 'copy' ? 0 : signing === 'form' ? 135 : 190));
-  doc.panel(0, doc.y, doc.width, stopH, '#fef2f2', RED);
-  doc.block(ui.stop, 12, doc.y + 8, doc.width - 24, stop);
-  doc.y += stopH + 6;
-  if (signing !== 'copy') {
-    doc.heading(ui.ack_title, 13, 150);
-    doc.text(ui.ack, { size: 11, gap: 8 });
-    if (signing === 'form') {
-      doc.space(46);
-      doc.text(`${ui.signature}: ____________________     ${ui.date}: ______________`, { size: 11 });
-    } else {
-      await doc.signature(signing.signature, `${ui.signature}: ${d.worker.full_name} · ${formatDateIL(d.date)}`);
-    }
-  }
+  const stopH = doc.measure(m.ui.stop, doc.width - 24, STOP) + 16;
+  if (signing === 'copy') { doc.ensure(stopH); drawStop(doc, m, stopH); }
+  else drawConfirmation(doc, m, d, signature, stopH);
   return doc.finish();
 }
 

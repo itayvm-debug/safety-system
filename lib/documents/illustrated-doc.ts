@@ -4,13 +4,17 @@
  * over a hundred pictures stays under the upload limit. A finished page is turned into a JPEG at once
  * and its canvas is released (phones have little canvas memory).
  */
-import { CanvasDoc, PAGE_BOTTOM, PAGE_H, PAGE_MARGIN, PAGE_W } from './canvas-doc';
+import { CanvasDoc, PAGE_H, PAGE_MARGIN, PAGE_W } from './canvas-doc';
 import { parseIndexedPng } from './indexed-png';
+import { fitInBox } from './signature-fit';
 
 /** Page text versions, best first; the first that keeps the file under MAX_PDF_BYTES is used. */
 const QUALITIES = [{ jpeg: 0.82, scale: 1 }, { jpeg: 0.6, scale: 1 }, { jpeg: 0.55, scale: 0.75 }] as const;
 /** Under the 4MB upload limit, with room for the PDF's own structure. */
 export const MAX_PDF_BYTES = 3.6 * 1024 * 1024;
+
+/** The page number is below the strip. */
+const STRIP_TOP = 768, STRIP_BOTTOM = 810;
 
 interface Placed { page: number; name: string; x: number; y: number; w: number; h: number }
 export interface FinishedDoc { pages: string[][]; pictures: Placed[] }
@@ -19,10 +23,20 @@ export interface BlockStyle { size?: number; bold?: boolean; color?: string; ali
 export class IllustratedDoc extends CanvasDoc {
   private sealed: string[][] = [];
   private pictures: Placed[] = [];
+  private strip: { text: string; signature: HTMLImageElement | null } | null = null;
+
+  /**
+   * Every page but the last ends with "I have read this page" and the worker's signature (an empty box
+   * without one), like the general briefing; the last page is signed in its details table.
+   */
+  signPages(text: string, signature: HTMLImageElement | null): void {
+    this.strip = { text, signature };
+    this.bottom = STRIP_TOP - 6;
+  }
 
   /** Closes the current page. (The base constructor calls this before `sealed` exists.) */
   newPage(): void {
-    if (this.sealed) this.seal();
+    if (this.sealed) { if (this.strip) this.drawStrip(this.strip); this.seal(); }
     super.newPage();
   }
 
@@ -32,9 +46,26 @@ export class IllustratedDoc extends CanvasDoc {
     c.width = 0; c.height = 0;
   }
 
+  private drawStrip({ text, signature }: NonNullable<IllustratedDoc['strip']>): void {
+    const boxW = 190, h = STRIP_BOTTOM - STRIP_TOP;
+    this.panel(0, STRIP_TOP, this.width, h, '#f8fafc', '#94a3b8', 4);
+    const textW = this.width - boxW - 22;
+    const style = { size: 9, bold: true };
+    this.block(text, 10, STRIP_TOP + (h - this.measure(text, textW, style)) / 2, textW, style);
+    const x = this.width - boxW - 4;
+    this.panel(x, STRIP_TOP + 4, boxW, h - 8, '#ffffff', '#cbd5e1', 3);
+    if (signature) this.image(signature, x + 4, STRIP_TOP + 5, boxW - 8, h - 10);
+  }
+
+  /** An image fitted into a box, keeping its proportions. */
+  image(img: HTMLImageElement, x: number, y: number, w: number, h: number): void {
+    const fit = fitInBox(img.naturalWidth, img.naturalHeight, { x: this.physical(x, w), y, w, h });
+    this.ctx.drawImage(img, fit.x, fit.y, fit.w, fit.h);
+  }
+
   finish(): FinishedDoc { this.seal(); return { pages: this.sealed, pictures: this.pictures }; }
 
-  get left(): number { return PAGE_BOTTOM - this.y; }
+  get left(): number { return this.bottom - this.y; }
 
   measure(text: string, width: number, { size = 10, bold = false }: BlockStyle = {}): number {
     return this.lines(text, width, size, bold).length * this.lineHeight(size);
@@ -67,6 +98,12 @@ export class IllustratedDoc extends CanvasDoc {
   private physical(x: number, w: number): number {
     return this.rtl ? PAGE_W - PAGE_MARGIN - x - w : PAGE_MARGIN + x;
   }
+}
+
+export async function loadImage(src: string): Promise<HTMLImageElement> {
+  const img = new Image();
+  await new Promise<void>((res, rej) => { img.onload = () => res(); img.onerror = rej; img.src = src; });
+  return img;
 }
 
 const JPEG = 'data:image/jpeg;base64,';
