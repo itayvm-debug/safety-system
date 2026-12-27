@@ -19,11 +19,8 @@ interface Props {
   onLicensesChange: (update: (prev: ManagerLicense[]) => ManagerLicense[]) => void;
 }
 
-const DRIVING_LICENSE_TYPE = 'רישיון נהיגה';
-
 export default function ManagerDocumentsCard({ workerId, licenses, onLicensesChange: setLicenses }: Props) {
 
-  const drivingLicenses = licenses.filter((l) => l.license_type === DRIVING_LICENSE_TYPE);
   const registry = licenses.filter((l) => l.license_type === FOREMAN_REGISTRY_TYPE);
 
   function updateLicense(updated: ManagerLicense) {
@@ -69,38 +66,11 @@ export default function ManagerDocumentsCard({ workerId, licenses, onLicensesCha
         </div>
       </div>
 
-      {/* רישיון נהיגה */}
-      <div>
-        <h2 className="text-sm font-semibold text-gray-700 mb-2">רישיון נהיגה</h2>
-        <div className="space-y-2">
-          {drivingLicenses.map((lic) => (
-            <ManagerFileRow
-              key={lic.id}
-              id={lic.id}
-              label="רישיון נהיגה"
-              fileUrl={lic.file_url}
-              expiryDate={lic.expiry_date}
-              apiPath="manager-licenses"
-              required={true}
-              onDeleted={deleteLicense}
-              onUpdated={(item) => updateLicense(item as ManagerLicense)}
-            />
-          ))}
-          {drivingLicenses.length === 0 && (
-            <AddSingleLicenseButton
-              workerId={workerId}
-              licenseType={DRIVING_LICENSE_TYPE}
-              onAdded={addLicense}
-            />
-          )}
-        </div>
-      </div>
-
     </div>
   );
 }
 
-// ── הוספת רישיון נהיגה (כפתור) ──────────────────────────────────
+// ── הוספת רישום (כפתור) ──────────────────────────────────
 function AddSingleLicenseButton({
   workerId, licenseType, onAdded, expiryRequired = false,
 }: {

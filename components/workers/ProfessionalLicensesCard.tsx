@@ -10,13 +10,10 @@ import { connectionErrorMessage } from '@/lib/http/connection-error';
 import { toUserMessage } from '@/lib/http/user-messages';
 import DownloadFileButton from '@/components/DownloadFileButton';
 import { openStoredFile } from '@/lib/storage/file-viewer';
+import { DRIVING_LICENSE_CLASSES, isDrivingLicense } from '@/lib/workers/driving-license';
 
-const DRIVING_LICENSES = [
-  'רישיון נהיגה A', 'רישיון נהיגה A1', 'רישיון נהיגה A2',
-  'רישיון נהיגה B', 'רישיון נהיגה C1', 'רישיון נהיגה C',
-  'רישיון נהיגה CE', 'רישיון נהיגה D', 'רישיון נהיגה D1',
-  'היתר מלגזה', 'היתר מכונה ניידת', 'היתר צמ"ה', 'מפעיל במת הרמה',
-];
+/** היתרים — לא רישיון נהיגה, אפשר לרשום כמה */
+const PERMITS = ['היתר מלגזה', 'היתר מכונה ניידת', 'היתר צמ"ה', 'מפעיל במת הרמה'];
 
 const PROFESSIONAL_LICENSES = [
   'חשמלאי עוזר', 'חשמלאי מעשי', 'חשמלאי מוסמך', 'חשמלאי ראשי', 'מהנדס חשמל',
@@ -47,6 +44,7 @@ export default function ProfessionalLicensesCard({ workerId, licenses, onLicense
       {adding ? (
         <AddLicenseForm
           workerId={workerId}
+          hasDrivingLicense={licenses.some((l) => isDrivingLicense(l.license_type))}
           onAdded={(lic) => { setLicenses((prev) => [lic, ...prev]); setAdding(false); }}
           onCancel={() => setAdding(false)}
         />
@@ -75,6 +73,7 @@ function LicenseRow({
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [editing, setEditing] = useState(false);
 
   // אותו כלל כמו המנוע: קובץ חובה; תאריך תוקף חובה רק אם הוזן
   const status = getProfessionalLicenseStatus(license);
@@ -101,7 +100,8 @@ function LicenseRow({
         body: JSON.stringify({ file_url: path }),
       });
       const data = await res.json();
-      if (res.ok) onUpdated(data);
+      // קובץ חדש במקום קודם = חידוש: מבקשים גם את התוקף החדש
+      if (res.ok) { onUpdated(data); if (license.file_url) setEditing(true); }
       else setError(toUserMessage(data.error, 'הפעולה לא בוצעה בגלל תקלה — נסה שוב בעוד רגע.'));
     } catch (e) { setError(toUserMessage(e, 'הפעולה לא בוצעה בגלל תקלה — נסה שוב בעוד רגע.')); } finally { setUploading(false); }
   }
@@ -122,6 +122,7 @@ function LicenseRow({
       </div>
       {license.notes && <p className="text-xs text-gray-400 mb-2">{license.notes}</p>}
       {error && <p role="alert" className="text-xs text-red-600 mb-2">{error}</p>}
+      {editing && <EditLicenseForm license={license} onSaved={(l) => { onUpdated(l); setEditing(false); }} onCancel={() => setEditing(false)} />}
       <div className="space-y-2">
         <FileUploadZone
           ariaLabel={`רישיון ${license.license_type}`}
@@ -139,6 +140,9 @@ function LicenseRow({
             <span className="text-sm text-amber-600 font-medium">⚠ חסר מסמך</span>
           )}
           {license.file_url && <DownloadFileButton path={license.file_url} className="text-sm text-gray-500 hover:text-gray-700 disabled:opacity-50" />}
+          {!editing && (
+            <button onClick={() => setEditing(true)} className="text-sm text-gray-500 hover:text-gray-700">עדכן פרטים</button>
+          )}
           {confirmDelete ? (
             <span className="flex items-center gap-2">
               <span className="text-xs text-gray-600">למחוק?</span>
@@ -158,14 +162,64 @@ function LicenseRow({
   );
 }
 
+/** עדכון תוקף (וברישיון נהיגה גם דרגה) — חידוש רישיון בלי לרשום אותו פעם שנייה. */
+function EditLicenseForm({ license, onSaved, onCancel }: {
+  license: ProfessionalLicense; onSaved: (lic: ProfessionalLicense) => void; onCancel: () => void;
+}) {
+  const [expiryDate, setExpiryDate] = useState(license.expiry_date ?? '');
+  const [type, setType] = useState(license.license_type);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const classes = DRIVING_LICENSE_CLASSES.includes(license.license_type) ? DRIVING_LICENSE_CLASSES : [license.license_type, ...DRIVING_LICENSE_CLASSES];
+
+  async function save() {
+    if (!expiryDate) { setError('יש להזין תאריך תוקף'); return; }
+    setSaving(true); setError('');
+    try {
+      const res = await fetch(`/api/professional-licenses/${license.id}`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ expiry_date: expiryDate, ...(type !== license.license_type ? { license_type: type } : {}) }),
+      });
+      const data = await res.json();
+      if (!res.ok) { setError(toUserMessage(data.error, 'הפעולה לא בוצעה בגלל תקלה — נסה שוב בעוד רגע.')); return; }
+      onSaved(data);
+    } catch { setError(connectionErrorMessage()); } finally { setSaving(false); }
+  }
+
+  const field = 'mt-1 block w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-orange-400';
+  return (
+    <div className="bg-orange-50 border border-orange-200 rounded-xl p-3 mb-2 space-y-2">
+      {isDrivingLicense(license.license_type) && (
+        <label className="block text-xs text-gray-500">דרגת הרישיון
+          <select value={type} onChange={(e) => setType(e.target.value)} className={field}>
+            {classes.map((c) => <option key={c} value={c}>{c === 'רישיון נהיגה' ? 'רישיון נהיגה (בלי דרגה)' : c}</option>)}
+          </select>
+        </label>
+      )}
+      <label className="block text-xs text-gray-500">תוקף חדש
+        <input type="date" aria-label="תוקף חדש" value={expiryDate} onChange={(e) => setExpiryDate(e.target.value)} className={field} dir="ltr" />
+      </label>
+      {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
+      <div className="flex gap-2">
+        <button onClick={onCancel} className="px-3 py-1.5 text-sm border border-gray-300 rounded-lg text-gray-600 hover:bg-gray-50">ביטול</button>
+        <button onClick={save} disabled={saving} className="px-5 py-1.5 bg-orange-500 text-white text-sm font-medium rounded-lg hover:bg-orange-600 disabled:opacity-50">
+          {saving ? 'שומר...' : 'שמור'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function LicenseTypeSelect({
   value,
   onChange,
+  hasDrivingLicense,
 }: {
   value: string;
+  hasDrivingLicense: boolean;
   onChange: (v: string) => void;
 }) {
-  const isCustom = value !== '' && ![...DRIVING_LICENSES, ...PROFESSIONAL_LICENSES].includes(value);
+  const isCustom = value !== '' && ![...DRIVING_LICENSE_CLASSES, ...PERMITS, ...PROFESSIONAL_LICENSES].includes(value);
   const [custom, setCustom] = useState(isCustom ? value : '');
   const [mode, setMode] = useState<'select' | 'custom'>(isCustom ? 'custom' : 'select');
 
@@ -209,8 +263,13 @@ function LicenseTypeSelect({
       className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 bg-white"
     >
       <option value="">-- בחר סוג רישיון --</option>
-      <optgroup label="רישיונות נהיגה">
-        {DRIVING_LICENSES.map((l) => <option key={l} value={l}>{l}</option>)}
+      {!hasDrivingLicense && (
+        <optgroup label="רישיון נהיגה">
+          {DRIVING_LICENSE_CLASSES.map((l) => <option key={l} value={l}>{l}</option>)}
+        </optgroup>
+      )}
+      <optgroup label="היתרים">
+        {PERMITS.map((l) => <option key={l} value={l}>{l}</option>)}
       </optgroup>
       <optgroup label="הסמכות מקצועיות">
         {PROFESSIONAL_LICENSES.map((l) => <option key={l} value={l}>{l}</option>)}
@@ -222,10 +281,12 @@ function LicenseTypeSelect({
 
 function AddLicenseForm({
   workerId,
+  hasDrivingLicense,
   onAdded,
   onCancel,
 }: {
   workerId: string;
+  hasDrivingLicense: boolean;
   onAdded: (lic: ProfessionalLicense) => void;
   onCancel: () => void;
 }) {
@@ -266,7 +327,8 @@ function AddLicenseForm({
 
       <div>
         <label className="text-xs text-gray-500 mb-1 block">סוג הרישיון <span className="text-red-500">*</span></label>
-        <LicenseTypeSelect value={licenseType} onChange={setLicenseType} />
+        <LicenseTypeSelect value={licenseType} onChange={setLicenseType} hasDrivingLicense={hasDrivingLicense} />
+        {hasDrivingLicense && <p className="mt-1 text-xs text-gray-500">רישיון נהיגה כבר רשום. לחידוש: &quot;עדכן פרטים&quot; ברישיון הקיים.</p>}
       </div>
 
       <div className="grid grid-cols-2 gap-3">

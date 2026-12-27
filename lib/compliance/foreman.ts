@@ -1,6 +1,6 @@
 /**
  * רישום מנהל עבודה במרשם מנהלי העבודה — תקנות 3, 3א לתקנות עבודות בנייה: הרישום בתוקף 5 שנים.
- * נשמר כ-manager_licenses עם license_type קבוע (אותו מנגנון קבצים, הרשאות והורדה כמו רישיון נהיגה).
+ * נשמר כ-manager_licenses עם license_type קבוע.
  * חובה לכל מי שמסומן "מנהל עבודה אחראי" (is_responsible_site_manager), כולל של קבלן משנה.
  */
 import type { ManagerLicense } from '@/types';

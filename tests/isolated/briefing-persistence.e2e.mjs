@@ -271,6 +271,8 @@ async function scenario(chromium, mock) {
     await backToList();
   }
 
+  await drivingLicenseScenario(page);
+
   await summaryScenario(page, mock);
   await siteScenario(page, mock);
   await browser.close();
@@ -294,6 +296,29 @@ async function drawSignature(page) {
   await page.mouse.up();
 }
 const shot = async (page, name) => { if (OUT) { mkdirSync(OUT, { recursive: true }); await page.screenshot({ path: join(OUT, `${name}.png`), fullPage: true }); } };
+
+/** One driving licence per worker: added once, renewed in place, not offered again. */
+async function drivingLicenseScenario(page) {
+  await page.goto(`/workers/${W3}`);
+  await page.locator('h1', { hasText: NAME3 }).waitFor({ timeout: 20000 });
+  const add = page.getByRole('button', { name: '+ הוסף רישיון מקצועי' });
+  if (!(await add.isVisible())) await page.getByRole('button', { name: /רישיונות מקצועיים/ }).first().click();
+  await add.click();
+  const select = page.locator('select', { hasText: '-- בחר סוג רישיון --' });
+  await select.selectOption('רישיון נהיגה B');
+  await page.getByLabel('תאריך תוקף הרישיון').fill('2026-01-01');
+  await page.getByRole('button', { name: 'הוסף רישיון', exact: true }).click();
+  await page.locator('h2', { hasText: 'רישיון נהיגה B' }).waitFor({ timeout: 20000 });
+  await page.getByRole('button', { name: 'עדכן פרטים' }).click();
+  await page.getByLabel('תוקף חדש').fill('2036-01-01');
+  await page.getByLabel('דרגת הרישיון').selectOption('רישיון נהיגה C');
+  await page.getByRole('button', { name: 'שמור', exact: true }).click();
+  await page.getByText('תוקף: 01/01/2036').waitFor({ timeout: 20000 });
+  check(await page.locator('h2', { hasText: 'רישיון נהיגה' }).count() === 1, 'W3: the driving licence is renewed in place, still one');
+  await add.click();
+  check(await select.locator('option', { hasText: 'רישיון נהיגה' }).count() === 0, 'W3: a second driving licence is not offered');
+  await shot(page, '0-driving-license');
+}
 
 /** Briefing + information summary: two documents from one signature; then a summary alone in every language. */
 async function summaryScenario(page, mock) {

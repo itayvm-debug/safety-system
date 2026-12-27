@@ -4,6 +4,7 @@ import { requireCompanyAdminRole, getCurrentCompanyContext } from '@/lib/auth/co
 import { validateFileFields, cleanupAfterChange } from '@/lib/storage/file-paths';
 import { readJsonObject } from '@/lib/http/json-body';
 import { serverErrorResponse } from '@/lib/http/api-errors';
+import { isDrivingLicense, ONE_DRIVING_LICENSE_MESSAGE } from '@/lib/workers/driving-license';
 
 export async function GET(request: NextRequest) {
   const { context, error } = await getCurrentCompanyContext();
@@ -61,6 +62,17 @@ export async function POST(request: NextRequest) {
 
   if (!worker) return NextResponse.json({ error: 'עובד לא נמצא' }, { status: 404 });
 
+  if (isDrivingLicense(license_type)) {
+    const { data: others, error: othersError } = await supabase
+      .from('professional_licenses')
+      .select('id, license_type')
+      .eq('worker_id', worker_id);
+    if (othersError) return serverErrorResponse(othersError, '/api/professional-licenses');
+    if ((others ?? []).some((l) => isDrivingLicense(l.license_type))) {
+      return NextResponse.json({ error: ONE_DRIVING_LICENSE_MESSAGE }, { status: 409 });
+    }
+  }
+
   // P1·1 — the client may only attach a file issued to / owned by this company
   const fileCheck = await validateFileFields(supabase, companyId, { file_url });
   if (!fileCheck.ok) return fileCheck.error;
@@ -78,6 +90,8 @@ export async function POST(request: NextRequest) {
     .select()
     .single();
 
+  // Two requests at once: the unique index refuses the second
+  if (dbError?.code === '23505') return NextResponse.json({ error: ONE_DRIVING_LICENSE_MESSAGE }, { status: 409 });
   if (dbError) return serverErrorResponse(dbError, '/api/professional-licenses');
   return NextResponse.json(data, { status: 201 });
 }

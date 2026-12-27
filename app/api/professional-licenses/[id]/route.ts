@@ -4,6 +4,7 @@ import { requireCompanyAdminRole, getCurrentCompanyContext } from '@/lib/auth/co
 import { validateFileFields, cleanupAfterChange, replacedPaths } from '@/lib/storage/file-paths';
 import { readJsonObject } from '@/lib/http/json-body';
 import { serverErrorResponse } from '@/lib/http/api-errors';
+import { isDrivingLicense, ONE_DRIVING_LICENSE_MESSAGE } from '@/lib/workers/driving-license';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -69,6 +70,17 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 
   if (!worker) return NextResponse.json({ error: 'רישיון לא נמצא' }, { status: 404 });
 
+  if (isDrivingLicense(license_type)) {
+    const { data: others, error: othersError } = await supabase
+      .from('professional_licenses')
+      .select('id, license_type')
+      .eq('worker_id', license.worker_id);
+    if (othersError) return serverErrorResponse(othersError, '/api/professional-licenses/[id]');
+    if ((others ?? []).some((l) => l.id !== id && isDrivingLicense(l.license_type))) {
+      return NextResponse.json({ error: ONE_DRIVING_LICENSE_MESSAGE }, { status: 409 });
+    }
+  }
+
   // P1·1 — the client may only attach a file issued to / owned by this company
   const before = { file_url: (license.file_url ?? null) as string | null };
   const fileCheck = await validateFileFields(supabase, companyId, { file_url }, before);
@@ -77,7 +89,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   const updates: Record<string, unknown> = {};
   if (license_type !== undefined) updates.license_type = license_type;
   if (license_number !== undefined) updates.license_number = license_number;
-  if (expiry_date !== undefined) updates.expiry_date = expiry_date;
+  if (expiry_date !== undefined) updates.expiry_date = expiry_date || null;
   if (file_url !== undefined) updates.file_url = fileCheck.values.file_url;
   if (notes !== undefined) updates.notes = notes;
 
@@ -89,6 +101,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     .select()
     .single();
 
+  if (dbError?.code === '23505') return NextResponse.json({ error: ONE_DRIVING_LICENSE_MESSAGE }, { status: 409 });
   if (dbError) return serverErrorResponse(dbError, '/api/professional-licenses/[id]');
 
   // P1·6 — retention gate: the file is kept until a retention policy is decided (AUTO_REMOVE_ON)

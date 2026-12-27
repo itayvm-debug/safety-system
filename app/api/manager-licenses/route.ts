@@ -4,6 +4,7 @@ import { requireCompanyAdminRole, getCurrentCompanyContext } from '@/lib/auth/co
 import { validateFileFields } from '@/lib/storage/file-paths';
 import { readJsonObject } from '@/lib/http/json-body';
 import { serverErrorResponse } from '@/lib/http/api-errors';
+import { DRIVING_LICENSE_PLACE_MESSAGE, isDrivingLicense } from '@/lib/workers/driving-license';
 import { FOREMAN_REGISTRY_TYPE, foremanRegistryExpiryError } from '@/lib/compliance/foreman';
 
 export async function GET(request: NextRequest) {
@@ -48,6 +49,7 @@ export async function POST(request: NextRequest) {
 
   if (!worker_id) return NextResponse.json({ error: 'לא צוין איזה עובד — רענן את הדף ונסה שוב.' }, { status: 400 });
   if (!license_type?.trim()) return NextResponse.json({ error: 'סוג הרישיון נדרש' }, { status: 400 });
+  if (isDrivingLicense(license_type)) return NextResponse.json({ error: DRIVING_LICENSE_PLACE_MESSAGE }, { status: 400 });
   if (license_type.trim() === FOREMAN_REGISTRY_TYPE) {
     const regError = foremanRegistryExpiryError(expiry_date);
     if (regError) return NextResponse.json({ error: regError }, { status: 400 });

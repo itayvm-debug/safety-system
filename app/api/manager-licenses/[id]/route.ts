@@ -4,6 +4,7 @@ import { requireCompanyAdminRole, getCurrentCompanyContext } from '@/lib/auth/co
 import { validateFileFields, cleanupAfterChange, replacedPaths } from '@/lib/storage/file-paths';
 import { readJsonObject } from '@/lib/http/json-body';
 import { serverErrorResponse } from '@/lib/http/api-errors';
+import { DRIVING_LICENSE_PLACE_MESSAGE, isDrivingLicense } from '@/lib/workers/driving-license';
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -49,6 +50,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   if (!jsonIn.ok) return jsonIn.error;
   const body = jsonIn.body;
   const { license_type, file_url, expiry_date, vehicle_number } = body;
+  if (isDrivingLicense(license_type)) return NextResponse.json({ error: DRIVING_LICENSE_PLACE_MESSAGE }, { status: 400 });
 
   const supabase = createServiceClient();
 
