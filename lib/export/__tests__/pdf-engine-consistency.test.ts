@@ -209,7 +209,7 @@ describe('PDF — פירוט ליקויי עובד מ-buildWorkerIssues', () => 
     const managerLicense: ManagerLicense = {
       id: 'ml1',
       worker_id: 'w1',
-      license_type: 'רישיון נהיגה',
+      license_type: 'תעודת מנהל אתר',
       vehicle_number: null,
       file_url: null,
       expiry_date: null,
@@ -224,7 +224,7 @@ describe('PDF — פירוט ליקויי עובד מ-buildWorkerIssues', () => 
     } as unknown as Vehicle;
     const w = worker({ is_responsible_site_manager: true, manager_licenses: [managerLicense], vehicles: [vehicle] });
     const lines = getWorkerIssueLines(w);
-    expect(lines).toContain('חסר: רישיון נהיגה');
+    expect(lines).toContain('חסר: תעודת מנהל אתר');
     expect(lines).toContain('חסר: רישיון רכב (12-345-67)');
     expect(lines).toContain('חסר: ביטוח חובה רכב (12-345-67)');
     expect(lines).toEqual(formatIssueLines(buildWorkerIssues(w)));

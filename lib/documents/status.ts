@@ -1,3 +1,4 @@
+import { isDrivingLicense } from '@/lib/workers/driving-license';
 import {
   Document,
   DocumentStatus,
@@ -228,6 +229,7 @@ export function getWorkerStatus(worker: WorkerWithDocuments): DocumentStatus {
 
     // רישיון נהיגה + רישיונות מקצועיים של מנהל — נדרשים אם קיימים
     for (const lic of (worker.manager_licenses ?? [])) {
+      if (isDrivingLicense(lic.license_type)) continue; // נספר רק מ-professional_licenses
       if (lic.license_type === FOREMAN_REGISTRY_TYPE) continue; // נבדק בנפרד, עם תוקף חובה
       const licStatus = getDocumentStatus(lic.file_url, lic.expiry_date, true, !!lic.expiry_date);
       if (STATUS_SEVERITY[licStatus] > STATUS_SEVERITY[worstStatus]) worstStatus = licStatus;

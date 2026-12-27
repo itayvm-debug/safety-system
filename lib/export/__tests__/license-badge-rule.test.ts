@@ -25,7 +25,7 @@ function prof(file: string | null, expiry: string | null): ProfessionalLicense {
 }
 function mgr(file: string | null, expiry: string | null): ManagerLicense {
   return {
-    id: 'ml1', worker_id: 'w1', license_type: 'רישיון נהיגה', vehicle_number: null,
+    id: 'ml1', worker_id: 'w1', license_type: 'תעודת מנהל אתר', vehicle_number: null,
     file_url: file, expiry_date: expiry,
     created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z',
   };

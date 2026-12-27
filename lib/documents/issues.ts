@@ -1,3 +1,4 @@
+import { isDrivingLicense, licenseTypeLabel } from '@/lib/workers/driving-license';
 import {
   WorkerWithDocuments,
   Vehicle,
@@ -125,7 +126,7 @@ export function buildWorkerIssues(worker: WorkerWithDocuments): Issue[] {
   // רישיונות מקצועיים
   for (const lic of worker.professional_licenses ?? []) {
     const ls = toIssue(getDocumentStatus(lic.file_url, lic.expiry_date, true, !!lic.expiry_date));
-    if (ls) issues.push({ ...base, id: `worker-${worker.id}-proflicense-${lic.id}`, status: ls, problem: `רישיון מקצועי: ${lic.license_type}` });
+    if (ls) issues.push({ ...base, id: `worker-${worker.id}-proflicense-${lic.id}`, status: ls, problem: `רישיון מקצועי: ${licenseTypeLabel(lic.license_type)}` });
   }
 
   // מנהל עבודה: רישיונות ורכב (כולל קבלני משנה — הבדיקה היא על is_responsible_site_manager)
@@ -133,6 +134,7 @@ export function buildWorkerIssues(worker: WorkerWithDocuments): Issue[] {
     const regs = toIssue(getForemanRegistryStatus(worker));
     if (regs) issues.push({ ...base, id: `worker-${worker.id}-foreman-registry`, status: regs, problem: FOREMAN_REGISTRY_TYPE });
     for (const lic of worker.manager_licenses ?? []) {
+      if (isDrivingLicense(lic.license_type)) continue; // נספר רק מ-professional_licenses
       if (lic.license_type === FOREMAN_REGISTRY_TYPE) continue;
       const ls = toIssue(getDocumentStatus(lic.file_url, lic.expiry_date, true, !!lic.expiry_date));
       if (ls) issues.push({ ...base, id: `worker-${worker.id}-manlicense-${lic.id}`, status: ls, problem: lic.license_type });

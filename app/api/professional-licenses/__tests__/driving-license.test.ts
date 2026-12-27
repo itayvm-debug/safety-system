@@ -19,7 +19,8 @@ import { POST as managerPOST } from '@/app/api/manager-licenses/route';
 import { PATCH as managerPATCH } from '@/app/api/manager-licenses/[id]/route';
 import { isDrivingLicense } from '@/lib/workers/driving-license';
 import ManagerDocumentsCard from '@/components/workers/ManagerDocumentsCard';
-import type { ManagerLicense } from '@/types';
+import { buildWorkerIssues } from '@/lib/documents/issues';
+import type { ManagerLicense, WorkerWithDocuments } from '@/types';
 
 const req = (method: string, body: object) => new NextRequest('http://localhost/api/x', {
   method, body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' },
@@ -58,6 +59,17 @@ describe('one driving licence per worker', () => {
     }));
     expect(html).toContain('רישום במרשם מנהלי עבודה');
     expect(html).not.toContain('רישיון נהיגה');
+  });
+  it('an old copy under the work manager adds no issue, and the English label is shown in Hebrew', () => {
+    const worker = (manager_licenses: object[]) => ({
+      id: 'w1', full_name: 'x', is_active: true, is_foreign_worker: false, is_responsible_site_manager: true,
+      documents: [], safety_briefings: [], height_restrictions: [], vehicles: [], manager_licenses,
+      professional_licenses: [{ id: 'l', license_type: 'driver', file_url: null, expiry_date: null }],
+    }) as unknown as WorkerWithDocuments;
+    const old = { id: 'm', license_type: 'רישיון נהיגה', file_url: 'documents/a.pdf', expiry_date: '2020-01-01' };
+    const problems = buildWorkerIssues(worker([old])).map((i) => i.problem);
+    expect(problems).toEqual(buildWorkerIssues(worker([])).map((i) => i.problem));
+    expect(problems).toContain('רישיון מקצועי: רישיון נהיגה');
   });
   it('knows a driving licence from a permit', () => {
     for (const t of ['driver', 'רישיון נהיגה', 'רישיון נהיגה CE', 'רשיון נהיגה והיתרים']) expect(isDrivingLicense(t), t).toBe(true);

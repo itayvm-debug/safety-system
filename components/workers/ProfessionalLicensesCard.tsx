@@ -10,7 +10,7 @@ import { connectionErrorMessage } from '@/lib/http/connection-error';
 import { toUserMessage } from '@/lib/http/user-messages';
 import DownloadFileButton from '@/components/DownloadFileButton';
 import { openStoredFile } from '@/lib/storage/file-viewer';
-import { DRIVING_LICENSE_CLASSES, isDrivingLicense } from '@/lib/workers/driving-license';
+import { DRIVING_LICENSE_CLASSES, isDrivingLicense, licenseTypeLabel } from '@/lib/workers/driving-license';
 
 /** היתרים — לא רישיון נהיגה, אפשר לרשום כמה */
 const PERMITS = ['היתר מלגזה', 'היתר מכונה ניידת', 'היתר צמ"ה', 'מפעיל במת הרמה'];
@@ -110,7 +110,7 @@ function LicenseRow({
     <div className="bg-white rounded-xl border border-gray-200 p-4">
       <div className="flex items-center justify-between mb-2 gap-3">
         <div className="flex items-center gap-2 flex-wrap min-w-0">
-          <h2 className="font-medium text-gray-900 truncate">{license.license_type}</h2>
+          <h2 className="font-medium text-gray-900 truncate">{licenseTypeLabel(license.license_type)}</h2>
           {license.license_number && (
             <span className="text-xs text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded shrink-0" dir="ltr">{license.license_number}</span>
           )}
@@ -125,7 +125,7 @@ function LicenseRow({
       {editing && <EditLicenseForm license={license} onSaved={(l) => { onUpdated(l); setEditing(false); }} onCancel={() => setEditing(false)} />}
       <div className="space-y-2">
         <FileUploadZone
-          ariaLabel={`רישיון ${license.license_type}`}
+          ariaLabel={`רישיון ${licenseTypeLabel(license.license_type)}`}
           folder="documents"
           onUploaded={(path) => handleFileUploaded(path)}
           currentFileName={license.file_url ? 'קובץ קיים' : undefined}
@@ -167,10 +167,10 @@ function EditLicenseForm({ license, onSaved, onCancel }: {
   license: ProfessionalLicense; onSaved: (lic: ProfessionalLicense) => void; onCancel: () => void;
 }) {
   const [expiryDate, setExpiryDate] = useState(license.expiry_date ?? '');
-  const [type, setType] = useState(license.license_type);
+  const [type, setType] = useState(licenseTypeLabel(license.license_type));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const classes = DRIVING_LICENSE_CLASSES.includes(license.license_type) ? DRIVING_LICENSE_CLASSES : [license.license_type, ...DRIVING_LICENSE_CLASSES];
+  const classes = DRIVING_LICENSE_CLASSES.includes(licenseTypeLabel(license.license_type)) ? DRIVING_LICENSE_CLASSES : [license.license_type, ...DRIVING_LICENSE_CLASSES];
 
   async function save() {
     if (!expiryDate) { setError('יש להזין תאריך תוקף'); return; }
