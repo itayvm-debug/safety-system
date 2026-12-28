@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import FullScreenReader from '@/components/documents/FullScreenReader';
 import { templatePageUrls } from '@/lib/documents/template-page-urls';
 
 /**
@@ -26,15 +27,7 @@ export default function TemplateViewer({
   const [fullScreen, setFullScreen] = useState(false);
   const pages = templatePageUrls(src);
 
-  // Lock background scroll and allow Escape while the full-screen reader is open
-  useEffect(() => {
-    if (!fullScreen) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setFullScreen(false); };
-    window.addEventListener('keydown', onKey);
-    return () => { document.body.style.overflow = prev; window.removeEventListener('keydown', onKey); };
-  }, [fullScreen]);
+  const closeFullScreen = useCallback(() => setFullScreen(false), []);
 
   const content = pages ? (
     <div className="space-y-2 p-2">
@@ -69,24 +62,9 @@ export default function TemplateViewer({
       </div>
 
       {fullScreen && (
-        <div role="dialog" aria-modal="true" aria-label={title}
-          className="fixed inset-0 z-[60] flex flex-col bg-gray-100" dir="rtl">
-          <div className="flex items-center justify-between gap-2 bg-white border-b border-gray-200 px-4 py-3"
-            style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))' }}>
-            <p className="text-sm font-semibold text-gray-900 truncate">{title}</p>
-            <button type="button" onClick={() => setFullScreen(false)} autoFocus
-              className="shrink-0 px-4 py-2 bg-gray-900 text-white text-sm font-medium rounded-lg">
-              סגור ✕
-            </button>
-          </div>
-          <div className="flex-1 overflow-auto">{content}</div>
-          <div className="bg-white border-t border-gray-200 px-4 py-3" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
-            <button type="button" onClick={() => { setFullScreen(false); onContinue(); }}
-              className="w-full py-3 bg-orange-500 text-white text-sm font-semibold rounded-lg">
-              {continueLabel}
-            </button>
-          </div>
-        </div>
+        <FullScreenReader title={title} continueLabel={continueLabel} onContinue={onContinue} onClose={closeFullScreen}>
+          {content}
+        </FullScreenReader>
       )}
     </div>
   );

@@ -66,6 +66,14 @@ describe('briefing and height-ban forms', () => {
     });
   }
 
+  // Owner, 2026-12-28: the information summary could only be read in a small box
+  it('the briefing and the information summary both open on the full screen', () => {
+    for (const file of ['components/documents/TemplateViewer.tsx', 'components/briefings/InfoSummaryView.tsx']) {
+      expect(read(file), file).toContain('<FullScreenReader');
+      expect(read(file), file).toContain('מסך מלא');
+    }
+  });
+
   it('the template viewer never opens a new tab', () => {
     const src = read('components/documents/TemplateViewer.tsx');
     expect(src).not.toMatch(/target="_blank"|window\.open/);

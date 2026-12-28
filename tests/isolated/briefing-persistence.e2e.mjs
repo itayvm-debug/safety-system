@@ -342,6 +342,23 @@ async function summaryScenario(page, mock) {
   });
   check(pictures.all > 20 && pictures.loaded === pictures.all, `W3: every picture of the summary is shown (${pictures.loaded}/${pictures.all})`);
   await shot(page, '2-summary');
+  // Owner, 2026-12-28: the summary could not be opened large
+  const small = await page.locator('article[lang] img').nth(8).boundingBox();
+  await page.getByRole('button', { name: /מסך מלא/ }).click();
+  const reader = page.getByRole('dialog', { name: 'תמצית מידע לעובד' });
+  const box = await reader.boundingBox();
+  const view = await page.evaluate(() => ({ w: innerWidth, h: innerHeight }));
+  check(Math.abs(box.width - view.w) < 20 && Math.abs(box.height - view.h) < 2, 'W3: the summary opens on the full screen');
+  const large = await reader.locator('article img').nth(8).boundingBox();
+  check(large.width > small.width, `W3: drawings are larger on the full screen (${Math.round(small.width)} → ${Math.round(large.width)})`);
+  check(await reader.locator('article').evaluate((a) => a.parentElement.scrollWidth <= a.parentElement.clientWidth), 'W3: no sideways scrolling on the full screen');
+  await shot(page, '2b-summary-full');
+  await page.setViewportSize({ width: 1280, height: 800 });
+  check(await reader.locator('article').evaluate((a) => a.parentElement.scrollWidth <= a.parentElement.clientWidth), 'W3: no sideways scrolling on a computer');
+  await shot(page, '2c-summary-full-computer');
+  await page.setViewportSize({ width: view.w, height: view.h });
+  await reader.getByRole('button', { name: /סגור/ }).click();
+  check(await reader.count() === 0, 'W3: the full screen closes back to the briefing');
   const file = page.waitForEvent('download', { timeout: 60000 });
   await page.getByRole('button', { name: 'הורדה להדפסה' }).click();
   check((await file).suggestedFilename().endsWith('.pdf'), 'W3: the empty form for printing is downloaded');
