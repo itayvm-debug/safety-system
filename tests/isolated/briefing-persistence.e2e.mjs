@@ -430,6 +430,13 @@ async function siteScenario(page, mock) {
   keep('site-check.pdf', pdfOf(mock, weekly.row.file_url));
   check(!!pdfOf(mock, weekly.row.file_url), 'site: the signed check is stored as a PDF');
 
+  // Owner, 2026-12-28: the document opens inside the app, without downloading it first
+  await cardOf('בדיקת לוח שבועית — מנהל עבודה').getByRole('button', { name: 'צפה', exact: true }).click();
+  const viewer = page.getByRole('dialog', { name: /בדיקת לוח שבועית/ });
+  await viewer.locator('iframe').waitFor({ state: 'attached', timeout: 20000 });
+  check((await viewer.locator('iframe').getAttribute('src')).startsWith('blob:'), 'site: the document opens in the app');
+  await viewer.getByRole('button', { name: /סגור/ }).click();
+
   // Not in order → saved with what was found and a photo; then the repair, a day later
   const board = cardOf('בדיקת לוח שבועית — מנהל עבודה');
   const fill = async (c, lines) => {
@@ -462,7 +469,12 @@ async function siteScenario(page, mock) {
   mock.db.site_checks.find((c) => c.id === defect.row.id).performed_at = day(-1);
   mock.db.site_checks.find((c) => c.id === weekly.row.id).performed_at = day(-7);
   await page.reload();
-  await board.getByRole('button', { name: 'הליקוי תוקן', exact: true }).click();
+  // Owner, 2026-12-28: from the upload form there was no way to sign instead. What was typed is kept.
+  check(await board.getByRole('button', { name: 'תקן וחתום באפליקציה', exact: true }).waitFor({ timeout: 20000 }).then(() => true, () => false), 'site: an open defect offers repair and signing in the app');
+  await board.getByRole('button', { name: 'העלה מסמך חתום', exact: true }).click();
+  await board.getByLabel(/^מה תוקן/).fill('הוחלפה דלת הלוח');
+  await board.getByRole('button', { name: 'חתום באפליקציה', exact: true }).click();
+  check(await board.getByLabel('מה תוקן').inputValue() === 'הוחלפה דלת הלוח', 'site: switching from upload to signing keeps the text');
   await fill(board, ['תקין', 'תקין', 'תקין', 'תקין']);
   await board.getByLabel('מה תוקן').fill('הוחלפה דלת הלוח והותקן מנעול חדש. הכבל המאריך הוחלף והורם מהרצפה.');
   await board.getByLabel('שם הבודק').fill('בודק לדוגמה');
@@ -473,6 +485,10 @@ async function siteScenario(page, mock) {
   keep('site-check-fixed.pdf', pdfOf(mock, fixed.row.file_url));
   await board.getByRole('button', { name: /^היסטוריה/ }).click();
   await board.getByText(/הוסר ב-.*אחרי יום אחד/).waitFor();
+  await board.getByRole('button', { name: 'צפה בתמונה 1' }).first().click();
+  await page.getByRole('dialog', { name: /^תמונה 1/ }).locator('img').waitFor({ timeout: 20000 });
+  check(true, 'site: a photo from the history opens in the app');
+  await page.getByRole('dialog', { name: /^תמונה 1/ }).getByRole('button', { name: /סגור/ }).click();
   check(await board.getByText('ממתין לתיקון').count() === 0, 'site: the history shows when the defect was found and removed');
   await shot(page, '4e-site-fixed');
 

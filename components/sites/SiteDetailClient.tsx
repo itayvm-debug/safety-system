@@ -10,12 +10,13 @@ import type { Site, SiteCheck } from '@/types';
 import StatusBadge from '@/components/StatusBadge';
 import FileUploadZone from '@/components/FileUploadZone';
 import DownloadFileButton from '@/components/DownloadFileButton';
+import { openStoredFile } from '@/lib/storage/file-viewer';
 import { getDocumentStatus, getSiteStatus } from '@/lib/documents/status';
 import {
   canHaveDefect, defectText, fixDelay, fixOf, fixSignedInApp, openDefects, siteCheckStates, takesCertificate, type SiteCheckState, type SiteCheckType,
 } from '@/lib/compliance/site-checks';
 import { formatDateIL } from '@/lib/utils/date';
-import SignCheckForm from './SignCheckForm';
+import SignCheckForm, { type SignDraft } from './SignCheckForm';
 import CertificateField, { type Certificate } from './CertificateField';
 import CheckPhotos, { type CheckPhoto } from './CheckPhotos';
 import SiteItemsSection from './SiteItemsSection';
@@ -158,6 +159,8 @@ export function CheckCard({ site, state, canManage, history, onAdded, onRemoved 
   const { type, item, latest, status, defect } = state;
   const open = defect ? openDefects(history, type.code, item?.id ?? null) : [];
   const [adding, setAdding] = useState<null | 'sign' | 'upload'>(null);
+  const [draft, setDraft] = useState<SignDraft | null>(null);
+  const canSign = defect ? fixSignedInApp(type) : !!type.sign;
   const interval = type.days === 1 ? 'בכל יום עבודה' : type.days === 7 ? 'אחת לשבוע' : type.months ? intervalLabel(type.months) : '';
   const formLabel = item ? `${type.label}, ${item.name}` : type.label;
   const [showHistory, setShowHistory] = useState(false);
@@ -186,18 +189,18 @@ export function CheckCard({ site, state, canManage, history, onAdded, onRemoved 
       {latest && (
         <div className="text-sm text-gray-700 flex items-center gap-3 flex-wrap">
           <span>אחרון: {formatDateIL(latest.performed_at)}{latest.expiry_date && !defect ? ` · ${type.days ? 'הבדיקה הבאה עד' : 'בתוקף עד'} ${formatDateIL(latest.expiry_date)}` : ''}{latest.signer_name ? ` · חתם: ${latest.signer_name}` : ''}</span>
-          <DownloadFileButton path={latest.file_url} className="text-sm text-orange-500 hover:text-orange-600 disabled:opacity-50" />
+          <DownloadFileButton path={latest.file_url} view={formLabel} className="text-sm text-orange-500 hover:text-orange-600 disabled:opacity-50" />
         </div>
       )}
       <div className="flex items-center gap-3">
-        {canManage && !adding && (defect ? fixSignedInApp(type) : type.sign) && (
-          <button type="button" onClick={() => setAdding('sign')} className="rounded-lg bg-orange-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-orange-600">
-            {defect ? 'הליקוי תוקן' : 'חתום על בדיקה'}
+        {canManage && !adding && canSign && (
+          <button type="button" onClick={() => { setDraft(null); setAdding('sign'); }} className="rounded-lg bg-orange-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-orange-600">
+            {defect ? 'תקן וחתום באפליקציה' : 'חתום על בדיקה'}
           </button>
         )}
         {canManage && !adding && (
           <button type="button" onClick={() => setAdding('upload')} className="text-sm text-orange-600 hover:text-orange-700">
-            {defect ? 'העלה דוח חדש' : type.sign ? 'העלה מסמך' : latest ? '+ עדכון / בדיקה חדשה' : '+ הוסף'}
+            {defect ? (canSign ? 'העלה מסמך חתום' : 'העלה דוח חדש') : type.sign ? 'העלה מסמך' : latest ? '+ עדכון / בדיקה חדשה' : '+ הוסף'}
           </button>
         )}
         {history.length > 0 && (
@@ -206,14 +209,15 @@ export function CheckCard({ site, state, canManage, history, onAdded, onRemoved 
           </button>
         )}
       </div>
-      {adding === 'sign' && <SignCheckForm site={site} item={item} type={type} fixes={open}
+      {adding === 'sign' && <SignCheckForm site={site} item={item} type={type} fixes={open} draft={draft}
         onCancel={() => setAdding(null)} onAdded={(c) => { onAdded(c); setAdding(null); }} />}
       {adding === 'upload' && <AddCheckForm siteId={site.id} itemId={item?.id ?? null} type={type} fixes={open} label={formLabel}
+        onSign={canSign ? (d) => { setDraft(d); setAdding('sign'); } : undefined}
         onCancel={() => setAdding(null)} onAdded={(c) => { onAdded(c); setAdding(null); }} />}
       {showHistory && (
         <ul className="space-y-1 border-t border-gray-100 pt-2">
           {history.slice().sort((a, b) => b.performed_at.localeCompare(a.performed_at) || b.created_at.localeCompare(a.created_at)).map((c) => (
-            <HistoryRow key={c.id} check={c} fix={c.result === 'defect' ? fixOf(c, history) : null} canManage={canManage} onRemoved={onRemoved} />
+            <HistoryRow key={c.id} check={c} label={formLabel} fix={c.result === 'defect' ? fixOf(c, history) : null} canManage={canManage} onRemoved={onRemoved} />
           ))}
         </ul>
       )}
@@ -221,8 +225,10 @@ export function CheckCard({ site, state, canManage, history, onAdded, onRemoved 
   );
 }
 
-function AddCheckForm({ siteId, itemId, type, fixes, label, onCancel, onAdded }: {
-  siteId: string; itemId: string | null; type: SiteCheckType; fixes: SiteCheck[]; label: string; onCancel: () => void; onAdded: (c: SiteCheck) => void;
+function AddCheckForm({ siteId, itemId, type, fixes, label, onSign, onCancel, onAdded }: {
+  siteId: string; itemId: string | null; type: SiteCheckType; fixes: SiteCheck[]; label: string;
+  /** Switch to signing in the app, keeping what was already filled; absent when only an outside report counts */
+  onSign?: (draft: SignDraft) => void; onCancel: () => void; onAdded: (c: SiteCheck) => void;
 }) {
   const [date, setDate] = useState('');
   const [notes, setNotes] = useState('');
@@ -254,6 +260,16 @@ function AddCheckForm({ siteId, itemId, type, fixes, label, onCancel, onAdded }:
 
   return (
     <div className="border border-orange-200 rounded-xl p-3 space-y-2">
+      {onSign && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-orange-50 p-2">
+          <p className="text-sm text-gray-700">{fixes.length > 0 ? 'אין מסמך? אפשר לרשום את התיקון ולחתום כאן.' : 'אין מסמך? אפשר למלא את הבדיקה ולחתום כאן.'}</p>
+          <button type="button" disabled={busy || photoBusy}
+            onClick={() => onSign({ date, note: bad ? '' : detail, notes, photos, certificate })}
+            className="rounded-lg bg-orange-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-orange-600 disabled:opacity-50">
+            חתום באפליקציה
+          </button>
+        </div>
+      )}
       <label className="block">
         <span className="block text-xs text-gray-500 mb-1">תאריך המסמך / הבדיקה</span>
         <input type="date" dir="ltr" aria-label={`תאריך — ${label}`} value={date} onChange={(e) => setDate(e.target.value)}
@@ -293,7 +309,7 @@ function AddCheckForm({ siteId, itemId, type, fixes, label, onCancel, onAdded }:
   );
 }
 
-function HistoryRow({ check, fix, canManage, onRemoved }: { check: SiteCheck; /** the repair that closed this defect */ fix: SiteCheck | null; canManage: boolean; onRemoved: (id: string) => void }) {
+function HistoryRow({ check, label, fix, canManage, onRemoved }: { check: SiteCheck; label: string; /** the repair that closed this defect */ fix: SiteCheck | null; canManage: boolean; onRemoved: (id: string) => void }) {
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -315,10 +331,14 @@ function HistoryRow({ check, fix, canManage, onRemoved }: { check: SiteCheck; /*
         )}
         {check.fix_note && <span className="block text-green-700">הליקוי תוקן: {check.fix_note}</span>}
       </span>
-      <DownloadFileButton path={check.file_url} className="text-xs text-orange-500 hover:text-orange-600 disabled:opacity-50" />
-      {check.license_file_url && <DownloadFileButton path={check.license_file_url} label="תעודה" className="text-xs text-gray-500 hover:text-gray-700 disabled:opacity-50" />}
+      <DownloadFileButton path={check.file_url} view={`${label}, ${formatDateIL(check.performed_at)}`} className="text-xs text-orange-500 hover:text-orange-600 disabled:opacity-50" />
+      {check.license_file_url && (
+        <button type="button" onClick={() => openStoredFile(check.license_file_url!, `תעודת החותם${check.signer_name ? `, ${check.signer_name}` : ''}`)}
+          className="text-xs text-gray-500 hover:text-gray-700">צפה בתעודה</button>
+      )}
       {(check.photo_urls ?? []).map((p, i) => (
-        <DownloadFileButton key={p} path={p} label={`תמונה ${i + 1}`} className="text-xs text-gray-500 hover:text-gray-700 disabled:opacity-50" />
+        <button key={p} type="button" onClick={() => openStoredFile(p, `תמונה ${i + 1}, ${label}`)}
+          className="text-xs text-gray-500 hover:text-gray-700">צפה בתמונה {i + 1}</button>
       ))}
       {canManage && !fix && (confirm ? (
         <span className="flex items-center gap-2">

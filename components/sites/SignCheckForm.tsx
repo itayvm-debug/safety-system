@@ -27,24 +27,27 @@ const ANSWERS: ReadonlyArray<[CheckAnswer, string, string]> = [
 /** Same-origin only: an image from another site would block saving the page as a PDF. */
 const logoSrc = (logo: string | null | undefined) => (!logo || /^https?:/.test(logo) ? null : logo.startsWith('/') ? logo : `/${logo}`);
 
-export default function SignCheckForm({ site, item, type, fixes, onCancel, onAdded }: {
+/** What was already filled in the upload form before switching to signing in the app */
+export interface SignDraft { date: string; note: string; notes: string; photos: CheckPhoto[]; certificate: Certificate | null }
+
+export default function SignCheckForm({ site, item, type, fixes, draft, onCancel, onAdded }: {
   site: SiteWithCompany; item: SiteItem | null; type: SiteCheckType;
   /** The open defects this record closes, newest first; empty = a regular check */
-  fixes: SiteCheck[]; onCancel: () => void; onAdded: (c: SiteCheck) => void;
+  fixes: SiteCheck[]; draft?: SignDraft | null; onCancel: () => void; onAdded: (c: SiteCheck) => void;
 }) {
   const checklist = type.sign?.checklist ?? NO_LINES;
   const role = type.sign?.role ?? DEFAULT_FIX_ROLE;
   const today = todayIsrael();
-  const [date, setDate] = useState(today);
+  const [date, setDate] = useState(draft?.date || today);
   const [answers, setAnswers] = useState<Array<CheckAnswer | null>>(() => checklist.map(() => null));
   const [defectNotes, setDefectNotes] = useState<string[]>(() => checklist.map(() => ''));
-  const [fixNote, setFixNote] = useState('');
+  const [fixNote, setFixNote] = useState(draft?.note ?? '');
   const [name, setName] = useState(role === 'מנהל עבודה' ? site.manager?.full_name ?? '' : '');
   const [license, setLicense] = useState('');
-  const [notes, setNotes] = useState('');
-  const [photos, setPhotos] = useState<CheckPhoto[]>([]);
+  const [notes, setNotes] = useState(draft?.notes ?? '');
+  const [photos, setPhotos] = useState<CheckPhoto[]>(draft?.photos ?? []);
   const [photoBusy, setPhotoBusy] = useState(false);
-  const [certificate, setCertificate] = useState<Certificate | null>(null);
+  const [certificate, setCertificate] = useState<Certificate | null>(draft?.certificate ?? null);
   const [certificateBusy, setCertificateBusy] = useState(false);
   const [signature, setSignature] = useState('');
   const [status, setStatus] = useState('');

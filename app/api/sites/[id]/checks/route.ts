@@ -120,7 +120,7 @@ export async function POST(request: NextRequest, { params }: Params) {
   const latest = latestSiteCheck((rows ?? []) as unknown as SiteCheck[], type.code, itemId);
   const open = latest?.result === 'defect' ? latest : null;
   if (fixesId && open?.id !== fixesId) return refuse('הליקוי הזה כבר טופל או שהתעדכן — רענן את הדף.', 409);
-  if (open && !isDefect && !fixesId) return refuse('יש ליקוי פתוח. רשום את התיקון שלו דרך "הליקוי תוקן".', 409);
+  if (open && !isDefect && !fixesId) return refuse('יש ליקוי פתוח. רשום את התיקון שלו דרך "תקן וחתום באפליקציה".', 409);
   if (latest && (isDefect || fixesId) && performed.value! < latest.performed_at) {
     return refuse(fixesId ? 'תאריך התיקון מוקדם מתאריך הליקוי.' : 'כבר שמורה בדיקה מאוחרת יותר — בדוק את התאריך.');
   }

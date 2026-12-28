@@ -229,7 +229,7 @@ function TrainingRow({ training, onDeleted }: { training: ForeignWorkerTraining;
       <p className="text-xs text-gray-500">{training.hours} שעות{training.language ? ` · ${training.language}` : ''}</p>
       {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
       <div className="flex items-center gap-3">
-        <DownloadFileButton path={training.file_url} className="text-sm text-orange-500 hover:text-orange-600 disabled:opacity-50" />
+        <DownloadFileButton path={training.file_url} view="אישור הדרכה נוספת לעובד זר" className="text-sm text-orange-500 hover:text-orange-600 disabled:opacity-50" />
         {confirm ? (
           <span className="flex items-center gap-2">
             <span className="text-xs text-gray-600">למחוק את הרשומה?</span>

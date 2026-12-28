@@ -182,7 +182,7 @@ function InstructorCard({ instructor: i, canManage, onEdit, onSign, onChanged, o
       </div>
       <p className="mt-2 text-xs text-gray-600">נושאים: {instructorTopicLabels(i.topics, i.other_topics).join(' · ')}</p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        {i.declaration_pdf_url && <DownloadFileButton path={i.declaration_pdf_url} label="הורד הצהרה" />}
+        {i.declaration_pdf_url && <DownloadFileButton path={i.declaration_pdf_url} view="הצהרת מדריך" label="הורד הצהרה" />}
         {canManage && !i.signed_at && (
           <>
             <button type="button" onClick={onSign} className="text-sm font-medium text-orange-600 hover:text-orange-700">חתימה על ההצהרה</button>

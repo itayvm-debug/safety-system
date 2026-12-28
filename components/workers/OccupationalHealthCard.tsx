@@ -256,7 +256,7 @@ function ExamRow({ exam, current, onDeleted }: { exam: OccupationalHealthExam; c
       {exam.notes && <p className="text-xs text-gray-500">{exam.notes}</p>}
       {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
       <div className="flex items-center gap-3">
-        <DownloadFileButton path={exam.file_url} className="text-sm text-orange-500 hover:text-orange-600 disabled:opacity-50" />
+        <DownloadFileButton path={exam.file_url} view="בדיקת רופא תעסוקתי" className="text-sm text-orange-500 hover:text-orange-600 disabled:opacity-50" />
         {confirm ? (
           <span className="flex items-center gap-2">
             <span className="text-xs text-gray-600">למחוק את הרשומה?</span>

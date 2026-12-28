@@ -2,6 +2,7 @@
 
 import { useState, useSyncExternalStore } from 'react';
 import { downloadStoredFile } from '@/lib/storage/download-file';
+import { openStoredFile } from '@/lib/storage/file-viewer';
 import { canShareFiles, fetchStoredFile, shareFile } from '@/lib/storage/share-file';
 import { toUserMessage } from '@/lib/http/user-messages';
 
@@ -9,11 +10,13 @@ import { toUserMessage } from '@/lib/http/user-messages';
  * "הורד" next to every stored file: saves it as "<name> - <ID> - <document> - <date>.pdf".
  * "שתף" (2026-12-16, on devices that can share files): sends the file itself to WhatsApp, mail
  * etc. — never a link to it.
+ * "צפה" (`view` = the document's title): opens it inside the app, without saving a file first.
  */
 const noSubscribe = () => () => {};
 
-export default function DownloadFileButton({ path, label = 'הורד', className }: {
+export default function DownloadFileButton({ path, view, label = 'הורד', className }: {
   path: string;
+  view?: string;
   label?: string;
   className?: string;
 }) {
@@ -62,6 +65,11 @@ export default function DownloadFileButton({ path, label = 'הורד', className
   return (
     <span className="inline-flex flex-col">
       <span className="inline-flex items-center gap-3">
+        {view && (
+          <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); openStoredFile(path, view); }} className={btnClass}>
+            צפה
+          </button>
+        )}
         <button type="button" onClick={handleClick} disabled={busy} className={btnClass}>
           {busy ? 'מוריד...' : label}
         </button>
