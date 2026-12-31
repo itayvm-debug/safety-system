@@ -10,7 +10,7 @@
 //
 // Usage (from the repository root):
 //   node tests/isolated/briefing-persistence.e2e.mjs --workdir <empty or previous work dir>
-//        [--skip-build] [--sw <path to an alternative public/sw.js>] [--keep] [--out <dir for the generated PDFs and screenshots>]
+//        [--skip-build] [--sw <path to an alternative public/sw.js>] [--keep] [--only appointment] [--out <dir for the generated PDFs and screenshots>]
 import { spawn, spawnSync } from 'node:child_process';
 import { createHmac, randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -28,6 +28,7 @@ const SW_OVERRIDE = arg('--sw');
 // against an exported commit, e.g. `git archive <sha> | tar -x -C <dir>`.
 const SOURCE = resolve(arg('--source') ?? REPO);
 const OUT = arg('--out') && resolve(arg('--out'));
+const ONLY = arg('--only'); // one scenario while working on it; the full run has no --only
 const SKIP_BUILD = args.includes('--skip-build');
 const MOCK_PORT = 54399;
 const APP_PORT = 3999;
@@ -85,9 +86,11 @@ const U = '22222222-2222-4222-8222-222222222222';
 const W1 = '33333333-3333-4333-8333-333333333331';
 const W2 = '33333333-3333-4333-8333-333333333332';
 const W3 = '33333333-3333-4333-8333-333333333333';
+const W4 = '33333333-3333-4333-8333-333333333334';
 const S1 = '66666666-6666-4666-8666-666666666661';
 const BOARD = '77777777-7777-4777-8777-777777777771';
 const NAME3 = 'בדיקה תמצית-מידע';
+const NAME4 = 'בדיקה מפעיל-כלים';
 const NAME1 = 'בדיקה תדריך-בלבד';
 const NAME2 = 'בדיקה אשרה-פגה';
 const created = '2026-01-01T08:00:00.000Z';
@@ -108,7 +111,12 @@ const SEED = {
   profiles: [{ id: U, is_active: true, role: 'user', full_name: 'QA' }],
   company_members: [{ id: '44444444-4444-4444-8444-444444444444', user_id: U, company_id: C, role: 'admin', is_active: true }],
   companies: [{ id: C, name: 'Isolated QA', settings: {}, is_active: true, logo_url: '/company-logo.png' }],
-  workers: [worker(W1, NAME1, 'P1000001'), worker(W2, NAME2, 'P1000002'), { ...worker(W3, NAME3, 'P1000003'), profession: 'מרצף' }],
+  workers: [worker(W1, NAME1, 'P1000001'), worker(W2, NAME2, 'P1000002'), { ...worker(W3, NAME3, 'P1000003'), profession: 'מרצף' }, { ...worker(W4, NAME4, 'P1000004'), is_crane_operator: true }],
+  heavy_equipment: [['שופל', 'CAT', '900001'], ['באגר', 'Volvo', '900002'], ['מלגזה טלסקופית', null, '900003']].map(([description, manufacturer, license_number], i) => ({
+    id: `88888888-8888-4888-8888-88888888888${i}`, company_id: C, description, manufacturer, license_number, machine_identifier: null, safe_working_load: null, power_type: null,
+    is_active: true, is_archived: false, moved_to_id: null, created_at: created, updated_at: created,
+  })),
+  lifting_machine_appointments: [],
   documents: [
     doc(W1, 'id_document', null), doc(W1, 'work_visa', day(300)), doc(W1, 'height_permit', day(300)),
     doc(W2, 'id_document', null), doc(W2, 'work_visa', day(-30)), doc(W2, 'height_permit', day(300)),
@@ -224,6 +232,7 @@ async function scenario(chromium, mock) {
     try { await page.goto('/workers'); break; } catch (e) { if (attempt) throw e; await page.waitForTimeout(1500); }
   }
   check(await page.evaluate(() => !!navigator.serviceWorker.controller), 'Service Worker controls the page');
+  if (ONLY === 'appointment') { await appointmentScenario(page, mock); await browser.close(); return; }
 
   for (const [id, name, expected, otherIssue] of [
     [W1, NAME1, 'תקין', null],
@@ -275,6 +284,7 @@ async function scenario(chromium, mock) {
 
   await summaryScenario(page, mock);
   await siteScenario(page, mock);
+  await appointmentScenario(page, mock);
   await browser.close();
 }
 
@@ -405,6 +415,53 @@ async function summaryScenario(page, mock) {
     check(row.language === code && !!pdf && pdf.length < 4_000_000, `summary alone in ${code} (${Math.round((pdf?.length ?? 0) / 1024)}KB)`);
     await page.getByRole('button', { name: 'מסור תמצית חדשה' }).waitFor();
   }
+}
+
+/** Owner, 2026-12-31: one signing for several machines, on one tidy page. */
+async function appointmentScenario(page, mock) {
+  await page.goto(`/workers/${W4}`);
+  await page.locator('h1', { hasText: NAME4 }).waitFor({ timeout: 20000 });
+  const open = page.getByRole('button', { name: '+ מינוי חדש' });
+  if (!await open.isVisible().catch(() => false)) await page.getByText('מינוי מפעיל מכונת הרמה').first().click();
+
+  const fill = async (label, value) => page.getByLabel(label, { exact: true }).fill(value);
+  const next = () => page.getByRole('button', { name: /^המשך/ }).click();
+  const sign = async (machines, name) => {
+    await open.click();
+    for (const m of machines) await page.getByRole('checkbox', { name: m }).check();
+    if (machines.length > 1) {
+      await page.getByRole('button', { name: '+ הוסף כלי שלא ברשימה' }).click();
+      const extra = page.getByRole('group', { name: `כלי ${machines.length + 1}` });
+      await extra.getByLabel('שם המכונה *').fill('מנוף שכור');
+      await extra.getByLabel('עומס עבודה בטוח').fill('5 טון');
+      await extra.getByLabel('סוג הפעלה').selectOption('hydraulic');
+    }
+    await shot(page, `${name}-1-machines`);
+    await next();
+    await fill('שם האב', 'ישראל'); await fill('כתובת', 'רחוב הבדיקה 1, אילת');
+    await next();
+    await fill('שם הממנה *', 'חברה לדוגמה בע"מ'); await fill('תפקיד', 'מנהל חברה'); await fill('כתובת', 'רחוב הבדיקה 2, אילת'); await fill('מיקוד', '8800000'); await fill('טלפון', '08-6000000');
+    await next();
+    await drawSignature(page);
+    await next();
+    await drawSignature(page);
+    await shot(page, `${name}-2-sign`);
+    const r = page.waitForResponse((x) => x.url().endsWith('/api/lifting-machine-appointments') && x.request().method() === 'POST', { timeout: 60000 });
+    await page.getByRole('button', { name: 'שמור והפק PDF' }).click();
+    const res = await r;
+    const row = await res.json();
+    const pdf = pdfOf(mock, row.pdf_url);
+    keep(`${name}.pdf`, pdf);
+    check(res.status() === 201 && !!pdf, `${name}: saved together with its document`);
+    const { PDFDocument } = createRequire(join(WORKDIR, 'package.json'))('pdf-lib');
+    check((await PDFDocument.load(pdf)).getPageCount() === 1, `${name}: the document is one page`);
+    return row;
+  };
+  const many = await sign(['שופל', 'באגר', 'מלגזה טלסקופית'], 'appointment-many');
+  check(many.machines.length === 4 && mock.db.lifting_machine_appointments.length === 1, 'appointment: four machines in one record, one signing');
+  check(await page.getByText('שופל, באגר, מלגזה טלסקופית, מנוף שכור').count() === 1, 'appointment: the card lists every machine');
+  const one = await sign(['שופל'], 'appointment-one');
+  check(one.machines.length === 1, 'appointment: a single machine still works');
 }
 
 /** Site items: weekly check signed in the app, a scaffold facade added, rain reported. */

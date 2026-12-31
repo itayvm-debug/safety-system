@@ -35,12 +35,14 @@ export default async function WorkerPage({ params }: { params: Promise<{ id: str
     { data: licensesData },
     { data: managerLicensesData },
     { data: vehiclesData },
+    { data: company },
   ] = await Promise.all([
     supabase.from('height_restrictions').select('*').eq('worker_id', id).order('created_at', { ascending: false }),
     supabase.from('lifting_machine_appointments').select('*').eq('worker_id', id).eq('company_id', workerCompanyId).order('appointment_date', { ascending: false }),
     supabase.from('professional_licenses').select('*').eq('worker_id', id).order('created_at', { ascending: false }),
     supabase.from('manager_licenses').select('*').eq('worker_id', id).order('created_at', { ascending: false }),
     supabase.from('vehicles').select('*, vehicle_licenses(*), vehicle_insurances(*)').eq('assigned_manager_id', id).order('created_at', { ascending: false }),
+    supabase.from('companies').select('logo_url').eq('id', companyId).maybeSingle(),
   ]);
 
   const [annotated] = await withCompanyCompliance(supabase, companyId, [data as object]);
@@ -60,7 +62,7 @@ export default async function WorkerPage({ params }: { params: Promise<{ id: str
           ← רשימת עובדים
         </Link>
       </div>
-      <WorkerDetail worker={worker} canManage={canManage} />
+      <WorkerDetail worker={worker} canManage={canManage} companyLogo={(company as { logo_url?: string | null } | null)?.logo_url ?? null} />
     </div>
   );
 }

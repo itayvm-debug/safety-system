@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useState, useRef, useEffect, useCallback, ReactNode } from 'react';
 import { getPhotoUrl } from '@/lib/storage/photo-url-client';
@@ -48,6 +48,7 @@ import { openStoredFile } from '@/lib/storage/file-viewer';
 interface WorkerDetailProps {
   worker: WorkerWithDocuments;
   canManage?: boolean;
+  companyLogo?: string | null;
 }
 
 // ─── Section accordion ─────────────────────────────────────────
@@ -140,7 +141,7 @@ function WorkerSummaryBanner({ issues }: { issues: Issue[] }) {
   );
 }
 
-export default function WorkerDetail({ worker, canManage = true }: WorkerDetailProps) {
+export default function WorkerDetail({ worker, canManage = true, companyLogo = null }: WorkerDetailProps) {
   const router = useRouter();
   const onlineStatus = useOnlineStatus();
   const isOnline = onlineStatus !== 'offline';
@@ -502,6 +503,7 @@ export default function WorkerDetail({ worker, canManage = true }: WorkerDetailP
         {isCraneOperator ? (
           <LiftingMachineAppointmentCard
             worker={worker}
+            companyLogo={companyLogo}
             appointments={localAppointments}
             onAppointmentAdded={(appt) => setLocalAppointments((prev) => [appt, ...prev])}
             onAppointmentDeleted={(id) => setLocalAppointments((prev) => prev.filter((a) => a.id !== id))}

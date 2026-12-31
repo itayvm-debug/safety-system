@@ -1,9 +1,11 @@
-﻿import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/server';
 import { requireCompanyAdminRole, getCurrentCompanyContext } from '@/lib/auth/company-context';
 import { optionalPhone } from '@/lib/validation/fields';
 import { readJsonObject } from '@/lib/http/json-body';
 import { serverErrorResponse } from '@/lib/http/api-errors';
+import { validateFileFields } from '@/lib/storage/file-paths';
+import { parseMachines } from '@/lib/lifting-machine-appointments/form';
 
 export async function GET(request: NextRequest) {
   const { context, error } = await getCurrentCompanyContext();
@@ -39,7 +41,7 @@ export async function POST(request: NextRequest) {
     machine_name, manufacturer, machine_identifier, safe_working_load, power_type,
     machines,
     appointer_name, appointer_role, appointer_phone, appointer_address, appointer_zip,
-    appointment_date,
+    appointment_date, pdf_url,
     operator_signature_b64, appointer_signature_b64,
     worker_father_name, worker_birth_year, worker_profession, worker_address,
   } = body;
@@ -49,6 +51,9 @@ export async function POST(request: NextRequest) {
   if (!appointer_name?.trim()) return NextResponse.json({ error: 'שם הממנה נדרש' }, { status: 400 });
   const appointerPhone = optionalPhone(appointer_phone);
   if (!appointerPhone.ok) return NextResponse.json({ error: appointerPhone.error }, { status: 400 });
+
+  const parsed = parseMachines(machines);
+  if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
 
   const supabase = createServiceClient();
 
@@ -62,17 +67,21 @@ export async function POST(request: NextRequest) {
 
   if (!worker) return NextResponse.json({ error: 'עובד לא נמצא' }, { status: 404 });
 
-  // If equipment_id provided, verify it belongs to this company
-  if (equipment_id) {
+  // Every machine that points to an equipment card must belong to this company
+  const equipmentIds = [...new Set([equipment_id, ...(parsed.machines ?? []).map((m) => m.equipment_id)].filter(Boolean))] as string[];
+  if (equipmentIds.length > 0) {
     const { data: equip } = await supabase
       .from('heavy_equipment')
       .select('id')
-      .eq('id', equipment_id)
-      .eq('company_id', companyId)
-      .maybeSingle();
+      .in('id', equipmentIds)
+      .eq('company_id', companyId);
 
-    if (!equip) return NextResponse.json({ error: 'ציוד לא נמצא' }, { status: 404 });
+    if ((equip ?? []).length !== equipmentIds.length) return NextResponse.json({ error: 'ציוד לא נמצא' }, { status: 404 });
   }
+
+  // The signed document, already uploaded by the screen: saved together with the record
+  const files = await validateFileFields(supabase, companyId, { pdf_url });
+  if (!files.ok) return files.error;
 
   // Upload signatures to Storage
   let operatorSigUrl: string | null = null;
@@ -115,7 +124,7 @@ export async function POST(request: NextRequest) {
       machine_identifier: machine_identifier?.trim() || null,
       safe_working_load: safe_working_load?.trim() || null,
       power_type: power_type || null,
-      machines: Array.isArray(machines) && machines.length > 0 ? machines : null,
+      machines: parsed.machines,
       appointer_name: appointer_name.trim(),
       appointer_role: appointer_role?.trim() || null,
       appointer_phone: appointerPhone.value,
@@ -124,6 +133,7 @@ export async function POST(request: NextRequest) {
       appointment_date: appointment_date || new Date().toISOString().split('T')[0],
       operator_signature_url: operatorSigUrl,
       appointer_signature_url: appointerSigUrl,
+      pdf_url: files.values.pdf_url ?? null,
     })
     .select()
     .single();

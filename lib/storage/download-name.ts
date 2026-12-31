@@ -9,6 +9,7 @@
  * The lookup runs after authorizeStorageObjectAccess allowed the path, and is still scoped to the
  * active company. Any failure falls back to a generic Hebrew name — never blocks the download.
  */
+import { machinesTitle } from '@/lib/lifting-machine-appointments/form';
 import type { createServiceClient } from '@/lib/supabase/server';
 import { documentTypeLabel, type DocumentType } from '@/types';
 import { siteCheckType } from '@/lib/compliance/site-checks';
@@ -101,8 +102,8 @@ async function nameParts(db: Db, companyId: string, path: string, entityType: st
       return [...workerParts(l?.workers as Row), licenseLabel(l?.license_type, 'רישיון'), expiryPart(l?.expiry_date)];
     }
     case 'lifting_machine_appointments': {
-      const a = await oneByAnyColumn(['pdf_url', 'operator_signature_url', 'appointer_signature_url'], (c) => db.from('lifting_machine_appointments').select(`appointment_date, machine_name, workers(${WORKER})`).eq('company_id', companyId).eq(c, path).limit(1).maybeSingle());
-      return [...workerParts(a?.workers as Row), 'מינוי מפעיל מכונת הרמה', a?.machine_name as string | null, formatNameDate(a?.appointment_date)];
+      const a = await oneByAnyColumn(['pdf_url', 'operator_signature_url', 'appointer_signature_url'], (c) => db.from('lifting_machine_appointments').select(`appointment_date, machine_name, machines, workers(${WORKER})`).eq('company_id', companyId).eq(c, path).limit(1).maybeSingle());
+      return [...workerParts(a?.workers as Row), 'מינוי מפעיל מכונת הרמה', machinesTitle((a?.machine_name as string | null) ?? null, a?.machines), formatNameDate(a?.appointment_date)];
     }
     case 'vehicles':
     case 'vehicle_licenses':

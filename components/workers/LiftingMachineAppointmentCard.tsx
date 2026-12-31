@@ -1,34 +1,34 @@
 'use client';
 
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import { WorkerWithDocuments, LiftingMachineAppointment, HeavyEquipment, POWER_TYPE_LABELS, PowerType, AppointmentMachine } from '@/types';
 import { getWorkerIdentifierValue } from '@/lib/workers/identifier';
 import { format, parseISO } from 'date-fns';
 import { he } from 'date-fns/locale';
-import LiftingMachineAppointmentDoc, { AppointmentDocData } from './LiftingMachineAppointmentDoc';
-import { connectionErrorMessage } from '@/lib/http/connection-error';
 import { toUserMessage } from '@/lib/http/user-messages';
 import DownloadFileButton from '@/components/DownloadFileButton';
+import SignaturePad from '@/components/documents/SignaturePad';
 import { openStoredFile } from '@/lib/storage/file-viewer';
-
-// ─── לוגו קבוע ────────────────────────────────────────────────────────────────
-const COMPANY_LOGO_SRC = '/company-logo.png';
+import { uploadGeneratedPdf } from '@/lib/uploads/client-upload';
+import { logoSrc } from '@/lib/documents/logo-src';
+import { todayIsrael } from '@/lib/validation/fields';
+import { appointerDeclaration, operatorDeclaration, MAX_MACHINES } from '@/lib/lifting-machine-appointments/form';
+import { generateAppointmentPdf } from '@/lib/lifting-machine-appointments/document';
 
 // ─── טיפוסים ──────────────────────────────────────────────────────────────────
 interface Props {
   worker: WorkerWithDocuments;
+  companyLogo: string | null;
   appointments: LiftingMachineAppointment[];
   onAppointmentAdded: (appt: LiftingMachineAppointment) => void;
   onAppointmentDeleted: (id: string) => void;
 }
 
 type Step = 1 | 2 | 3 | 4 | 5;
-type MachineSource = 'existing' | 'manual';
 
 interface MachineEntry {
   _id: string; // local key only
-  source: MachineSource;
-  equipment_id: string;
+  equipment_id: string; // '' = not in the list, typed by hand
   machine_name: string;
   manufacturer: string;
   machine_identifier: string;
@@ -58,7 +58,6 @@ function newMachineId() { return `m${++_machineIdCounter}`; }
 function emptyMachine(): MachineEntry {
   return {
     _id: newMachineId(),
-    source: 'existing',
     equipment_id: '',
     machine_name: '',
     manufacturer: '',
@@ -68,9 +67,21 @@ function emptyMachine(): MachineEntry {
   };
 }
 
+function fromEquipment(eq: HeavyEquipment): MachineEntry {
+  return {
+    _id: newMachineId(),
+    equipment_id: eq.id,
+    machine_name: eq.description,
+    manufacturer: eq.manufacturer ?? '',
+    machine_identifier: eq.machine_identifier || eq.license_number || '',
+    safe_working_load: eq.safe_working_load ?? '',
+    power_type: (eq.power_type as PowerType) ?? '',
+  };
+}
+
 function initForm(worker: WorkerWithDocuments): FormData {
   return {
-    machines: [emptyMachine()],
+    machines: [],
     father_name: worker.father_name ?? '',
     birth_year: worker.birth_year ? String(worker.birth_year) : '',
     profession: worker.profession ?? '',
@@ -80,104 +91,8 @@ function initForm(worker: WorkerWithDocuments): FormData {
     appointer_phone: '',
     appointer_address: '',
     appointer_zip: '',
-    appointment_date: new Date().toISOString().split('T')[0],
+    appointment_date: todayIsrael(),
   };
-}
-
-// ─── לוח חתימה ────────────────────────────────────────────────────────────────
-interface SignaturePadProps {
-  label: string;
-  onSave: (dataUrl: string) => void;
-  onClear: () => void;
-  saved: boolean;
-}
-
-function SignaturePad({ label, onSave, onClear, saved }: SignaturePadProps) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const drawing = useRef(false);
-  const lastPos = useRef<{ x: number; y: number } | null>(null);
-  const hasDrawn = useRef(false);
-
-  function getPos(e: React.MouseEvent | React.TouchEvent, canvas: HTMLCanvasElement) {
-    const rect = canvas.getBoundingClientRect();
-    const scaleX = canvas.width / rect.width;
-    const scaleY = canvas.height / rect.height;
-    if ('touches' in e) {
-      const t = e.touches[0];
-      return { x: (t.clientX - rect.left) * scaleX, y: (t.clientY - rect.top) * scaleY };
-    }
-    return { x: (e.clientX - rect.left) * scaleX, y: (e.clientY - rect.top) * scaleY };
-  }
-
-  function startDraw(e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) {
-    e.preventDefault();
-    drawing.current = true;
-    hasDrawn.current = false;
-    const canvas = canvasRef.current!;
-    lastPos.current = getPos(e, canvas);
-  }
-
-  function draw(e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) {
-    e.preventDefault();
-    if (!drawing.current) return;
-    const canvas = canvasRef.current!;
-    const ctx = canvas.getContext('2d')!;
-    const pos = getPos(e, canvas);
-    ctx.beginPath();
-    ctx.strokeStyle = '#000';
-    ctx.lineWidth = 2;
-    ctx.lineCap = 'round';
-    ctx.moveTo(lastPos.current!.x, lastPos.current!.y);
-    ctx.lineTo(pos.x, pos.y);
-    ctx.stroke();
-    lastPos.current = pos;
-    hasDrawn.current = true;
-  }
-
-  function endDraw() {
-    drawing.current = false;
-    lastPos.current = null;
-    if (hasDrawn.current) {
-      onSave(canvasRef.current!.toDataURL('image/png'));
-      hasDrawn.current = false;
-    }
-  }
-
-  function clearCanvas() {
-    const canvas = canvasRef.current!;
-    canvas.getContext('2d')!.clearRect(0, 0, canvas.width, canvas.height);
-    hasDrawn.current = false;
-    onClear();
-  }
-
-  return (
-    <div className="space-y-2">
-      <div className="flex items-center justify-between mb-1">
-        <label className="block text-sm font-medium text-gray-700">{label}</label>
-        {saved && <span className="text-xs text-green-600 font-medium">✓ נחתם</span>}
-      </div>
-      <div className={`border rounded-lg overflow-hidden bg-gray-50 transition-colors ${saved ? 'border-green-400' : 'border-gray-300'}`}>
-        <canvas
-          ref={canvasRef}
-          width={500} height={150}
-          className="w-full cursor-crosshair touch-none"
-          style={{ height: '120px' }}
-          onMouseDown={startDraw}
-          onMouseMove={draw}
-          onMouseUp={endDraw}
-          onMouseLeave={endDraw}
-          onTouchStart={startDraw}
-          onTouchMove={draw}
-          onTouchEnd={endDraw}
-        />
-      </div>
-      <div className="flex gap-2">
-        <button type="button" onClick={clearCanvas} className="px-3 py-1.5 text-sm border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-600">
-          נקה
-        </button>
-      </div>
-    </div>
-  );
 }
 
 // ─── רשומת מינוי קיים ─────────────────────────────────────────────────────────
@@ -186,15 +101,12 @@ function AppointmentRow({ appt, onDelete, onViewPdf }: { appt: LiftingMachineApp
     ? format(parseISO(appt.appointment_date), 'dd/MM/yyyy', { locale: he })
     : '—';
 
-  const machineCount = appt.machines?.length ?? 1;
-  const label = machineCount > 1
-    ? `${appt.machine_name} +${machineCount - 1} נוספות`
-    : appt.machine_name;
+  const label = appt.machines?.length ? appt.machines.map((m) => m.machine_name).join(', ') : appt.machine_name;
 
   return (
     <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg border border-gray-200">
       <div className="min-w-0">
-        <p className="text-sm font-medium text-gray-900 truncate">{label}</p>
+        <p className="text-sm font-medium text-gray-900 break-words">{label}</p>
         <p className="text-xs text-gray-500">ממנה: {appt.appointer_name} · {dateStr}</p>
       </div>
       <div className="flex gap-2 shrink-0 mr-2">
@@ -206,7 +118,7 @@ function AppointmentRow({ appt, onDelete, onViewPdf }: { appt: LiftingMachineApp
             <DownloadFileButton path={appt.pdf_url} label="הורד" className="px-3 py-1.5 text-xs text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-100 disabled:opacity-50" />
           </>
         ) : (
-          <span className="text-xs text-gray-400 px-2">מפיק PDF...</span>
+          <span className="text-xs text-gray-400 px-2">אין קובץ</span>
         )}
         <button type="button" onClick={onDelete} className="px-3 py-1.5 text-xs text-red-600 border border-red-200 rounded-lg hover:bg-red-50">
           מחק
@@ -222,94 +134,77 @@ function Field({ label, value, onChange, placeholder, ltr = false }: { label: st
     <div>
       <label className="block text-sm font-medium text-gray-700 mb-1">{label}</label>
       <input type="text" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} dir={ltr ? 'ltr' : 'rtl'}
-        className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-400 text-sm" />
+        aria-label={label} className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-400 text-sm" />
     </div>
   );
 }
 
-// ─── טופס מכונה אחת ───────────────────────────────────────────────────────────
-function MachineForm({
-  entry, index, total, equipment, loadingEq,
-  onUpdate, onRemove,
-}: {
+// ─── בחירת כלים ───────────────────────────────────────────────────────────────
+function EquipmentPicker({ equipment, state, chosen, onToggle, onRetry }: {
+  equipment: HeavyEquipment[];
+  state: 'loading' | 'ready' | 'failed';
+  chosen: ReadonlySet<string>;
+  onToggle: (eq: HeavyEquipment) => void;
+  onRetry: () => void;
+}) {
+  return (
+    <fieldset>
+      <legend className="block text-sm font-medium text-gray-700 mb-1">סמן את כל הכלים שהעובד מפעיל</legend>
+      {state === 'loading' && <p className="text-sm text-gray-400">טוען כלים...</p>}
+      {state === 'failed' && (
+        <p role="alert" className="text-sm text-red-700">
+          רשימת הכלים לא נטענה.{' '}
+          <button type="button" onClick={onRetry} className="underline">נסה שוב</button>
+        </p>
+      )}
+      {state === 'ready' && equipment.length === 0 && <p className="text-sm text-gray-400">אין כלים פעילים</p>}
+      {state === 'ready' && equipment.length > 0 && (
+        <div className="max-h-60 overflow-y-auto border border-gray-200 rounded-lg divide-y divide-gray-100">
+          {equipment.map((eq) => (
+            <label key={eq.id} className={`flex items-center gap-3 px-3 py-2.5 text-sm cursor-pointer ${chosen.has(eq.id) ? 'bg-orange-50' : 'hover:bg-gray-50'}`}>
+              <input type="checkbox" checked={chosen.has(eq.id)} onChange={() => onToggle(eq)} className="h-4 w-4 shrink-0 accent-orange-500" />
+              <span className="min-w-0">
+                <span className="text-gray-900">{eq.description}</span>
+                <span className="text-gray-500">{[eq.manufacturer, eq.machine_identifier || eq.license_number].filter(Boolean).map((t) => ` · ${t}`).join('')}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      )}
+    </fieldset>
+  );
+}
+
+// ─── פרטי כלי שנבחר ───────────────────────────────────────────────────────────
+function MachineForm({ entry, index, onUpdate, onRemove }: {
   entry: MachineEntry;
   index: number;
-  total: number;
-  equipment: HeavyEquipment[];
-  loadingEq: boolean;
   onUpdate: (updates: Partial<MachineEntry>) => void;
   onRemove: () => void;
 }) {
-  function selectEquipment(eq: HeavyEquipment) {
-    onUpdate({
-      equipment_id: eq.id,
-      machine_name: eq.description,
-      manufacturer: eq.manufacturer ?? '',
-      machine_identifier: eq.machine_identifier ?? eq.license_number ?? '',
-      safe_working_load: eq.safe_working_load ?? '',
-      power_type: (eq.power_type as PowerType) ?? '',
-    });
-  }
-
   return (
-    <div className="border border-gray-200 rounded-xl p-4 space-y-3 bg-gray-50">
-      {/* כותרת */}
-      <div className="flex items-center justify-between">
-        <span className="text-sm font-semibold text-gray-700">מכונה {index + 1}</span>
-        {total > 1 && (
-          <button type="button" onClick={onRemove} className="text-xs text-red-500 hover:text-red-700 border border-red-200 rounded px-2 py-0.5">
-            הסר
-          </button>
-        )}
-      </div>
-
-      {/* בחירת מקור */}
-      <div className="flex gap-2">
-        <button type="button" onClick={() => onUpdate({ source: 'existing' })}
-          className={`flex-1 py-1.5 text-xs rounded-lg border transition-colors ${entry.source === 'existing' ? 'bg-orange-50 border-orange-400 text-orange-700 font-medium' : 'border-gray-300 text-gray-600'}`}>
-          כלי קיים
-        </button>
-        <button type="button" onClick={() => onUpdate({ source: 'manual', equipment_id: '' })}
-          className={`flex-1 py-1.5 text-xs rounded-lg border transition-colors ${entry.source === 'manual' ? 'bg-orange-50 border-orange-400 text-orange-700 font-medium' : 'border-gray-300 text-gray-600'}`}>
-          הזנה ידנית
+    <div role="group" aria-label={`כלי ${index + 1}`} className="border border-gray-200 rounded-xl p-4 space-y-3 bg-gray-50">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-sm font-semibold text-gray-700">{index + 1}. {entry.machine_name || 'כלי חדש'}</span>
+        <button type="button" onClick={onRemove} className="shrink-0 text-xs text-red-500 hover:text-red-700 border border-red-200 rounded px-2 py-1">
+          הסר
         </button>
       </div>
-
-      {/* בחירת כלי קיים */}
-      {entry.source === 'existing' && (
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">בחר כלי צמ&quot;ה / עבודה</label>
-          {loadingEq ? (
-            <p className="text-sm text-gray-400">טוען כלים...</p>
-          ) : (
-            <div className="space-y-1 max-h-40 overflow-y-auto border border-gray-200 rounded-lg p-2 bg-white">
-              {equipment.length === 0 && <p className="text-sm text-gray-400 p-2">אין כלים פעילים</p>}
-              {equipment.map((eq) => (
-                <button key={eq.id} type="button" onClick={() => selectEquipment(eq)}
-                  className={`w-full text-right px-3 py-2 text-sm rounded-lg transition-colors ${entry.equipment_id === eq.id ? 'bg-orange-100 text-orange-800 font-medium' : 'hover:bg-gray-50 text-gray-700'}`}>
-                  {eq.description}
-                  {eq.manufacturer && <span className="text-gray-400 mr-1">· {eq.manufacturer}</span>}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* שדות מכונה */}
       <Field label="שם המכונה *" value={entry.machine_name} onChange={(v) => onUpdate({ machine_name: v })} placeholder="למשל: מנוף טאדאנו" />
-      <Field label="יצרן" value={entry.manufacturer} onChange={(v) => onUpdate({ manufacturer: v })} />
-      <Field label="מספר מזהה" value={entry.machine_identifier} onChange={(v) => onUpdate({ machine_identifier: v })} ltr />
-      <Field label="עומס עבודה בטוח" value={entry.safe_working_load} onChange={(v) => onUpdate({ safe_working_load: v })} placeholder="למשל: 5 טון" />
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">סוג הפעלה</label>
-        <select aria-label="סוג הפעלה" value={entry.power_type} onChange={(e) => onUpdate({ power_type: e.target.value as PowerType | '' })}
-          className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-400 bg-white text-sm">
-          <option value="">— בחר —</option>
-          {(Object.entries(POWER_TYPE_LABELS) as [PowerType, string][]).map(([v, l]) => (
-            <option key={v} value={v}>{l}</option>
-          ))}
-        </select>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="יצרן" value={entry.manufacturer} onChange={(v) => onUpdate({ manufacturer: v })} />
+        <Field label="מספר מזהה" value={entry.machine_identifier} onChange={(v) => onUpdate({ machine_identifier: v })} ltr />
+        <Field label="עומס עבודה בטוח" value={entry.safe_working_load} onChange={(v) => onUpdate({ safe_working_load: v })} placeholder="למשל: 5 טון" />
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">סוג הפעלה</label>
+          <select aria-label="סוג הפעלה" value={entry.power_type} onChange={(e) => onUpdate({ power_type: e.target.value as PowerType | '' })}
+            className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-400 bg-white text-sm">
+            <option value="">— בחר —</option>
+            {(Object.entries(POWER_TYPE_LABELS) as [PowerType, string][]).map(([v, l]) => (
+              <option key={v} value={v}>{l}</option>
+            ))}
+          </select>
+        </div>
       </div>
     </div>
   );
@@ -317,38 +212,33 @@ function MachineForm({
 
 // ─── מרכיב ראשי ───────────────────────────────────────────────────────────────
 export default function LiftingMachineAppointmentCard({
-  worker, appointments, onAppointmentAdded, onAppointmentDeleted,
+  worker, companyLogo, appointments, onAppointmentAdded, onAppointmentDeleted,
 }: Props) {
   const [localAppts, setLocalAppts] = useState<LiftingMachineAppointment[]>(appointments);
   const [showForm, setShowForm] = useState(false);
   const [step, setStep] = useState<Step>(1);
   const [form, setForm] = useState<FormData>(() => initForm(worker));
   const [equipment, setEquipment] = useState<HeavyEquipment[]>([]);
-  const [loadingEq, setLoadingEq] = useState(false);
+  const [equipmentState, setEquipmentState] = useState<'idle' | 'loading' | 'ready' | 'failed'>('idle');
   const [operatorSig, setOperatorSig] = useState<string | null>(null);
   const [appointerSig, setAppointerSig] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [saveStatus, setSaveStatus] = useState('');
 
-  const overlayRef = useRef<HTMLDivElement>(null);
-  const [overlayData, setOverlayData] = useState<AppointmentDocData | null>(null);
-  const [apptIdForPdf, setApptIdForPdf] = useState<string | null>(null);
-  const [pdfGenError, setPdfGenError] = useState<string | null>(null);
-
   const fetchEquipment = useCallback(async () => {
-    if (equipment.length > 0) return;
-    setLoadingEq(true);
+    setEquipmentState('loading');
     try {
       const res = await fetch('/api/heavy-equipment');
       const data = await res.json();
-      if (Array.isArray(data)) setEquipment(data.filter((e: HeavyEquipment) => e.is_active));
-    } finally { setLoadingEq(false); }
-  }, [equipment.length]);
-
-  useEffect(() => {
-    if (showForm && step === 1) fetchEquipment();
-  }, [showForm, step, fetchEquipment]);
+      if (!res.ok || !Array.isArray(data)) throw new Error(`equipment list: ${res.status}`);
+      setEquipment(data.filter((e: HeavyEquipment) => e.is_active));
+      setEquipmentState('ready');
+    } catch (e) {
+      console.error('[appointment] equipment list failed:', e);
+      setEquipmentState('failed');
+    }
+  }, []);
 
   // ── helpers ──────────────────────────────────────────────────────────────────
   function setField<K extends keyof FormData>(key: K, value: FormData[K]) {
@@ -361,6 +251,15 @@ export default function LiftingMachineAppointmentCard({
       machines[index] = { ...machines[index], ...updates };
       return { ...prev, machines };
     });
+  }
+
+  function toggleEquipment(eq: HeavyEquipment) {
+    setForm((prev) => ({
+      ...prev,
+      machines: prev.machines.some((m) => m.equipment_id === eq.id)
+        ? prev.machines.filter((m) => m.equipment_id !== eq.id)
+        : [...prev.machines, fromEquipment(eq)],
+    }));
   }
 
   function addMachine() {
@@ -382,6 +281,7 @@ export default function LiftingMachineAppointmentCard({
     setError('');
     setSaveStatus('');
     setShowForm(true);
+    fetchEquipment();
   }
 
   function closeForm() { setShowForm(false); }
@@ -389,12 +289,22 @@ export default function LiftingMachineAppointmentCard({
   function next() {
     setError('');
     if (step === 1) {
+      if (form.machines.length === 0) { setError('סמן לפחות כלי אחד'); return; }
+      if (form.machines.length > MAX_MACHINES) { setError(`אפשר לרשום עד ${MAX_MACHINES} כלים במינוי אחד`); return; }
       const nameMissing = form.machines.some((m) => !m.machine_name.trim());
-      if (nameMissing) { setError('יש להזין שם לכל מכונה'); return; }
+      if (nameMissing) { setError('יש להזין שם לכל כלי'); return; }
     }
     if (step === 3 && !form.appointer_name.trim()) { setError('שם הממנה נדרש'); return; }
     if (step === 4 && !appointerSig) { setError('יש לחתום את חתימת הממנה לפני המשך'); return; }
     setStep((s) => (s < 5 ? (s + 1) as Step : s));
+  }
+
+  /** Going back can change what was signed, so both signatures are given again. */
+  function back() {
+    setError('');
+    setAppointerSig(null);
+    setOperatorSig(null);
+    setStep((s) => (s - 1) as Step);
   }
 
   async function handleSubmit() {
@@ -406,7 +316,7 @@ export default function LiftingMachineAppointmentCard({
     setSubmitting(true);
 
     try {
-      setSaveStatus('שומר...');
+      setSaveStatus('מייצר מסמך...');
       const machines: AppointmentMachine[] = form.machines.map((m) => ({
         equipment_id: m.equipment_id || null,
         machine_name: m.machine_name,
@@ -415,6 +325,21 @@ export default function LiftingMachineAppointmentCard({
         safe_working_load: m.safe_working_load || undefined,
         power_type: m.power_type || undefined,
       }));
+
+      const pdf = await generateAppointmentPdf({
+        logoUrl: logoSrc(companyLogo),
+        date: form.appointment_date,
+        appointer: { name: form.appointer_name.trim(), role: form.appointer_role, phone: form.appointer_phone, address: form.appointer_address, zip: form.appointer_zip },
+        machines,
+        operator: {
+          name: worker.full_name, idLabel: worker.is_foreign_worker ? 'דרכון' : 'ת"ז', id: getWorkerIdentifierValue(worker),
+          fatherName: form.father_name, birthYear: form.birth_year, profession: form.profession, address: form.address,
+        },
+        appointerSignature: appointerSig,
+        operatorSignature: operatorSig,
+      });
+      setSaveStatus('שומר...');
+      const pdfUrl = await uploadGeneratedPdf(pdf, 'documents', 'appointment.pdf');
 
       const firstMachine = form.machines[0];
 
@@ -439,6 +364,7 @@ export default function LiftingMachineAppointmentCard({
           appointer_address: form.appointer_address,
           appointer_zip: form.appointer_zip,
           appointment_date: form.appointment_date,
+          pdf_url: pdfUrl,
           // שדות עובד
           worker_father_name: form.father_name,
           worker_birth_year: form.birth_year,
@@ -447,8 +373,6 @@ export default function LiftingMachineAppointmentCard({
           // חתימות
           operator_signature_b64: operatorSig,
           appointer_signature_b64: appointerSig,
-          worker_full_name: worker.full_name,
-          worker_id_number: getWorkerIdentifierValue(worker),
         }),
       });
 
@@ -458,28 +382,9 @@ export default function LiftingMachineAppointmentCard({
       setLocalAppts((prev) => [data, ...prev]);
       onAppointmentAdded(data);
       closeForm();
-
-      setOverlayData({
-        appointer_name: form.appointer_name,
-        appointer_address: form.appointer_address,
-        appointer_zip: form.appointer_zip,
-        appointer_phone: form.appointer_phone,
-        appointer_role: form.appointer_role,
-        machines,
-        worker_full_name: worker.full_name,
-        worker_id_number: getWorkerIdentifierValue(worker),
-        worker_father_name: form.father_name,
-        worker_birth_year: form.birth_year,
-        worker_profession: form.profession,
-        worker_address: form.address,
-        appointment_date: form.appointment_date,
-        appointer_sig: appointerSig,
-        operator_sig: operatorSig,
-        logoSrc: COMPANY_LOGO_SRC,
-      });
-      setApptIdForPdf(data.id);
-    } catch {
-      setError(connectionErrorMessage());
+    } catch (e) {
+      console.error('[appointment] save failed:', e);
+      setError(toUserMessage(e, 'שמירת המינוי נכשלה — נסה שוב.'));
     } finally {
       setSubmitting(false);
       setSaveStatus('');
@@ -499,74 +404,8 @@ export default function LiftingMachineAppointmentCard({
     if (appt.pdf_url) openStoredFile(appt.pdf_url);
   }
 
-  // ── html2canvas PDF generation ────────────────────────────────────────────────
-  useEffect(() => {
-    if (!overlayData || !apptIdForPdf) return;
-    let cancelled = false;
-    const apptId = apptIdForPdf;
-
-    async function capture() {
-      try {
-        await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
-        if (cancelled) return;
-
-        const el = overlayRef.current;
-        if (!el) throw new Error('ה-overlay לא נמצא ב-DOM');
-        if (el.offsetWidth === 0 || el.offsetHeight === 0) throw new Error('overlay גודל אפס');
-
-        const { default: html2canvas } = await import('html2canvas');
-        const canvas = await html2canvas(el, {
-          backgroundColor: '#ffffff',
-          scale: 2,
-          useCORS: true,
-          logging: false,
-          width: 595,
-          x: 0,
-          y: 0,
-          onclone: (_clonedDoc: Document) => {
-            _clonedDoc.querySelectorAll('style, link[rel="stylesheet"]').forEach((s) => s.remove());
-          },
-        });
-        if (cancelled) return;
-
-        const overlayImageB64 = canvas.toDataURL('image/png');
-
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 20_000);
-        let res: Response;
-        try {
-          res = await fetch('/api/lifting-machine-appointments/generate-pdf', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ appointment_id: apptId, overlay_image_b64: overlayImageB64 }),
-            signal: controller.signal,
-          });
-        } finally { clearTimeout(timeoutId); }
-
-        if (res.ok) {
-          const { pdf_url } = await res.json() as { pdf_url: string };
-          setLocalAppts((prev) => prev.map((a) => (a.id === apptId ? { ...a, pdf_url } : a)));
-        } else {
-          const errBody = await res.json().catch(() => ({}));
-          throw new Error(`שגיאת שרת (${res.status}): ${(errBody as { error?: string }).error ?? 'לא ידוע'}`);
-        }
-      } catch (err) {
-        setPdfGenError(toUserMessage(err, 'הפקת ה-PDF נכשלה — נסה שוב.'));
-      } finally {
-        setOverlayData(null);
-        setApptIdForPdf(null);
-      }
-    }
-
-    capture();
-    return () => { cancelled = true; };
-  }, [overlayData, apptIdForPdf]);
-
   // ── STEP labels ───────────────────────────────────────────────────────────────
-  const STEP_LABELS: Record<Step, string> = { 1: 'מכונות', 2: 'מפעיל', 3: 'ממנה', 4: 'הצהרת ממנה', 5: 'הצהרת מפעיל' };
-  const DECLARATION_APPOINTER = 'אני החתום מטה מצהיר בזה כי מיניתי את האדם שפרטיו מפורטים בסעיף (ג) לעיל להפעיל את מכונת ההרמה המתוארת בסעיף ב\' לעיל, וכי הוא עומד בכל הדרישות המפורטות בתקנה 18 של תקנות הבטיחות בעבודה (עגורנאים, מפעילי מכונות הרמה אחרות ואתתים), התשנ"ג-1992.';
-  const DECLARATION_OPERATOR = 'אני מצהיר בזה שכל הנתונים האישיים המפורטים בסעיף (ג) לעיל נכונים וכי קיבלתי הדרכה בהפעלת המכונה המפורטת בסעיף (ב) לעיל כנדרש בתקנה 18 של התקנות הנזכרות בסעיף (ד) לעיל.';
-
+  const STEP_LABELS: Record<Step, string> = { 1: 'כלים', 2: 'מפעיל', 3: 'ממנה', 4: 'הצהרת ממנה', 5: 'הצהרת מפעיל' };
   // ── render ────────────────────────────────────────────────────────────────────
   return (
     <div className="bg-white rounded-xl border border-gray-200 p-4">
@@ -585,21 +424,6 @@ export default function LiftingMachineAppointmentCard({
           {localAppts.map((a) => (
             <AppointmentRow key={a.id} appt={a} onDelete={() => handleDelete(a.id)} onViewPdf={() => handleViewPdf(a)} />
           ))}
-        </div>
-      )}
-
-      {/* Overlay off-screen לצורך html2canvas */}
-      {overlayData && (
-        <div style={{ position: 'absolute', top: 0, left: -9999, width: 595, height: 'auto', overflow: 'visible', pointerEvents: 'none', zIndex: -1 }}>
-          <LiftingMachineAppointmentDoc ref={overlayRef} {...overlayData} />
-        </div>
-      )}
-
-      {/* שגיאת הפקת PDF */}
-      {pdfGenError && (
-        <div className="mt-2 bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-sm text-red-700 flex items-center justify-between">
-          <span>שגיאה בהפקת PDF: {pdfGenError}</span>
-          <button type="button" onClick={() => setPdfGenError(null)} className="text-red-400 hover:text-red-600 ml-2">×</button>
         </div>
       )}
 
@@ -632,23 +456,24 @@ export default function LiftingMachineAppointmentCard({
               {/* ── שלב 1: מכונות ── */}
               {step === 1 && (
                 <>
-                  <div className="space-y-4">
-                    {form.machines.map((entry, i) => (
-                      <MachineForm
-                        key={entry._id}
-                        entry={entry}
-                        index={i}
-                        total={form.machines.length}
-                        equipment={equipment}
-                        loadingEq={loadingEq}
-                        onUpdate={(u) => updateMachine(i, u)}
-                        onRemove={() => removeMachine(i)}
-                      />
-                    ))}
-                  </div>
+                  <EquipmentPicker
+                    equipment={equipment}
+                    state={equipmentState === 'idle' ? 'loading' : equipmentState}
+                    chosen={new Set(form.machines.map((m) => m.equipment_id).filter(Boolean))}
+                    onToggle={toggleEquipment}
+                    onRetry={fetchEquipment}
+                  />
+                  {form.machines.length > 0 && (
+                    <p className="text-sm text-gray-600">
+                      {form.machines.length === 1 ? 'נבחר כלי אחד.' : `נבחרו ${form.machines.length} כלים. כולם יופיעו במסמך אחד, בחתימה אחת.`} בדוק והשלם את הפרטים:
+                    </p>
+                  )}
+                  {form.machines.map((entry, i) => (
+                    <MachineForm key={entry._id} entry={entry} index={i} onUpdate={(u) => updateMachine(i, u)} onRemove={() => removeMachine(i)} />
+                  ))}
                   <button type="button" onClick={addMachine}
                     className="w-full py-2.5 border-2 border-dashed border-orange-300 text-orange-600 text-sm rounded-xl hover:bg-orange-50 transition-colors">
-                    + הוסף מכונה
+                    + הוסף כלי שלא ברשימה
                   </button>
                 </>
               )}
@@ -691,19 +516,15 @@ export default function LiftingMachineAppointmentCard({
                 <>
                   <div className="bg-orange-50 border border-orange-200 rounded-xl p-4">
                     <h3 className="text-sm font-bold text-orange-800 mb-2">הצהרת הממנה</h3>
-                    <p className="text-sm text-gray-700 leading-relaxed">{DECLARATION_APPOINTER}</p>
+                    <p className="text-sm text-gray-700 leading-relaxed">{appointerDeclaration(form.machines.length)}</p>
                   </div>
+                  <p className="text-sm text-gray-700"><span className="text-gray-500">כלים: </span>{form.machines.map((m) => m.machine_name).join(', ')}</p>
                   <div className="pt-1 space-y-2">
                     <div className="flex gap-4 text-sm text-gray-600">
                       <span>שם הממנה: <strong>{form.appointer_name}</strong></span>
                       <span>תאריך: <strong dir="ltr">{form.appointment_date.split('-').reverse().join('/')}</strong></span>
                     </div>
-                    <SignaturePad
-                      label="חתימת הממנה"
-                      onSave={(url) => setAppointerSig(url)}
-                      onClear={() => setAppointerSig(null)}
-                      saved={!!appointerSig}
-                    />
+                    <SignaturePad key="appointerSig" label="חתימת הממנה" onCapture={(url) => setAppointerSig(url || null)} />
                     {!appointerSig && (
                       <p className="text-xs text-orange-600">יש לחתום לפני המשך</p>
                     )}
@@ -716,19 +537,15 @@ export default function LiftingMachineAppointmentCard({
                 <>
                   <div className="bg-orange-50 border border-orange-200 rounded-xl p-4">
                     <h3 className="text-sm font-bold text-orange-800 mb-2">הצהרת המפעיל</h3>
-                    <p className="text-sm text-gray-700 leading-relaxed">{DECLARATION_OPERATOR}</p>
+                    <p className="text-sm text-gray-700 leading-relaxed">{operatorDeclaration(form.machines.length)}</p>
                   </div>
+                  <p className="text-sm text-gray-700"><span className="text-gray-500">כלים: </span>{form.machines.map((m) => m.machine_name).join(', ')}</p>
                   <div className="pt-1 space-y-2">
                     <div className="flex gap-4 text-sm text-gray-600">
                       <span>שם המפעיל: <strong>{worker.full_name}</strong></span>
                       <span>תאריך: <strong dir="ltr">{form.appointment_date.split('-').reverse().join('/')}</strong></span>
                     </div>
-                    <SignaturePad
-                      label="חתימת המפעיל"
-                      onSave={(url) => setOperatorSig(url)}
-                      onClear={() => setOperatorSig(null)}
-                      saved={!!operatorSig}
-                    />
+                    <SignaturePad key="operatorSig" label="חתימת המפעיל" onCapture={(url) => setOperatorSig(url || null)} />
                     {!operatorSig && (
                       <p className="text-xs text-orange-600">יש לחתום לפני שמירה</p>
                     )}
@@ -746,7 +563,7 @@ export default function LiftingMachineAppointmentCard({
             {/* כפתורים */}
             <div className="flex gap-3 px-5 py-4 border-t border-gray-200 shrink-0">
               {step > 1 && (
-                <button type="button" onClick={() => { setError(''); setStep((s) => (s - 1) as Step); }}
+                <button type="button" onClick={back}
                   className="px-4 py-2.5 border border-gray-300 rounded-lg text-sm text-gray-700 hover:bg-gray-50">
                   ← חזרה
                 </button>

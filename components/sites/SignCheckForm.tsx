@@ -9,6 +9,7 @@ import type { SiteCheck, SiteItem } from '@/types';
 import SignaturePad from '@/components/documents/SignaturePad';
 import { DEFAULT_FIX_ROLE, takesCertificate, type CheckAnswer, type SiteCheckType } from '@/lib/compliance/site-checks';
 import { generateSiteCheckPdf, loadPhotos } from '@/lib/compliance/site-check-document';
+import { logoSrc } from '@/lib/documents/logo-src';
 import { fetchStoredFile } from '@/lib/storage/share-file';
 import { uploadGeneratedPdf } from '@/lib/uploads/client-upload';
 import { toUserMessage } from '@/lib/http/user-messages';
@@ -24,9 +25,6 @@ const ANSWERS: ReadonlyArray<[CheckAnswer, string, string]> = [
   ['bad', 'לא תקין', 'border-red-500 bg-red-50 text-red-800'],
   ['na', 'לא רלוונטי', 'border-gray-400 bg-gray-100 text-gray-700'],
 ];
-/** Same-origin only: an image from another site would block saving the page as a PDF. */
-const logoSrc = (logo: string | null | undefined) => (!logo || /^https?:/.test(logo) ? null : logo.startsWith('/') ? logo : `/${logo}`);
-
 /** What was already filled in the upload form before switching to signing in the app */
 export interface SignDraft { date: string; note: string; notes: string; photos: CheckPhoto[]; certificate: Certificate | null }
 
