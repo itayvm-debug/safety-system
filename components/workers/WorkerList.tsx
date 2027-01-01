@@ -1,7 +1,7 @@
 'use client';
 
 import ViewablePhoto from '@/components/documents/ViewablePhoto';
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { getPhotoUrl } from '@/lib/storage/photo-url-client';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -16,8 +16,19 @@ import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { isInView, inactiveToggleLabel, withActive } from '@/lib/lists/active-view';
 import { exactEmployeeNumberFirst } from '@/lib/workers/employee-number';
 import { matchesSearch } from '@/lib/search/match';
+import { saveReturnPoint, takeReturnPoint } from '@/lib/lists/return-point';
 
 type FilterType = 'all' | DocumentStatus;
+
+interface ListView {
+  search: string;
+  filter: FilterType;
+  showInactive: boolean;
+  subcontractorFilter: string;
+  managerFilter: string;
+}
+
+const rowId = (workerId: string) => `worker-row-${workerId}`;
 
 export default function WorkerList({ canManage = true }: { canManage?: boolean }) {
   const [workers, setWorkers] = useState<WorkerWithDocuments[]>([]);
@@ -31,9 +42,32 @@ export default function WorkerList({ canManage = true }: { canManage?: boolean }
   const [subcontractorFilter, setSubcontractorFilter] = useState('');
   const [managerFilter, setManagerFilter] = useState('');
 
+  // חזרה מכרטיס עובד: אותו סינון, אותו מקום, והעובד מסומן
+  const view: ListView = { search, filter, showInactive, subcontractorFilter, managerFilter };
+  const viewKey = JSON.stringify(view);
+  const [returned, setReturned] = useState<{ id: string; viewKey: string } | null>(null);
+  // Until the filters change, the worker stays listed even if he no longer matches them
+  // (his document was just fixed while the list shows "לא תקין").
+  const returnedId = returned && returned.viewKey === viewKey ? returned.id : null;
+  const scrollTarget = useRef<{ id: string; top: number } | null>(null);
+
+  function rememberPlace(id: string) {
+    const top = document.getElementById(rowId(id))?.getBoundingClientRect().top ?? 0;
+    saveReturnPoint<ListView>('workers', { id, top, view });
+  }
+
   useEffect(() => {
     let active = true;
     async function load() {
+      const back = takeReturnPoint<ListView>('workers');
+      if (back) {
+        const v = back.view;
+        setSearch(v.search); setFilter(v.filter); setShowInactive(v.showInactive);
+        setSubcontractorFilter(v.subcontractorFilter); setManagerFilter(v.managerFilter);
+        setReturned({ id: back.id, viewKey: JSON.stringify(v) });
+        scrollTarget.current = { id: back.id, top: back.top };
+      }
+
       // Show cached snapshot immediately while fetching
       const cached = loadSnapshot<WorkerWithDocuments[]>('workers');
       if (cached && active) { setWorkers(cached); setLoading(false); }
@@ -90,6 +124,7 @@ export default function WorkerList({ canManage = true }: { canManage?: boolean }
 
   const filtered = useMemo(() => {
     const found = workers.filter((w) => {
+      if (w.id === returnedId) return true;
       if (!isInView(w.is_active, showInactive)) return false;
       const searchOk = matchesSearch(search, [w.full_name, w.national_id, w.passport_number, w.id_number, w.employee_number]);
       const status = getWorkerStatus(w);
@@ -106,7 +141,28 @@ export default function WorkerList({ canManage = true }: { canManage?: boolean }
       return searchOk && matchesFilter && matchesSub && matchesManager;
     });
     return exactEmployeeNumberFirst(found, search);
-  }, [workers, workersById, search, filter, showInactive, subcontractorFilter, managerFilter]);
+  }, [workers, workersById, search, filter, showInactive, subcontractorFilter, managerFilter, returnedId]);
+
+  // Runs again when the fresh data replaces the saved list, unless the user already moved.
+  useEffect(() => {
+    const place = () => {
+      const target = scrollTarget.current;
+      const row = target && document.getElementById(rowId(target.id));
+      if (!target || !row) return;
+      const top = Math.min(Math.max(target.top, 80), Math.max(80, window.innerHeight - 120));
+      window.scrollBy({ top: row.getBoundingClientRect().top - top, behavior: 'instant' });
+    };
+    place();
+    const frame = requestAnimationFrame(place); // after the router's own scroll
+    return () => cancelAnimationFrame(frame);
+  }, [filtered]);
+
+  useEffect(() => {
+    const stop = () => { scrollTarget.current = null; };
+    const events = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
+    events.forEach((e) => window.addEventListener(e, stop, { passive: true }));
+    return () => events.forEach((e) => window.removeEventListener(e, stop));
+  }, []);
 
   const activeWorkers = workers.filter((w) => w.is_active);
   const inactiveCount = workers.length - activeWorkers.length;
@@ -271,6 +327,7 @@ export default function WorkerList({ canManage = true }: { canManage?: boolean }
           manager={selectedManagerWorker}
           workerCount={managerWorkerCount}
           onClear={() => setManagerFilter('')}
+          onOpen={() => rememberPlace(selectedManagerWorker.id)}
         />
       )}
 
@@ -304,6 +361,8 @@ export default function WorkerList({ canManage = true }: { canManage?: boolean }
             <WorkerCard
               key={worker.id}
               worker={worker}
+              justViewed={worker.id === returnedId}
+              onOpen={() => rememberPlace(worker.id)}
               onActiveChange={(id, active) => setWorkers((prev) => {
                 const next = withActive(prev, id, active);
                 saveSnapshot('workers', next);
@@ -323,10 +382,12 @@ function ManagerFilterHeader({
   manager,
   workerCount,
   onClear,
+  onOpen,
 }: {
   manager: WorkerWithDocuments;
   workerCount: number;
   onClear: () => void;
+  onOpen: () => void;
 }) {
   const status = getWorkerStatus(manager);
   const [photoSrc, setPhotoSrc] = useState<string | null>(null);
@@ -354,7 +415,7 @@ function ManagerFilterHeader({
           נקה סינון ✕
         </button>
       </div>
-      <Link href={`/workers/${manager.id}`} className="flex items-center gap-3 hover:opacity-80 transition-opacity">
+      <Link href={`/workers/${manager.id}`} onClick={onOpen} className="flex items-center gap-3 hover:opacity-80 transition-opacity">
         <div className="w-12 h-12 rounded-full bg-blue-200 flex items-center justify-center font-bold text-blue-800 text-lg overflow-hidden flex-shrink-0">
           {photoSrc && manager.photo_url ? (
             <ViewablePhoto src={photoSrc} path={manager.photo_url!} title={manager.full_name} className="w-12 h-12 object-cover" />
@@ -431,10 +492,15 @@ function SubcontractorFilterHeader({
 function WorkerCard({
   worker,
   effectiveSub,
+  justViewed,
+  onOpen,
   onActiveChange,
 }: {
   worker: WorkerWithDocuments;
   effectiveSub?: EffectiveSubcontractor | null;
+  /** The worker whose card was just closed. */
+  justViewed: boolean;
+  onOpen: () => void;
   /** Saved on the server — the list moves the row and updates its counts at once. */
   onActiveChange: (id: string, active: boolean) => void;
 }) {
@@ -483,8 +549,10 @@ function WorkerCard({
 
   return (
     <Link
+      id={rowId(worker.id)}
       href={`/workers/${worker.id}`}
-      className={`flex items-center justify-between bg-white rounded-xl border border-gray-100 border-r-4 ${leftBorder[status]} px-4 py-3.5 hover:shadow-md transition-all ${isInactive ? 'opacity-50' : ''}`}
+      onClick={onOpen}
+      className={`flex items-center justify-between bg-white rounded-xl border border-gray-100 border-r-4 ${leftBorder[status]} px-4 py-3.5 hover:shadow-md transition-all ${isInactive ? 'opacity-50' : ''} ${justViewed ? 'ring-2 ring-orange-300' : ''}`}
     >
       <div className="flex items-center gap-3 min-w-0">
         <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-base flex-shrink-0 overflow-hidden ${isInactive ? 'bg-gray-100 text-gray-400' : 'bg-orange-100 text-orange-700'}`}>

@@ -1,4 +1,5 @@
 import { clearPhotoUrlCache } from '@/lib/storage/photo-url-client';
+import { clearReturnPoints } from '@/lib/lists/return-point';
 
 const PREFIX = 'safedoc_snap_';
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
@@ -32,6 +33,7 @@ export function loadSnapshot<T>(key: string): T | null {
 export function clearAllSnapshots(storage: Pick<Storage, 'length' | 'key' | 'removeItem'> | null =
   typeof localStorage === 'undefined' ? null : localStorage): void {
   clearPhotoUrlCache(); // signed photo links of the previous user/company
+  clearReturnPoints(); // the saved search of a list may hold a name or an ID number
   if (!storage) return;
   try {
     const keys: string[] = [];

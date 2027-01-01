@@ -10,7 +10,7 @@
 //
 // Usage (from the repository root):
 //   node tests/isolated/briefing-persistence.e2e.mjs --workdir <empty or previous work dir>
-//        [--skip-build] [--sw <path to an alternative public/sw.js>] [--keep] [--only appointment] [--out <dir for the generated PDFs and screenshots>]
+//        [--skip-build] [--sw <path to an alternative public/sw.js>] [--keep] [--only appointment|place] [--out <dir for the generated PDFs and screenshots>]
 import { spawn, spawnSync } from 'node:child_process';
 import { createHmac, randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -232,6 +232,7 @@ async function scenario(chromium, mock) {
     try { await page.goto('/workers'); break; } catch (e) { if (attempt) throw e; await page.waitForTimeout(1500); }
   }
   check(await page.evaluate(() => !!navigator.serviceWorker.controller), 'Service Worker controls the page');
+  if (ONLY === 'place') { await placeScenario(page, mock); await browser.close(); return; }
   if (ONLY === 'appointment') { await appointmentScenario(page, mock); await browser.close(); return; }
 
   for (const [id, name, expected, otherIssue] of [
@@ -285,6 +286,7 @@ async function scenario(chromium, mock) {
   await summaryScenario(page, mock);
   await siteScenario(page, mock);
   await appointmentScenario(page, mock);
+  await placeScenario(page, mock);
   await browser.close();
 }
 
@@ -305,7 +307,8 @@ async function drawSignature(page) {
   for (let i = 1; i <= 24; i++) await page.mouse.move(b.x + 40 + i * 9, b.y + 90 + Math.sin(i) * 35);
   await page.mouse.up();
 }
-const shot = async (page, name) => { if (OUT) { mkdirSync(OUT, { recursive: true }); await page.screenshot({ path: join(OUT, `${name}.png`), fullPage: true }); } };
+// A full-page screenshot resizes the window for a moment, and a resize clears an inline signature pad.
+const shot = async (page, name, fullPage = true) => { if (OUT) { mkdirSync(OUT, { recursive: true }); await page.screenshot({ path: join(OUT, `${name}.png`), fullPage }); } };
 
 /** One driving licence per worker: added once, renewed in place, not offered again. */
 async function drivingLicenseScenario(page) {
@@ -374,7 +377,7 @@ async function summaryScenario(page, mock) {
   check((await file).suggestedFilename().endsWith('.pdf'), 'W3: the empty form for printing is downloaded');
   await page.getByRole('button', { name: /קראתי והבנתי/ }).click();
   await drawSignature(page);
-  await shot(page, '3-sign');
+  await shot(page, '3-sign', false);
   const posts = [];
   const onReq = (q) => { if (q.method() === 'POST' && /safety-briefings|info-summaries/.test(q.url())) posts.push(q.url()); };
   page.on('request', onReq);
@@ -445,7 +448,7 @@ async function appointmentScenario(page, mock) {
     await drawSignature(page);
     await next();
     await drawSignature(page);
-    await shot(page, `${name}-2-sign`);
+    await shot(page, `${name}-2-sign`, false);
     const r = page.waitForResponse((x) => x.url().endsWith('/api/lifting-machine-appointments') && x.request().method() === 'POST', { timeout: 60000 });
     await page.getByRole('button', { name: 'שמור והפק PDF' }).click();
     const res = await r;
@@ -465,6 +468,57 @@ async function appointmentScenario(page, mock) {
 }
 
 /** Site items: weekly check signed in the app, a scaffold facade added, rain reported. */
+// 2027-01-01: leaving a worker card returns to the same place in the list, with the same filters.
+async function placeScenario(page, mock) {
+  const names = Array.from({ length: 40 }, (_, i) => `סדרה עובד-${String(i + 1).padStart(2, '0')}`);
+  const ids = names.map(() => randomUUID());
+  mock.db.workers.push(...names.map((n, i) => worker(ids[i], n, `P20000${String(i + 1).padStart(2, '0')}`)));
+  const row = (i) => page.locator(`#worker-row-${ids[i]}`);
+  const top = async (i) => (await row(i).boundingBox())?.y ?? -9999;
+  const invalid = page.getByRole('button', { name: /^לא תקין/ });
+  const open = async (i) => {
+    await row(i).evaluate((el) => window.scrollBy({ top: el.getBoundingClientRect().top - 400, behavior: 'instant' }));
+    await page.waitForTimeout(200);
+    const before = await top(i);
+    await row(i).locator('p').first().click();
+    await page.locator('h1', { hasText: names[i] }).waitFor({ timeout: 20000 });
+    return before;
+  };
+  const back = async (how) => {
+    const fresh = page.waitForResponse((r) => r.url().endsWith('/api/workers') && r.request().method() === 'GET');
+    await how();
+    await fresh;
+    await page.waitForTimeout(700);
+  };
+  const link = () => page.locator('a', { hasText: 'רשימת עובדים' }).first().click();
+
+  await page.goto('/workers');
+  await row(0).waitFor({ timeout: 20000 });
+  await page.waitForTimeout(700);
+  let before = await open(30);
+  await back(link);
+  check(Math.abs(await top(30) - before) < 4, `place: the link returns to the same row (${before} -> ${await top(30)})`);
+  await shot(page, 'place-returned');
+
+  before = await open(20);
+  await back(() => page.goBack());
+  check(Math.abs(await top(20) - before) < 4, `place: the browser's back button too (${before} -> ${await top(20)})`);
+
+  await page.getByLabel(/^חיפוש עובד/).fill('סדרה');
+  await invalid.click();
+  before = await open(25);
+  mock.db.workers.find((w) => w.id === ids[25]).is_active = false; // no longer matches the list's filters
+  await back(link);
+  check(await page.getByLabel(/^חיפוש עובד/).inputValue() === 'סדרה' && /bg-red-600/.test(await invalid.getAttribute('class')), 'place: search and filter are kept');
+  check(Math.abs(await top(25) - before) < 4, `place: the worker stays listed after he stopped matching the filter (${before} -> ${await top(25)})`);
+  await page.getByLabel(/^חיפוש עובד/).fill('סדרה עובד');
+  check(await row(25).count() === 0, 'place: changing the search applies the filters to him again');
+  await page.goto('/workers');
+  await row(0).waitFor({ timeout: 20000 });
+  await page.waitForTimeout(700);
+  check(await page.evaluate(() => window.scrollY) === 0 && await page.getByLabel(/^חיפוש עובד/).inputValue() === '', 'place: an ordinary visit opens at the top, unfiltered');
+}
+
 async function siteScenario(page, mock) {
   await page.goto(`/sites/${S1}`);
   await page.getByRole('heading', { name: 'לוח חשמל ראשי' }).waitFor({ timeout: 20000 });
