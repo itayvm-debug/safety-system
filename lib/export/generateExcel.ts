@@ -1,3 +1,4 @@
+import { SHABAK_PERMIT, SHABAK_PERMIT_LABEL, getShabakPermitStatus } from '@/lib/compliance/shabak-permit';
 import { getInfoSummaryState, INFO_SUMMARY_LABEL } from '@/lib/compliance/info-summary';
 import * as XLSX from 'xlsx';
 import type { WorkerWithDocuments, Vehicle, HeavyEquipment, LiftingEquipment } from '@/types';
@@ -69,6 +70,7 @@ export function generateWorkersExcel(workers: WorkerWithDocuments[], reportTitle
       w.is_foreign_worker
         ? STATUS_LABELS[getDocumentStatus(visa?.file_url ?? null, visa?.expiry_date ?? null, true, true)]
         : '—',
+      STATUS_LABELS[getShabakPermitStatus(docMap.get(SHABAK_PERMIT))],
       briefingStatus,
       STATUS_LABELS[getInfoSummaryState(w).status],
       overallStatus,
@@ -80,10 +82,10 @@ export function generateWorkersExcel(workers: WorkerWithDocuments[], reportTitle
   const headers = [
     'שם מלא', EMPLOYEE_NUMBER_LABEL, 'מספר מזהה', 'סוג עובד', 'קבלן משנה',
     'טלפון', 'פרויקט',
-    'ת.ז. / דרכון', 'עבודה בגובה', 'אשרת עבודה', 'תדריך בטיחות', INFO_SUMMARY_LABEL,
+    'ת.ז. / דרכון', 'עבודה בגובה', 'אשרת עבודה', SHABAK_PERMIT_LABEL, 'תדריך בטיחות', INFO_SUMMARY_LABEL,
     'סטטוס כולל', 'פעיל', 'הערות',
   ];
-  const colWidths = [22, 12, 14, 10, 20, 13, 16, 12, 14, 13, 16, 16, 12, 8, 25];
+  const colWidths = [22, 12, 14, 10, 20, 13, 16, 12, 14, 13, 13, 16, 16, 12, 8, 25];
 
   const ws = makeSheet(reportTitle, headers, rows, colWidths);
   const wb = XLSX.utils.book_new();

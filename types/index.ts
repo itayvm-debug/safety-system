@@ -47,6 +47,7 @@ export type DocumentType =
   | 'id_document'
   | 'height_permit'
   | 'work_visa'
+  | 'shabak_permit' // lib/compliance/shabak-permit.ts
   | 'optional_license';
 
 export type DocumentStatus = 'valid' | 'expiring_soon' | 'expired' | 'missing' | 'not_required';
@@ -473,6 +474,7 @@ export const DOCUMENT_TYPE_LABELS: Record<Exclude<DocumentType, 'optional_licens
   id_document: 'תעודת זהות',
   height_permit: 'אישור עבודה בגובה',
   work_visa: 'אשרת עבודה',
+  shabak_permit: 'אישור שב"כ',
 };
 
 /**
@@ -505,6 +507,7 @@ export const ALL_DOCUMENT_TYPES: Exclude<DocumentType, 'optional_license'>[] = [
   'id_document',
   'height_permit',
   'work_visa',
+  'shabak_permit',
 ];
 
 export const BRIEFING_LANGUAGE_LABELS: Record<BriefingLanguage, string> = {

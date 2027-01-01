@@ -17,6 +17,7 @@ import {
 import { statusFromExpiry } from '@/lib/documents/expiry-status';
 import { getForeignTrainingState } from '@/lib/compliance/foreign-training';
 import { getOccupationalHealthState } from '@/lib/compliance/occupational-health';
+import { SHABAK_PERMIT, getShabakPermitStatus } from '@/lib/compliance/shabak-permit';
 import { getInfoSummaryState } from '@/lib/compliance/info-summary';
 import { FOREMAN_REGISTRY_TYPE, foremanRegistry } from '@/lib/compliance/foreman';
 import { inspectionOverrunStatus, inspectionRequired } from '@/lib/compliance/inspection-classes';
@@ -179,6 +180,10 @@ export function getWorkerStatus(worker: WorkerWithDocuments): DocumentStatus {
       worstStatus = status;
     }
   }
+
+  // אישור שב"כ — רק למי שנרשם לו אישור
+  const shabakStatus = getShabakPermitStatus(docMap.get(SHABAK_PERMIT));
+  if (STATUS_SEVERITY[shabakStatus] > STATUS_SEVERITY[worstStatus]) worstStatus = shabakStatus;
 
   // עבודה בגובה: permit OR ban — לוגיקה משותפת עם issues engine
   const heightPermitDoc = docMap.get('height_permit');

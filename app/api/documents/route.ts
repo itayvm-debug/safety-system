@@ -19,7 +19,7 @@ export async function POST(request: NextRequest) {
 
   if (!worker_id || !doc_type) return NextResponse.json({ error: 'חסרים פרטי העובד או סוג המסמך — רענן את הדף ונסה שוב.' }, { status: 400 });
 
-  const validDocTypes = ['id_document', 'height_permit', 'work_visa', 'optional_license'];
+  const validDocTypes = ['id_document', 'height_permit', 'work_visa', 'shabak_permit', 'optional_license'];
   if (!validDocTypes.includes(doc_type)) return NextResponse.json({ error: 'סוג מסמך לא תקין' }, { status: 400 });
 
   if (doc_type === 'optional_license' && !license_name?.trim()) {

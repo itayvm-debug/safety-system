@@ -10,7 +10,7 @@
 //
 // Usage (from the repository root):
 //   node tests/isolated/briefing-persistence.e2e.mjs --workdir <empty or previous work dir>
-//        [--skip-build] [--sw <path to an alternative public/sw.js>] [--keep] [--only appointment|place] [--out <dir for the generated PDFs and screenshots>]
+//        [--skip-build] [--sw <path to an alternative public/sw.js>] [--keep] [--only appointment|place|permit] [--out <dir for the generated PDFs and screenshots>]
 import { spawn, spawnSync } from 'node:child_process';
 import { createHmac, randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -232,6 +232,7 @@ async function scenario(chromium, mock) {
     try { await page.goto('/workers'); break; } catch (e) { if (attempt) throw e; await page.waitForTimeout(1500); }
   }
   check(await page.evaluate(() => !!navigator.serviceWorker.controller), 'Service Worker controls the page');
+  if (ONLY === 'permit') { await shabakScenario(page, mock); await browser.close(); return; }
   if (ONLY === 'place') { await placeScenario(page, mock); await browser.close(); return; }
   if (ONLY === 'appointment') { await appointmentScenario(page, mock); await browser.close(); return; }
 
@@ -286,6 +287,7 @@ async function scenario(chromium, mock) {
   await summaryScenario(page, mock);
   await siteScenario(page, mock);
   await appointmentScenario(page, mock);
+  await shabakScenario(page, mock);
   await placeScenario(page, mock);
   await browser.close();
 }
@@ -468,6 +470,34 @@ async function appointmentScenario(page, mock) {
 }
 
 /** Site items: weekly check signed in the app, a scaffold facade added, rain reported. */
+// 2027-01-01: the Shin Bet permit is tracked once a date or a file is saved.
+async function shabakScenario(page, mock) {
+  const saved = () => mock.db.documents.find((d) => d.worker_id === W4 && d.doc_type === 'shabak_permit');
+  const save = async (act) => {
+    const r = page.waitForResponse((x) => x.url().endsWith('/api/documents') && x.request().method() === 'POST');
+    await act();
+    check((await r).status() === 200, 'permit: saved');
+  };
+  await page.goto(`/workers/${W4}`);
+  const box = page.locator('div.rounded-xl', { has: page.getByRole('heading', { name: 'אישור שב"כ', exact: true }) }).last();
+  await box.waitFor({ timeout: 20000 });
+  check((await box.innerText()).includes('לא נדרש') && !saved(), 'permit: a worker without one has no issue');
+  const date = page.getByLabel('תוקף אישור שב"כ');
+  const banner = page.locator('li', { hasText: 'אישור שב"כ' });
+  await date.fill(day(100));
+  await save(() => box.getByRole('button', { name: 'שמור', exact: true }).click());
+  await page.waitForTimeout(300);
+  check(saved()?.expiry_date === day(100) && await banner.filter({ hasText: 'חסר קובץ סרוק' }).count() === 1, 'permit: a valid date without a file asks for the file');
+  await save(() => box.locator('input[type=file]').first().setInputFiles({ name: 'permit.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n%%EOF\n') }));
+  await page.waitForTimeout(300);
+  check(!!saved().file_url && await banner.count() === 0, 'permit: date and file, nothing to fix');
+  await date.fill(day(-3));
+  await save(() => box.getByRole('button', { name: 'שמור', exact: true }).click());
+  await page.waitForTimeout(300);
+  check((await box.innerText()).includes('פג תוקף') && await banner.count() === 1, 'permit: a past date is expired');
+  await shot(page, 'permit');
+}
+
 // 2027-01-01: leaving a worker card returns to the same place in the list, with the same filters.
 async function placeScenario(page, mock) {
   const names = Array.from({ length: 40 }, (_, i) => `סדרה עובד-${String(i + 1).padStart(2, '0')}`);

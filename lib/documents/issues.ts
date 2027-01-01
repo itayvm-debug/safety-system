@@ -28,6 +28,7 @@ import {
 } from '@/lib/documents/status';
 import { getForeignTrainingState, foreignTrainingProblem } from '@/lib/compliance/foreign-training';
 import { getOccupationalHealthState, occupationalHealthProblem } from '@/lib/compliance/occupational-health';
+import { SHABAK_PERMIT, getShabakPermitStatus, shabakPermitProblem } from '@/lib/compliance/shabak-permit';
 import { getInfoSummaryState, infoSummaryProblem } from '@/lib/compliance/info-summary';
 import { FOREMAN_REGISTRY_TYPE } from '@/lib/compliance/foreman';
 import { inspectionClass, inspectionRequired } from '@/lib/compliance/inspection-classes';
@@ -89,6 +90,11 @@ export function buildWorkerIssues(worker: WorkerWithDocuments): Issue[] {
     const s = toIssue(getWorkerRequiredDocStatus(worker.is_foreign_worker, docType, docMap.get(docType)));
     if (s) issues.push({ ...base, id: `worker-${worker.id}-${docType}`, status: s, problem: documentTypeLabel(docType, worker.is_foreign_worker) });
   }
+
+  // אישור שב"כ — אותה פונקציה כמו getWorkerStatus
+  const shabakDoc = docMap.get(SHABAK_PERMIT);
+  const shs = toIssue(getShabakPermitStatus(shabakDoc));
+  if (shs) issues.push({ ...base, id: `worker-${worker.id}-${SHABAK_PERMIT}`, status: shs, problem: shabakPermitProblem(shabakDoc) });
 
   // אישור עבודה בגובה — משתמש בפונקציה המשותפת מ-status.ts (אותה לוגיקה כמו getWorkerStatus)
   const heightPermitDoc = docMap.get('height_permit');

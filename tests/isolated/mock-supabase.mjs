@@ -180,6 +180,9 @@ export function createMockSupabase(seed) {
       const input = JSON.parse(body.toString() || '{}');
       const now = new Date().toISOString();
       const inserted = (Array.isArray(input) ? input : [input]).map((r) => {
+        const keys = url.searchParams.get('on_conflict')?.split(','); // upsert
+        const existing = keys && rows(table).find((x) => keys.every((k) => x[k] === r[k]));
+        if (existing) return Object.assign(existing, r);
         const row = { id: randomUUID(), created_at: now, updated_at: now, ...r };
         rows(table).push(row);
         return row;

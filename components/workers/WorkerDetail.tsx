@@ -19,6 +19,7 @@ import {
 } from '@/types';
 import { getWorkerIdentifierLabel, getWorkerIdentifierValue } from '@/lib/workers/identifier';
 import { getDocumentStatus, getWorkerStatus, isWorkVisaLocked } from '@/lib/documents/status';
+import { SHABAK_PERMIT, getShabakPermitStatus } from '@/lib/compliance/shabak-permit';
 import { buildWorkerIssues, Issue } from '@/lib/documents/issues';
 import StatusBadge from '@/components/StatusBadge';
 import InfoSummaryCard from '@/components/workers/InfoSummaryCard';
@@ -373,6 +374,7 @@ export default function WorkerDetail({ worker, canManage = true, companyLogo = n
             if (docType === 'height_permit') return null;
             if (docType === 'work_visa' && !worker.is_foreign_worker) return null;
             const doc = docMap.get(docType);
+            if (docType === SHABAK_PERMIT && !worker.is_foreign_worker && !doc) return null;
 
             return (
               <DocumentCard
@@ -1139,7 +1141,10 @@ function DocumentCard({
   const isRequired = document?.is_required !== false;
   const statusFileUrl = document?.file_url ?? null;
   const statusExpiry = docType === 'id_document' ? null : localExpiry || null;
-  const status = getDocumentStatus(statusFileUrl, statusExpiry, isRequired, docType !== 'id_document');
+  const isShabak = docType === SHABAK_PERMIT;
+  const status = isShabak
+    ? getShabakPermitStatus(document && { ...document, expiry_date: statusExpiry })
+    : getDocumentStatus(statusFileUrl, statusExpiry, isRequired, docType !== 'id_document');
 
   const hasFile = !!document?.file_url;
   const showExpiry = docType !== 'id_document';
@@ -1284,6 +1289,12 @@ function DocumentCard({
           {docType === 'height_permit' && (
             <p className="text-xs text-gray-400 mt-1">תוקף אישור עבודה בגובה — עד שנתיים.</p>
           )}
+          {isShabak && (
+            <p className="text-xs text-gray-400 mt-1">
+              {!document ? 'רק אם נדרש לעובד אישור. אחרי שמירת תאריך או קובץ המערכת תתריע לפני שהתוקף עובר.'
+                : !hasFile ? 'חסר קובץ סרוק של האישור.' : ''}
+            </p>
+          )}
           {dateError && <p role="alert" className="text-xs text-red-500 mt-1">{dateError}</p>}
         </div>
       )}
@@ -1328,7 +1339,7 @@ function DocumentCard({
               {deleting ? 'מוחק...' : 'מחק'}
             </button>
           )}
-          {isOnline && docType !== 'id_document' && !isWorkVisaLocked(docType, !!isForeignWorker) && (
+          {isOnline && docType !== 'id_document' && !(isShabak && !document) && !isWorkVisaLocked(docType, !!isForeignWorker) && (
             <button
               onClick={handleToggleRequired}
               disabled={togglingRequired}
