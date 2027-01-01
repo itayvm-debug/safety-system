@@ -1,4 +1,5 @@
 -- Run AFTER the deployment. Moves the expiry dates written in workers.notes into documents (no file).
+-- RUN in Production 2027-01-01: 30 workers (26 active), all dates equal to the notes.
 -- The notes are first copied to worker_shabak_notes_backup (service role only).
 CREATE TABLE public.worker_shabak_notes_backup (
   worker_id uuid PRIMARY KEY, notes text NOT NULL, backed_up_at timestamptz NOT NULL DEFAULT now()

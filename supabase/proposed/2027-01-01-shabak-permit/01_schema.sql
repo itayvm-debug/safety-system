@@ -1,4 +1,5 @@
 -- 2027-01-01 (owner decision): אישור שב"כ becomes a worker document. Additive; run BEFORE the deployment.
+-- RUN in Production 2027-01-01.
 ALTER TABLE public.documents DROP CONSTRAINT documents_doc_type_check;
 ALTER TABLE public.documents ADD CONSTRAINT documents_doc_type_check
   CHECK (doc_type = ANY (ARRAY['id_document', 'height_permit', 'work_visa', 'shabak_permit']));
