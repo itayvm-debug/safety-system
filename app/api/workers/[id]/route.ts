@@ -6,6 +6,7 @@ import { validateFileFields, cleanupAfterChange, replacedPaths } from '@/lib/sto
 import {
   employeeNumberField, employeeNumberTakenMessage, findEmployeeNumberOwner, isEmployeeNumberConflict, EMPLOYEE_NUMBER_TAKEN,
 } from '@/lib/workers/employee-number';
+import { citizenshipField } from '@/lib/workers/country';
 import { optionalPhone, optionalText } from '@/lib/validation/fields';
 import { normalizeIdentityValue } from '@/lib/workers/normalize';
 import { findCompanyDuplicate, duplicateWorkerMessage, DUPLICATE_WORKER_FALLBACK } from '@/lib/workers/duplicate';
@@ -125,7 +126,8 @@ export async function PUT(request: NextRequest, { params }: Params) {
   const notes = optionalText(body.notes, 'הערות', 2000);
   const projectName = optionalText(body.project_name, 'שם הפרויקט', 200);
   const employeeNumber = employeeNumberField(body.employee_number);
-  for (const f of [notes, projectName, employeeNumber]) {
+  const citizenship = citizenshipField(body.citizenship);
+  for (const f of [notes, projectName, employeeNumber, citizenship]) {
     if (!f.ok) return NextResponse.json({ error: f.error }, { status: 400 });
   }
 
@@ -169,6 +171,7 @@ export async function PUT(request: NextRequest, { params }: Params) {
     .from('workers')
     .update({
       ...(body.employee_number !== undefined ? { employee_number: employeeNo } : {}),
+      ...(isForeign && body.citizenship !== undefined && citizenship.ok ? { citizenship: citizenship.value } : {}),
       full_name:         fullName.value,
       worker_type:       isForeign ? 'foreign' : 'israeli',
       is_foreign_worker: isForeign,

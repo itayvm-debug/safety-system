@@ -1,5 +1,7 @@
 'use client';
 
+import CountrySelect from './CountrySelect';
+import { CITIZENSHIP_LABEL } from '@/lib/workers/country';
 /**
  * הדרכה נוספת לעובד זר — תקנה 3א (הוראת שעה 16.10.2026–15.10.2028): 8 שעות לפחות, בשפתו, במוסד מוכר.
  * הסטטוס והמועד מחושבים במקור אחד (lib/compliance/foreign-training.ts), כמו בכותרת וב"דורש טיפול".
@@ -122,11 +124,11 @@ function EntryFields({ workerId, firstEntryDate, citizenship, onSaved }: {
         <input id="ft-entry" type="date" dir="ltr" value={entry} onChange={(e) => setEntry(e.target.value)}
           className="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
       </label>
-      <label className="block">
-        <span className="block text-xs text-gray-500 mb-1">אזרחות</span>
-        <input id="ft-citizenship" type="text" value={cit} onChange={(e) => setCit(e.target.value)} maxLength={60} placeholder="למשל: תאילנד"
+      <div>
+        <label htmlFor="ft-citizenship" className="block text-xs text-gray-500 mb-1">{CITIZENSHIP_LABEL}</label>
+        <CountrySelect id="ft-citizenship" value={cit} onChange={setCit}
           className="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
-      </label>
+      </div>
       <div className="sm:col-span-2 flex items-center gap-3">
         <button type="button" onClick={save} disabled={!dirty || saving}
           className="px-4 py-1.5 bg-orange-500 text-white text-sm rounded-lg hover:bg-orange-600 disabled:opacity-40">

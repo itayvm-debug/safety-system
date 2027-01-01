@@ -69,3 +69,18 @@ describe('מספר עובד', () => {
     expect((await put('w2', { ...foreign, passport_number: 'P7654321', employee_number: '5' })).status).toBe(403);
   });
 });
+
+describe('ארץ של עובד זר', () => {
+  it('נשמרת בעובד חדש, ולא נשמרת לישראלי', async () => {
+    await POST(jsonRequest('/x', 'POST', { ...foreign, passport_number: 'P4444444', citizenship: ' ירדן ' }));
+    expect(harness.rows('workers').at(-1)).toMatchObject({ citizenship: 'ירדן' });
+    await POST(jsonRequest('/x', 'POST', { full_name: 'IL', is_foreign_worker: false, national_id: '123456782', citizenship: 'ירדן' }));
+    expect(harness.rows('workers').at(-1)).toMatchObject({ full_name: 'IL', citizenship: null });
+  });
+
+  it('עריכה מעדכנת אותה; טופס ישן שלא שולח אותה לא מוחק', async () => {
+    expect((await put('w1', { ...foreign, citizenship: 'תאילנד' })).status).toBe(200);
+    await put('w1', foreign);
+    expect(row('w1').citizenship).toBe('תאילנד');
+  });
+});

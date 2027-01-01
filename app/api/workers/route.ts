@@ -6,6 +6,7 @@ import { findCompanyDuplicate, duplicateWorkerMessage, DUPLICATE_WORKER_FALLBACK
 import {
   employeeNumberField, employeeNumberTakenMessage, findEmployeeNumberOwner, isEmployeeNumberConflict, EMPLOYEE_NUMBER_TAKEN,
 } from '@/lib/workers/employee-number';
+import { citizenshipField } from '@/lib/workers/country';
 import { optionalPhone, optionalText } from '@/lib/validation/fields';
 import { readJsonObject } from '@/lib/http/json-body';
 import { serverErrorResponse } from '@/lib/http/api-errors';
@@ -63,7 +64,8 @@ export async function POST(request: NextRequest) {
   const notes = optionalText(body.notes, 'הערות', 2000);
   const projectName = optionalText(body.project_name, 'שם הפרויקט', 200);
   const employeeNumber = employeeNumberField(body.employee_number);
-  for (const f of [phone, notes, projectName, employeeNumber]) {
+  const citizenship = citizenshipField(body.citizenship);
+  for (const f of [phone, notes, projectName, employeeNumber, citizenship]) {
     if (!f.ok) return NextResponse.json({ error: f.error }, { status: 400 });
   }
 
@@ -105,6 +107,7 @@ export async function POST(request: NextRequest) {
       passport_number: passportNorm,
       id_number: nationalIdNorm ?? passportNorm,
       employee_number: employeeNo,
+      citizenship: isForeign && citizenship.ok ? citizenship.value : null,
       phone: phone.ok ? phone.value : null,
       notes: notes.ok ? notes.value : null,
       project_name: projectName.ok ? projectName.value : null,

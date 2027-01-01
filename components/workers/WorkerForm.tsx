@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import { Worker } from '@/types';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
 import { toUserMessage } from '@/lib/http/user-messages';
+import CountrySelect from './CountrySelect';
+import { CITIZENSHIP_LABEL } from '@/lib/workers/country';
 
 interface WorkerFormProps {
   worker?: Worker;
@@ -20,6 +22,7 @@ export default function WorkerForm({ worker }: WorkerFormProps) {
     national_id: worker?.national_id ?? '',
     passport_number: worker?.passport_number ?? '',
     employee_number: worker?.employee_number ?? '',
+    citizenship: worker?.citizenship ?? '',
     phone: worker?.phone ?? '',
     notes: worker?.notes ?? '',
     project_name: worker?.project_name ?? '',
@@ -70,6 +73,7 @@ export default function WorkerForm({ worker }: WorkerFormProps) {
           national_id: isForeign ? null : formData.national_id.trim() || null,
           passport_number: isForeign ? formData.passport_number.trim() || null : null,
           employee_number: formData.employee_number.trim() || null,
+          ...(isForeign ? { citizenship: formData.citizenship.trim() || null } : {}),
           phone: formData.phone.trim() || null,
           notes: formData.notes.trim() || null,
           project_name: formData.project_name.trim() || null,
@@ -158,6 +162,15 @@ export default function WorkerForm({ worker }: WorkerFormProps) {
           dir="ltr"
         />
       </div>
+
+      {isForeign && (
+        <div>
+          <label htmlFor="worker-country" className="block text-sm font-medium text-gray-700 mb-1">{CITIZENSHIP_LABEL}</label>
+          <CountrySelect id="worker-country" value={formData.citizenship}
+            onChange={(v) => setFormData((p) => ({ ...p, citizenship: v }))}
+            className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-400" />
+        </div>
+      )}
 
       {/* מספר עובד פנימי */}
       <div>

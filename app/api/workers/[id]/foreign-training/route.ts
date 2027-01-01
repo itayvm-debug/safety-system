@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { citizenshipField } from '@/lib/workers/country';
 import { createServiceClient } from '@/lib/supabase/server';
 import { requireCompanyAdminRole } from '@/lib/auth/company-context';
 import { readJsonObject } from '@/lib/http/json-body';
@@ -31,9 +32,8 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     patch.first_entry_date = d.value;
   }
   if ('citizenship' in body) {
-    const c = optionalText(body.citizenship, 'אזרחות', 60);
+    const c = citizenshipField(body.citizenship);
     if (!c.ok) return NextResponse.json({ error: c.error }, { status: 400 });
-    if (c.value && c.value.length < 2) return NextResponse.json({ error: 'אזרחות קצרה מדי' }, { status: 400 });
     patch.citizenship = c.value;
   }
   if (Object.keys(patch).length === 0) return NextResponse.json({ error: 'לא שונה אף פרט — אין מה לשמור.' }, { status: 400 });

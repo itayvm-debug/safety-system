@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import { uploadFile as uploadToStorage, UploadError, UPLOAD_MAX_LABEL } from '@/lib/uploads/client-upload';
 import { connectionErrorMessage } from '@/lib/http/connection-error';
 import { toUserMessage } from '@/lib/http/user-messages';
+import CountrySelect from './CountrySelect';
+import { CITIZENSHIP_LABEL } from '@/lib/workers/country';
 
 type DocType = 'israeli_id' | 'passport';
 type Step = 'doc-type' | 'upload' | 'extracting' | 'review';
@@ -63,6 +65,7 @@ export default function NewWorkerWizard() {
   const [nationalId, setNationalId] = useState('');
   const [passportNumber, setPassportNumber] = useState('');
   const [employeeNumber, setEmployeeNumber] = useState('');
+  const [citizenship, setCitizenship] = useState('');
   const [phone, setPhone] = useState('');
   const [notes, setNotes] = useState('');
 
@@ -145,6 +148,7 @@ export default function NewWorkerWizard() {
           national_id: isForeign ? null : nationalId.trim() || null,
           passport_number: isForeign ? passportNumber.trim() || null : null,
           employee_number: employeeNumber.trim() || null,
+          citizenship: isForeign ? citizenship.trim() || null : null,
           phone: phone.trim() || null,
           notes: notes.trim() || null,
         }),
@@ -405,6 +409,15 @@ export default function NewWorkerWizard() {
           }`}
         />
       </div>
+
+      {isForeign && (
+        <div>
+          <label htmlFor="new-worker-country" className="text-sm font-medium text-gray-700 block mb-1">{CITIZENSHIP_LABEL}</label>
+          <CountrySelect id="new-worker-country" value={citizenship} onChange={setCitizenship}
+            className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+          <p className="text-xs text-gray-400 mt-1">לפי זה העובד מופיע בקבוצה שלו ברשימת העובדים.</p>
+        </div>
+      )}
 
       {/* מספר עובד פנימי */}
       <div>

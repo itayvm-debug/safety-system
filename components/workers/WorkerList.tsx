@@ -14,8 +14,9 @@ import ToggleSwitch from '@/components/ToggleSwitch';
 import { saveSnapshot, loadSnapshot } from '@/lib/offline/cache';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { isInView, inactiveToggleLabel, withActive } from '@/lib/lists/active-view';
-import { exactEmployeeNumberFirst } from '@/lib/workers/employee-number';
+import { exactEmployeeNumberFirst, isExactEmployeeNumber } from '@/lib/workers/employee-number';
 import { matchesSearch } from '@/lib/search/match';
+import { countryGroupKey, groupByCountry, type CountryGroupKey } from '@/lib/workers/country';
 import { saveReturnPoint, takeReturnPoint } from '@/lib/lists/return-point';
 
 type FilterType = 'all' | DocumentStatus;
@@ -27,6 +28,8 @@ interface ListView {
   subcontractorFilter: string;
   managerFilter: string;
 }
+
+type SavedView = ListView & { collapsed?: CountryGroupKey[] };
 
 const rowId = (workerId: string) => `worker-row-${workerId}`;
 
@@ -43,6 +46,7 @@ export default function WorkerList({ canManage = true }: { canManage?: boolean }
   const [managerFilter, setManagerFilter] = useState('');
 
   // חזרה מכרטיס עובד: אותו סינון, אותו מקום, והעובד מסומן
+  const [collapsed, setCollapsed] = useState<CountryGroupKey[]>([]);
   const view: ListView = { search, filter, showInactive, subcontractorFilter, managerFilter };
   const viewKey = JSON.stringify(view);
   const [returned, setReturned] = useState<{ id: string; viewKey: string } | null>(null);
@@ -53,15 +57,16 @@ export default function WorkerList({ canManage = true }: { canManage?: boolean }
 
   function rememberPlace(id: string) {
     const top = document.getElementById(rowId(id))?.getBoundingClientRect().top ?? 0;
-    saveReturnPoint<ListView>('workers', { id, top, view });
+    saveReturnPoint<SavedView>('workers', { id, top, view: { ...view, collapsed } });
   }
 
   useEffect(() => {
     let active = true;
     async function load() {
-      const back = takeReturnPoint<ListView>('workers');
+      const back = takeReturnPoint<SavedView>('workers');
       if (back) {
-        const v = back.view;
+        const { collapsed: closed, ...v } = back.view;
+        setCollapsed(closed ?? []);
         setSearch(v.search); setFilter(v.filter); setShowInactive(v.showInactive);
         setSubcontractorFilter(v.subcontractorFilter); setManagerFilter(v.managerFilter);
         setReturned({ id: back.id, viewKey: JSON.stringify(v) });
@@ -164,6 +169,18 @@ export default function WorkerList({ canManage = true }: { canManage?: boolean }
     return () => events.forEach((e) => window.removeEventListener(e, stop));
   }, []);
 
+  // An exact employee number comes first in the whole list, so that result is not split into groups.
+  const groups = useMemo(
+    () => (filtered.some((w) => isExactEmployeeNumber(w, search)) ? null : groupByCountry(filtered)),
+    [filtered, search]
+  );
+  const returnedWorker = returnedId ? workersById.get(returnedId) : undefined;
+  const returnedGroup = returnedWorker ? countryGroupKey(returnedWorker) : null;
+  const setGroupOpen = (key: CountryGroupKey, open: boolean) => {
+    setReturned(null); // otherwise the group of the last viewed worker could not be closed
+    setCollapsed((prev) => [...prev.filter((k) => k !== key), ...(open ? [] : [key])]);
+  };
+
   const activeWorkers = workers.filter((w) => w.is_active);
   const inactiveCount = workers.length - activeWorkers.length;
 
@@ -197,6 +214,21 @@ export default function WorkerList({ canManage = true }: { canManage?: boolean }
         return eff?.id === subcontractorFilter;
       }).length
     : 0;
+
+  const renderWorker = (worker: WorkerWithDocuments) => (
+    <WorkerCard
+      key={worker.id}
+      worker={worker}
+      justViewed={worker.id === returnedId}
+      onOpen={() => rememberPlace(worker.id)}
+      onActiveChange={(id, active) => setWorkers((prev) => {
+        const next = withActive(prev, id, active);
+        saveSnapshot('workers', next);
+        return next;
+      })}
+      effectiveSub={getEffectiveSubcontractor(worker, workersById)}
+    />
+  );
 
   if (loading && workers.length === 0) return (
     <div className="space-y-3 animate-pulse">
@@ -357,20 +389,27 @@ export default function WorkerList({ canManage = true }: { canManage?: boolean }
         </div>
       ) : (
         <div className="space-y-2">
-          {filtered.map((worker) => (
-            <WorkerCard
-              key={worker.id}
-              worker={worker}
-              justViewed={worker.id === returnedId}
-              onOpen={() => rememberPlace(worker.id)}
-              onActiveChange={(id, active) => setWorkers((prev) => {
-                const next = withActive(prev, id, active);
-                saveSnapshot('workers', next);
-                return next;
-              })}
-              effectiveSub={getEffectiveSubcontractor(worker, workersById)}
-            />
-          ))}
+          {groups === null ? filtered.map(renderWorker) : groups.map((g) => {
+            // A search shows its results even in a closed group; so does returning from a worker's card.
+            const open = !!search.trim() || g.key === returnedGroup || !collapsed.includes(g.key);
+            return (
+              <section key={g.key} aria-label={g.label} className="space-y-2 pb-3">
+                <h2>
+                  <button type="button" onClick={() => setGroupOpen(g.key, !open)} aria-expanded={open} disabled={!!search.trim()}
+                    className="w-full flex items-center gap-2 px-1 py-2 text-right border-b border-gray-200">
+                    <span className="font-bold text-gray-800">{g.label}</span>
+                    <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-bold text-gray-600">{g.workers.length}</span>
+                    {!search.trim() && (
+                      <svg className={`w-4 h-4 mr-auto text-gray-400 transition-transform ${open ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                      </svg>
+                    )}
+                  </button>
+                </h2>
+                {open && g.workers.map(renderWorker)}
+              </section>
+            );
+          })}
         </div>
       )}
     </div>
@@ -569,7 +608,7 @@ function WorkerCard({
           </div>
           <p className="text-sm text-gray-400">
             {worker.employee_number && <span className="font-medium text-gray-600">מספר עובד {worker.employee_number} · </span>}
-            {worker.is_foreign_worker ? 'דרכון' : 'ת.ז.'} {getWorkerIdentifierValue(worker)} · {worker.is_foreign_worker ? 'עובד זר' : 'ישראלי'}
+            {worker.is_foreign_worker ? 'דרכון' : 'ת.ז.'} {getWorkerIdentifierValue(worker)} · {worker.is_foreign_worker ? `עובד זר${worker.citizenship ? `, ${worker.citizenship}` : ''}` : 'ישראלי'}
             {effectiveSub && (
               <>
                 {' · '}

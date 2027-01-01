@@ -476,6 +476,7 @@ async function placeScenario(page, mock) {
   const row = (i) => page.locator(`#worker-row-${ids[i]}`);
   const top = async (i) => (await row(i).boundingBox())?.y ?? -9999;
   const invalid = page.getByRole('button', { name: /^לא תקין/ });
+  ids.forEach((id, i) => { mock.db.workers.find((w) => w.id === id).citizenship = ['תאילנד', 'ירדן', 'סודן', null][Math.floor(i / 10)]; });
   const open = async (i) => {
     await row(i).evaluate((el) => window.scrollBy({ top: el.getBoundingClientRect().top - 400, behavior: 'instant' }));
     await page.waitForTimeout(200);
@@ -495,10 +496,25 @@ async function placeScenario(page, mock) {
   await page.goto('/workers');
   await row(0).waitFor({ timeout: 20000 });
   await page.waitForTimeout(700);
+  const heads = await page.locator('main section').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
+  check(heads.join('|') === 'ירדן|תאילנד|אפריקה|עובדים זרים בלי ארץ', `country: groups in order (${heads.join('|')})`);
+  const jordan = page.getByRole('button', { name: /^ירדן/ });
+  await jordan.click();
+  check(await row(12).count() === 0 && await row(2).count() === 1, 'country: a closed group hides only its workers');
   let before = await open(30);
   await back(link);
   check(Math.abs(await top(30) - before) < 4, `place: the link returns to the same row (${before} -> ${await top(30)})`);
   await shot(page, 'place-returned');
+  check(await row(12).count() === 0, 'country: the closed group stays closed after returning');
+  await jordan.click();
+  await page.goto(`/workers/${ids[35]}/edit`);
+  await page.getByLabel('ארץ (לפי הדרכון)').selectOption('ירדן');
+  await page.getByRole('button', { name: 'שמור שינויים' }).click();
+  await page.waitForURL(new RegExp(`/workers/${ids[35]}$`));
+  check(mock.db.workers.find((w) => w.id === ids[35]).citizenship === 'ירדן', 'country: saved from the edit form');
+  await page.goto('/workers');
+  await page.locator('section[aria-label="ירדן"]').locator(`#worker-row-${ids[35]}`).waitFor({ timeout: 20000 });
+  await page.waitForTimeout(700);
 
   before = await open(20);
   await back(() => page.goBack());
